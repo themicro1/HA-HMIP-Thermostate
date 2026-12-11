@@ -15,6 +15,10 @@
     "reason_presence_away": "Schedule {plan} · everybody away {value}",
     "reason_presence_preheat": "Schedule {plan} · preheating {value}",
     "reason_presence_far": "Everybody far away {value}",
+    "reason_cooling_off": "Cooling off",
+    "reason_window_cooling": "Window open, cooling off",
+    "reason_vacation_cooling": "Vacation, cooling off",
+    "reason_presence_far_cooling": "Far away, cooling off",
     "reason_surplus_stage": "Schedule {plan} · EMS warmer, step {stage}",
     "reason_surplus": "Schedule {plan} · EMS warmer +{value}",
     "reason_no_data": "Group reports no values"
@@ -36,6 +40,7 @@
           "vacation_temperature": "Fixed temperature on vacation",
           "surplus_delta": "Raise when the energy management reports “warmer”",
           "day_start": "“Daytime only” starts at",
+          "dew_margin": "Cooling: distance to the dew point",
           "vacation_calendar": "Vacation calendar (optional)",
           "guest_calendar": "Guest calendar (optional)",
           "watchdog_minutes": "Watchdog steps in after",
@@ -68,6 +73,7 @@
           "vacation_temperature": "Fixed temperature on vacation",
           "surplus_delta": "Raise when the energy management reports “warmer”",
           "day_start": "“Daytime only” starts at",
+          "dew_margin": "Cooling: distance to the dew point",
           "vacation_calendar": "Vacation calendar (optional)",
           "guest_calendar": "Guest calendar (optional)",
           "watchdog_minutes": "Watchdog steps in after",
@@ -196,6 +202,9 @@
     }
   },
   "exceptions": {
+    "no_plan": {
+      "message": "P1 of {room} is not known yet."
+    },
     "not_loaded": {
       "message": "HA HMIP Thermostate is not loaded."
     },
@@ -249,6 +258,16 @@
     "stop_party": {
       "name": "Stop party",
       "description": "Ends the party mode.",
+      "fields": {
+        "device_id": {
+          "name": "Room",
+          "description": "Device of the room."
+        }
+      }
+    },
+    "fill_cooling_profile": {
+      "name": "Fill cooling program P4",
+      "description": "Writes P1 plus 2 K once as cooling program P4 to the group and panels. Then you keep P4 in the CCU.",
       "fields": {
         "device_id": {
           "name": "Room",
@@ -316,6 +335,9 @@
       },
       "vacation": {
         "name": "Vacation"
+      },
+      "cooling": {
+        "name": "Cooling"
       },
       "watchdog": {
         "name": "Watchdog heartbeat"

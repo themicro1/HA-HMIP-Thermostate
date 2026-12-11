@@ -61,8 +61,11 @@ def set_climate(hass, entity_id, target, state="heat", **attributes):
 
 
 @pytest.fixture
-async def entry(hass):
+async def entry(hass, freezer):
     """Set up one room with a panel."""
+    # A fixed start, so that timers of the setup are not in the future of
+    # the times the tests move to.
+    freezer.move_to("2026-12-11 09:00:00+00:00")
     await hass.config.async_set_time_zone("Europe/Berlin")
     hass.config.language = "de"
     set_climate(hass, GROUP, 21.5)

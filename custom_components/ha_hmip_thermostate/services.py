@@ -60,7 +60,7 @@ def run(
 def async_register_services(hass: HomeAssistant) -> None:
     """Register the actions."""
 
-    async def handle(call: ServiceCall) -> None:
+    def rooms_of(call: ServiceCall) -> tuple[Hub | None, list[str]]:
         entries = hass.config_entries.async_loaded_entries(DOMAIN)
         hub: Hub | None = entries[0].runtime_data if entries else None
         registry = dr.async_get(hass)
@@ -77,6 +77,10 @@ def async_register_services(hass: HomeAssistant) -> None:
                     translation_domain=DOMAIN, translation_key="not_a_room"
                 )
             rooms.extend(found)
+        return hub, rooms
+
+    async def handle(call: ServiceCall) -> None:
+        hub, rooms = rooms_of(call)
         if hub is None:
             return
         for room_id in rooms:
@@ -91,6 +95,17 @@ def async_register_services(hass: HomeAssistant) -> None:
 
     for name, schema in SCHEMAS.items():
         hass.services.async_register(DOMAIN, name, handle, vol.Schema(schema))
+
+    async def fill_cooling(call: ServiceCall) -> None:
+        hub, rooms = rooms_of(call)
+        if hub is None:
+            return
+        for room_id in rooms:
+            await hub.async_fill_cooling(room_id)
+
+    hass.services.async_register(
+        DOMAIN, "fill_cooling_profile", fill_cooling, vol.Schema(ROOM)
+    )
 
     async def export(call: ServiceCall) -> ServiceResponse:
         entries = hass.config_entries.async_loaded_entries(DOMAIN)

@@ -37,6 +37,9 @@
       "write": {
         "default": "mdi:pencil-outline"
       },
+      "cooling": {
+        "default": "mdi:snowflake"
+      },
       "vacation": {
         "default": "mdi:beach"
       },
@@ -63,6 +66,9 @@
     },
     "export_watchdog_script": {
       "service": "mdi:file-code-outline"
+    },
+    "fill_cooling_profile": {
+      "service": "mdi:snowflake-thermometer"
     },
     "stop_party": {
       "service": "mdi:stop-circle-outline"

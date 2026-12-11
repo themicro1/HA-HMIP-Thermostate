@@ -13,6 +13,7 @@ from .const import (
     SWITCH_ABSENCE,
     SWITCH_ACTIVE,
     SWITCH_AUTOMATIC,
+    SWITCH_COOLING,
     SWITCH_DISPLAY_ONLY,
     SWITCH_PANEL_SYNC,
     SWITCH_VACATION,
@@ -40,7 +41,7 @@ async def async_setup_entry(
         )
     )
     for room_id, room in hub.rooms.items():
-        keys = [SWITCH_AUTOMATIC, SWITCH_WRITE, SWITCH_ABSENCE]
+        keys = [SWITCH_AUTOMATIC, SWITCH_WRITE, SWITCH_ABSENCE, SWITCH_COOLING]
         if room.data.get(CONF_PANELS):
             keys.append(SWITCH_PANEL_SYNC)
         async_add_entities(

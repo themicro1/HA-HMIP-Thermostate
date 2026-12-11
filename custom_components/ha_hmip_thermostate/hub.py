@@ -7,6 +7,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import asdict
 from datetime import datetime, timedelta
 import logging
+import math
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
@@ -17,7 +18,7 @@ from homeassistant.core import (
     State,
     callback,
 )
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -40,6 +41,7 @@ from .const import (
     CONF_CLIMATE,
     CONF_CODE,
     CONF_CONTROL_THERMOSTAT,
+    CONF_DEW_MARGIN,
     CONF_GUEST_CALENDAR,
     CONF_GUEST_ROOM,
     CONF_HEATING_TYPE,
@@ -59,6 +61,8 @@ from .const import (
     CONF_WINDOWS,
     CONF_WORK_DELTA,
     CONF_WORK_ZONES,
+    COOLING_FILL_DELTA,
+    COOLING_PROFILE,
     DOMAIN,
     MODE_COOLING,
     MODE_HEATING,
@@ -66,6 +70,7 @@ from .const import (
     SWITCH_ABSENCE,
     SWITCH_ACTIVE,
     SWITCH_AUTOMATIC,
+    SWITCH_COOLING,
     SWITCH_DEFAULTS,
     SWITCH_DISPLAY_ONLY,
     SWITCH_PANEL_SYNC,
@@ -131,6 +136,9 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         self._p1_store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.p1")
         self._p1: dict[str, Any] = {}
         self._fetching: set[str] = set()
+        # The cooling program P4 of every room
+        self._p4: dict[str, Any] = {}
+        self._fetching_p4: set[str] = set()
         self._surplus: dict[str, Any] = {"active": False, "stage": 0}
         self._offset_samples: dict[str, deque[tuple[datetime, float]]] = {
             key: deque() for key in self.rooms
@@ -191,6 +199,8 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
     def _on_minute(self, now: datetime) -> None:
         for room_id, sub in self.rooms.items():
             self._sample_offset(room_id, sub.data, now)
+            if now.minute == 0:
+                self._refresh_programs(room_id, sub.data)
         self.recalculate()
         # The steps of the raise change only once a minute.
         if self.data:
@@ -265,7 +275,11 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
                     and step["state"] == "active"
                     and (value := room["temperature"]["result"]) is not None
                     and room["target"] is not None
-                    and value < room["target"] - 0.1
+                    and (
+                        value > room["target"] + 0.1
+                        if room["cooling"]
+                        else value < room["target"] - 0.1
+                    )
                     for room in rooms.values()
                     for step in room["steps"]
                 ),
@@ -387,6 +401,95 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             self._p1_store.async_delay_save(lambda: self._p1, 1)
             self.recalculate()
 
+    @callback
+    def _refresh_programs(self, room_id: str, data: Mapping[str, Any]) -> None:
+        """Read P1 and P4 again every hour if they are not the active profile.
+
+        The user may change them in the CCU at any time.
+        """
+        state = self.hass.states.get(data[CONF_CLIMATE])
+        active = state.attributes.get("current_schedule_profile") if state else None
+        if state is None or not is_usable(state):
+            return
+        if active != "P1" and room_id not in self._fetching:
+            self._fetching.add(room_id)
+            self.config_entry.async_create_background_task(
+                self.hass, self._fetch_p1(room_id, data[CONF_CLIMATE]), "fetch P1"
+            )
+        if active != COOLING_PROFILE and room_id not in self._fetching_p4:
+            self._fetching_p4.add(room_id)
+            self.config_entry.async_create_background_task(
+                self.hass, self.async_fetch_p4(room_id), "fetch P4"
+            )
+
+    def _cooling_plan(
+        self, room_id: str, data: Mapping[str, Any], attributes: Mapping[str, Any]
+    ) -> Any:
+        """Return P4, read once and whenever it is the active profile."""
+        if attributes.get("current_schedule_profile") == COOLING_PROFILE:
+            plan = attributes.get("schedule_data")
+            if plan:
+                self._p4[room_id] = plan
+        elif room_id not in self._p4 and room_id not in self._fetching_p4:
+            self._fetching_p4.add(room_id)
+            self.config_entry.async_create_background_task(
+                self.hass, self.async_fetch_p4(room_id), "fetch P4"
+            )
+        return self._p4.get(room_id)
+
+    async def async_fetch_p4(self, room_id: str) -> None:
+        """Read the cooling program of a room from the CCU."""
+        entity_id = self.rooms[room_id].data[CONF_CLIMATE]
+        entity = er.async_get(self.hass).async_get(entity_id)
+        try:
+            if entity is None or entity.device_id is None:
+                return
+            plan = await self.hass.services.async_call(
+                "homematicip_local",
+                "get_schedule_profile",
+                {"device_id": entity.device_id, "profile": COOLING_PROFILE},
+                blocking=True,
+                return_response=True,
+            )
+        except HomeAssistantError as err:
+            _LOGGER.debug("Could not read P4 of %s: %s", entity_id, err)
+            plan = None
+        finally:
+            self._fetching_p4.discard(room_id)
+        self._p4[room_id] = dict(plan or {})
+        self.recalculate()
+
+    async def async_fill_cooling(self, room_id: str) -> None:
+        """Fill P4 of a room once from P1 plus 2 K."""
+        sub = self.rooms[room_id]
+        p1 = self._p1.get(room_id)
+        state = self.hass.states.get(sub.data[CONF_CLIMATE])
+        high = number(state.attributes.get("max_temp")) if state else None
+        week = profiles.shifted(p1, COOLING_FILL_DELTA, None, high)
+        if week is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="no_plan",
+                translation_placeholders={"room": sub.title},
+            )
+        registry = er.async_get(self.hass)
+        for entity_id in (sub.data[CONF_CLIMATE], *sub.data.get(CONF_PANELS, [])):
+            entity = registry.async_get(entity_id)
+            if entity is None or entity.device_id is None:
+                continue
+            await self.hass.services.async_call(
+                "homematicip_local",
+                "set_schedule_profile",
+                {
+                    "device_id": entity.device_id,
+                    "profile": COOLING_PROFILE,
+                    "simple_profile_data": week,
+                },
+                blocking=True,
+            )
+        self._p4[room_id] = week
+        self.recalculate()
+
     def _sensors(self, data: Mapping[str, Any], quantity: str) -> dict[str, Any]:
         conf, conf_how = (
             (CONF_TEMPERATURE_SENSORS, CONF_TEMPERATURE_AGGREGATION)
@@ -467,6 +570,15 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         usable = is_usable(state)
         attributes: Mapping[str, Any] = state.attributes if state else {}
         plan_data = self._normal_plan(room_id, data, attributes) if usable else None
+        cooling_mode = self.mode == MODE_COOLING
+        cooling = cooling_mode and self.switch(SWITCH_COOLING, room_id)
+        p4 = self._cooling_plan(room_id, data, attributes) if usable else None
+        normal_plan = plan_data
+        if cooling:
+            plan_data = p4
+        temperature = self._sensors(data, "temperature")
+        humidity = self._sensors(data, "humidity")
+        dew = self._dew_point(temperature, humidity)
 
         low = max(
             _known((number(attributes.get("min_temp")), data.get(CONF_MIN))),
@@ -476,9 +588,22 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             _known((number(attributes.get("max_temp")), data.get(CONF_MAX))),
             default=None,
         )
+        if cooling and dew is not None:
+            # Never cool below the dew point plus a margin.
+            floor = (
+                math.ceil(
+                    (dew["value"] + self.situation.value(CONF_DEW_MARGIN, data)) * 2
+                )
+                / 2
+            )
+            low = floor if low is None else max(low, floor)
         plan = schedule.temperature_at(plan_data, now) if usable else None
+        if cooling_mode and not cooling:
+            plan = None
         point = schedule.next_switch_point(plan_data, now) if usable else None
-        situation = self.situation.update(room_id, now, self.mode == MODE_HEATING)
+        situation = self.situation.update(
+            room_id, now, self.mode == MODE_HEATING, cooling
+        )
         result = engine.calculate(
             plan,
             situation["requests"],
@@ -486,8 +611,6 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             maximum=high,
             step=number(attributes.get("target_temp_step")) or 0.5,
         )
-        temperature = self._sensors(data, "temperature")
-        humidity = self._sensors(data, "humidity")
         device_target = number(attributes.get("temperature")) if usable else None
         hvac = state.state if state is not None and usable else None
         control = data.get(CONF_CONTROL_THERMOSTAT)
@@ -497,6 +620,8 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             reason = "no_data"
         elif hvac == "off":
             reason = "off"
+        elif cooling_mode and not cooling:
+            reason = "cooling_off"
         elif plan is None:
             reason = "plan_missing"
         elif decided := next(
@@ -551,7 +676,10 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             "active_profile": attributes.get("current_schedule_profile"),
             "write": self.switch(SWITCH_WRITE, room_id),
             "writing": self.writer.allowed(room_id),
-            "p1": plan_data if schedule.day_blocks(plan_data, 0) else None,
+            "p1": p1 if schedule.day_blocks(p1 := self._p1.get(room_id), 0) else None,
+            "p4": p4 if schedule.day_blocks(p4, 0) else None,
+            "cooling": cooling,
+            "cooling_switch": self.switch(SWITCH_COOLING, room_id),
             "next_switch": (
                 {"at": point.at.isoformat(), "temperature": point.temperature}
                 if point
@@ -566,7 +694,9 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             "guest_room": bool(data.get(CONF_GUEST_ROOM)),
             "guests": self.situation.guests_present(data),
             "conditions": asdict(self.situation.conditions(room_id)),
-            "profiles": self._profiles(data, plan_data if usable else None, low, high),
+            "profiles": self._profiles(
+                data, normal_plan if usable else None, low, high
+            ),
             "windows": [
                 {
                     "entity_id": e,
@@ -577,7 +707,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             ],
             "temperature": temperature,
             "humidity": humidity,
-            "dew_point": self._dew_point(temperature, humidity),
+            "dew_point": dew,
             "offset": self._offset(room_id, data),
             "persons": [self._person(e) for e in self.situation.persons(data)],
             "panels": [

@@ -3,7 +3,7 @@
 from typing import Final
 
 DOMAIN: Final = "ha_hmip_thermostate"
-VERSION: Final = "0.4.0"
+VERSION: Final = "0.5.0"
 SUBENTRY_ROOM: Final = "room"
 
 # Global options
@@ -23,6 +23,7 @@ CONF_DAY_START: Final = "day_start"
 CONF_DAY_END: Final = "day_end"
 CONF_VACATION_CALENDAR: Final = "vacation_calendar"
 CONF_GUEST_CALENDAR: Final = "guest_calendar"
+CONF_DEW_MARGIN: Final = "dew_margin"
 CONF_WATCHDOG_MINUTES: Final = "watchdog_minutes"
 DEFAULT_DAY_START: Final = "06:00:00"
 DEFAULT_DAY_END: Final = "22:00:00"
@@ -57,6 +58,7 @@ DEFAULTS: Final = {
     CONF_VACATION_TEMPERATURE: 17.0,
     CONF_PREHEAT: 30.0,
     CONF_SURPLUS_DELTA: 1.0,
+    CONF_DEW_MARGIN: 3.0,
     CONF_WATCHDOG_MINUTES: 10.0,
     CONF_AWAY_DELAY: 0.0,
     CONF_WINDOW_DELAY: 1.0,
@@ -76,11 +78,18 @@ MODEL_HEATING_GROUP: Final = "HmIP-HEATING"
 
 MODE_HEATING: Final = "heating"
 MODE_COOLING: Final = "cooling"
+# The week program for cooling, kept by the user in the CCU
+COOLING_PROFILE: Final = "P4"
+# P4 is filled once from P1 plus this
+COOLING_FILL_DELTA: Final = 2.0
+# Window open, vacation or far away while cooling: as warm as allowed
+NO_COOLING: Final = 30.0
 
 # Global switches
 SWITCH_ACTIVE: Final = "active"
 SWITCH_DISPLAY_ONLY: Final = "display_only"
 SWITCH_VACATION: Final = "vacation"
+SWITCH_COOLING: Final = "cooling"
 SWITCH_WATCHDOG: Final = "watchdog"
 # Room switches
 SWITCH_AUTOMATIC: Final = "automatic"
@@ -93,6 +102,7 @@ SWITCH_DEFAULTS: Final = {
     SWITCH_ACTIVE: True,
     SWITCH_DISPLAY_ONLY: True,
     SWITCH_VACATION: False,
+    SWITCH_COOLING: True,
     SWITCH_WATCHDOG: False,
     SWITCH_WRITE: False,
     SWITCH_AUTOMATIC: True,

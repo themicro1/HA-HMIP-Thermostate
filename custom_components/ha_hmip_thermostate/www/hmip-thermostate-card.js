@@ -142,6 +142,15 @@ const TEXTS = {
     ext_stage: "Step {stage}, {reached} of {raised} rooms at target",
     ext_vacation_calendar: "Vacation calendar",
     ext_guests_calendar: "Guest calendar",
+    reason_cooling_off: "Cooling off",
+    reason_window_cooling: "Window open, cooling off",
+    reason_vacation_cooling: "Vacation, cooling off",
+    reason_presence_far_cooling: "Far away, cooling off",
+    tag_cooling_off: "no cooling",
+    tag_window_cooling: "window",
+    tag_vacation_cooling: "vacation",
+    tag_presence_far_cooling: "far away",
+    cooling_room: "Cooling",
     guests_here: "Guests",
     tag_surplus: "EMS warmer",
     raise: "Temperature raise",
@@ -305,6 +314,15 @@ const TEXTS = {
     ext_stage: "Stufe {stage}, {reached} von {raised} Räumen am Ziel",
     ext_vacation_calendar: "Urlaubskalender",
     ext_guests_calendar: "Gästekalender",
+    reason_cooling_off: "Kühlen aus",
+    reason_window_cooling: "Fenster offen, Kühlen aus",
+    reason_vacation_cooling: "Urlaub, Kühlen aus",
+    reason_presence_far_cooling: "Weiter weg, Kühlen aus",
+    tag_cooling_off: "kein Kühlen",
+    tag_window_cooling: "Fenster",
+    tag_vacation_cooling: "Urlaub",
+    tag_presence_far_cooling: "weiter weg",
+    cooling_room: "Kühlen",
     guests_here: "Gäste",
     tag_surplus: "EMS wärmer",
     raise: "Temperaturanhebung",
@@ -723,6 +741,7 @@ class HmipThermostateCard extends HTMLElement {
     const status = [
       `<span class="pill ${room.automatic ? "ok" : ""}">${this._t(room.automatic ? "automatic_on" : "automatic_off")}</span>`,
     ];
+    if (room.cooling) status.push(`<span class="pill">${this._t("cooling_room")}</span>`);
     status.push(`<span class="pill ${room.writing ? "up" : ""}">${this._t(room.writing ? "writing_on" : "writing_off")}</span>`);
     if (room.active_profile && room.active_profile !== "P1")
       status.push(`<span class="pill down">${this._t("active_profile", { p: room.active_profile })}</span>`);
