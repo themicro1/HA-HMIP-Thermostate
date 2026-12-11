@@ -3,22 +3,29 @@
 from datetime import timedelta
 import json
 from pathlib import Path
+from types import MappingProxyType
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
     async_fire_time_changed,
     async_mock_service,
 )
 
-from custom_components.ha_hmip_thermostate import card, panel_sync
+from custom_components.ha_hmip_thermostate import card, config_flow, panel_sync
 from custom_components.ha_hmip_thermostate.const import DOMAIN, VERSION
 from custom_components.ha_hmip_thermostate.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 from custom_components.ha_hmip_thermostate.websocket import ws_subscribe
+from homeassistant.config_entries import ConfigSubentry
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    entity_registry as er,
+)
 from homeassistant.util import dt as dt_util
 
 from .conftest import GROUP, PANEL, set_climate
@@ -165,8 +172,6 @@ async def test_sync_ignores_restart_and_off(hass, freezer, writing, clock):
 
 
 async def test_config_flow_finds_groups(hass):
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
-
     owner = MockConfigEntry(domain="homematicip_local")
     owner.add_to_hass(hass)
     device = dr.async_get(hass).async_get_or_create(
@@ -194,24 +199,159 @@ async def test_config_flow_finds_groups(hass):
     assert (room.title, room.data["code"]) == ("D 1", "D 1")
 
 
+def add_thermostat(hass, owner, name, area=None, model="HmIPW-WTH", **attributes):
+    """Create a thermostat with a device and return its entity id."""
+    key = name.lower().replace(" ", "_").replace(",", "")
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=owner.entry_id,
+        identifiers={("homematicip_local", key)},
+        model=model,
+    )
+    if area:
+        area_id = ar.async_get(hass).async_get_or_create(area).id
+        dr.async_get(hass).async_update_device(device.id, area_id=area_id)
+    entity = er.async_get(hass).async_get_or_create(
+        "climate",
+        "homematicip_local",
+        key,
+        device_id=device.id,
+        suggested_object_id=key,
+    )
+    set_climate(hass, entity.entity_id, 21.0, friendly_name=name, **attributes)
+    return entity.entity_id
+
+
+async def test_rooms_are_derived_from_thermostats(hass):
+    owner = MockConfigEntry(domain="homematicip_local")
+    owner.add_to_hass(hass)
+    group = {"model": "HmIP-HEATING"}
+    big = add_thermostat(
+        hass, owner, "E 2,3,4 Heizungsgruppe", current_temperature=22.0, **group
+    )
+    e2 = add_thermostat(
+        hass, owner, "E 2 Thermostat", "Küche", current_temperature=20.1
+    )
+    e3 = add_thermostat(
+        hass, owner, "E 3 Thermostat", "Essen", current_temperature=22.0
+    )
+    e4 = add_thermostat(
+        hass, owner, "E 4 Thermostat", "Wohnen", current_temperature=21.3
+    )
+    bath = add_thermostat(hass, owner, "D 4 Heizungsgruppe", "Bad", **group)
+    bath_wall = add_thermostat(hass, owner, "D 4 Thermostat", "Bad")
+    hall = add_thermostat(hass, owner, "D 3 Heizungsgruppe", "Flur", **group)
+    add_thermostat(hass, owner, "E 20 Thermostat", "Garage")
+
+    assert config_flow.find_groups(hass) == sorted([big, bath, hall])
+
+    title, data = config_flow.suggest_room(hass, big)
+    assert title == "Küche · Essen · Wohnen"
+    assert data["control_thermostat"] == e3
+    assert data["panels"] == [e2, e4]
+    assert data["area"] == ar.async_get(hass).async_get_area_by_name("Essen").id
+
+    title, data = config_flow.suggest_room(hass, bath)
+    assert (title, data["code"]) == ("Bad", "D 4")
+    assert data["control_thermostat"] == bath_wall
+    assert "panels" not in data
+
+    title, data = config_flow.suggest_room(hass, hall)
+    assert title == "Flur"
+    assert "control_thermostat" not in data
+
+
+async def test_no_guess_without_clear_control_sensor(hass):
+    owner = MockConfigEntry(domain="homematicip_local")
+    owner.add_to_hass(hass)
+    group = add_thermostat(
+        hass, owner, "X 1 Heizungsgruppe", "Raum", model="HmIP-HEATING"
+    )
+    add_thermostat(hass, owner, "A", "Raum")
+    add_thermostat(hass, owner, "B", "Raum")
+    _, data = config_flow.suggest_room(hass, group)
+    assert "control_thermostat" not in data
+    assert "panels" not in data
+
+
+async def test_persons_are_check_boxes(hass):
+    hass.states.async_set("person.a", "home", {"friendly_name": "Anna"})
+    hass.states.async_set("person.dummy", "home", {"friendly_name": "Dummy"})
+    flow = hass.config_entries.flow
+    result = await flow.async_init(DOMAIN, context={"source": "user"})
+    field = next(k for k in result["data_schema"].schema if k == "persons")
+    config = result["data_schema"].schema[field].config
+    assert (config["mode"], config["multiple"]) == ("list", True)
+    assert [o["label"] for o in config["options"]] == ["Anna", "Dummy"]
+    assert field.description["suggested_value"] == ["person.a", "person.dummy"]
+    result = await flow.async_configure(result["flow_id"], {"persons": ["person.a"]})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["options"] == {"persons": ["person.a"]}
+
+
 async def test_room_flow(hass, entry):
+    hass.states.async_set("person.a", "home")
+    set_climate(hass, "climate.bath", 21.0, friendly_name="Bad Thermostat")
     flow = hass.config_entries.subentries
-    base = {
-        "name": "Bad",
-        "heating_type": "underfloor",
-        "temperature_aggregation": "mean",
-        "humidity_aggregation": "max",
+    result = await flow.async_init((entry.entry_id, "room"), context={"source": "user"})
+    result = await flow.async_configure(result["flow_id"], {"climate": "climate.bath"})
+    assert result["step_id"] == "room"
+    suggested = {
+        str(k): k.description["suggested_value"]
+        for k in result["data_schema"].schema
+        if k.description and "suggested_value" in k.description
     }
-    start = {"context": {"source": "user"}}
-    result = await flow.async_init((entry.entry_id, "room"), **start)
-    result = await flow.async_configure(result["flow_id"], {**base, "climate": GROUP})
-    assert result["errors"] == {"climate": "already_used"}
+    assert suggested["name"] == "Bad"
     result = await flow.async_configure(
-        result["flow_id"], {**base, "climate": "climate.bath"}
+        result["flow_id"], {**suggested, "room_persons": ["person.a"]}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert hass.states.get("sensor.hmip_bad_soll") is not None
+    assert len(entry.subentries) == 2
+
+
+async def test_room_flow_rejects_used_group(hass, entry):
+    flow = hass.config_entries.subentries
+    room_id = next(iter(entry.subentries))
+    hass.config_entries.async_add_subentry(
+        entry,
+        ConfigSubentry(
+            data=MappingProxyType({"climate": "climate.bath"}),
+            subentry_type="room",
+            title="Bad",
+            unique_id="climate.bath",
+        ),
+    )
+    await hass.async_block_till_done()
+    result = await flow.async_init(
+        (entry.entry_id, "room"),
+        context={"source": "reconfigure", "subentry_id": room_id},
+    )
+    result = await flow.async_configure(
+        result["flow_id"],
+        {
+            "name": "Wohnen",
+            "climate": "climate.bath",
+            "heating_type": "underfloor",
+            "temperature_aggregation": "mean",
+            "humidity_aggregation": "mean",
+        },
+    )
+    assert result["errors"] == {"climate": "already_used"}
+
+
+async def test_options_flow(hass, entry):
+    hass.config_entries.async_update_entry(entry, options={"persons": ["person.gone"]})
+    await hass.async_block_till_done()
+    flow = hass.config_entries.options
+    result = await flow.async_init(entry.entry_id)
+    result = await flow.async_configure(
+        result["flow_id"],
+        {"persons": ["person.gone"], "surplus_entity": "binary_sensor.ems"},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.runtime_data.data["externals"] == [{"key": "surplus", "state": None}]
 
 
 async def test_diagnostics_hide_persons(hass, entry):

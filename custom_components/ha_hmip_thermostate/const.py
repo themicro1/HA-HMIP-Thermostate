@@ -3,14 +3,13 @@
 from typing import Final
 
 DOMAIN: Final = "ha_hmip_thermostate"
-VERSION: Final = "0.1.0"
+VERSION: Final = "0.1.1"
 SUBENTRY_ROOM: Final = "room"
 
 # Global options
 CONF_PERSONS: Final = "persons"
 CONF_MODE_ENTITY: Final = "mode_entity"
 CONF_SURPLUS_ENTITY: Final = "surplus_entity"
-CONF_CHEAP_ENTITY: Final = "cheap_entity"
 CONF_GROUPS: Final = "groups"
 
 # Room
