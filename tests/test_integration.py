@@ -301,6 +301,13 @@ async def test_devices_get_the_area_of_the_room(hass):
     }
     assert len(ar.async_get(hass).areas) == 3
 
+    areas = ar.async_get(hass)
+    found = {
+        room["name"]: [areas.async_get_area(a).name for a in room["areas"]]
+        for room in entry.runtime_data.data["rooms"].values()
+    }
+    assert found == {"Bad": ["Bad"], "Küche · Essen": ["Essen", "Küche"]}
+
     # An area removed or chosen by the user stays as it is.
     registry = dr.async_get(hass)
     bath = next(i for i, s in entry.subentries.items() if s.title == "Bad")

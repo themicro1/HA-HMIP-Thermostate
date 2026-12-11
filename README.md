@@ -34,6 +34,21 @@ type: custom:hmip-thermostate-card
 
 Optional: `title: Mein Titel`. Wird die Karte nicht gefunden, den Browser-Cache leeren.
 
+### Karte für einen Raum
+
+Zeigt alles zu einem Raum. Beim Hinzufügen einer Karte „HA HMIP Thermostate: Raum“ wählen und den Bereich einstellen, oder in YAML:
+
+```yaml
+type: custom:hmip-thermostate-room-card
+area: e_esszimmer
+```
+
+| Option | Bedeutung |
+|---|---|
+| `area` | Bereich. Bei einem offenen Raum passt jeder seiner Bereiche. |
+| `compact: true` | Zeigt nur eine Kachel, die Einzelheiten erscheinen beim Antippen. |
+| `room` | Statt `area`: Name oder Kürzel des Raums, falls ein Bereich mehrere Räume hat. |
+
 ## Schalter
 
 | Schalter | Anfangs | Bedeutung |

@@ -1,7 +1,9 @@
 /* HA HMIP Thermostate – Lovelace card (read only). No build step, no dependencies. */
 
 const TYPE = "hmip-thermostate-card";
-const COMMAND = "ha_hmip_thermostate/subscribe";
+const ROOM_TYPE = "hmip-thermostate-room-card";
+const DOMAIN = "ha_hmip_thermostate";
+const COMMAND = `${DOMAIN}/subscribe`;
 
 /* To add a language, copy one block. Missing texts fall back to English. */
 const TEXTS = {
@@ -31,6 +33,11 @@ const TEXTS = {
     device_target: "Set at the device",
     humidity_dew: "Humidity · dew point",
     back: "All rooms",
+    less: "Less",
+    choose_area: "Please choose an area in the card settings.",
+    no_room: "No room is set up in this area.",
+    conf_area: "Area",
+    conf_compact: "Compact, details on tap",
     reason_plan: "Schedule {plan}",
     reason_manual: "Schedule {plan} · manual at the device {device}",
     reason_off: "Switched off at the device",
@@ -118,6 +125,11 @@ const TEXTS = {
     device_target: "Am Gerät",
     humidity_dew: "Feuchte · Taupunkt",
     back: "Alle Räume",
+    less: "Weniger",
+    choose_area: "Bitte in den Karteneinstellungen einen Bereich auswählen.",
+    no_room: "In diesem Bereich ist kein Raum eingerichtet.",
+    conf_area: "Bereich",
+    conf_compact: "Kompakt, Einzelheiten beim Antippen",
     reason_plan: "Plan {plan}",
     reason_manual: "Plan {plan} · am Gerät manuell {device}",
     reason_off: "Am Gerät ausgeschaltet",
@@ -251,13 +263,17 @@ class HmipThermostateCard extends HTMLElement {
       this._room = target.dataset.room || null;
       this._render();
       this.shadowRoot.querySelector(this._room ? "[data-back]" : "[data-room]")?.focus({ preventScroll: true });
-      this.scrollIntoView({ block: "start" });
+      this._navigated();
     });
   }
 
   setConfig(config) {
     this._config = config || {};
     this._render();
+  }
+
+  _navigated() {
+    this.scrollIntoView({ block: "start" });
   }
 
   static getStubConfig() {
@@ -356,8 +372,7 @@ class HmipThermostateCard extends HTMLElement {
     if (!this._data) {
       body = `<div class="panel"><p>${this._t(this._error ? "error" : "loading")}</p></div>`;
     } else {
-      const room = this._room && this._data.rooms[this._room];
-      body = room ? this._detail(room) : this._overview();
+      body = this._body();
     }
     const html = `<style>${STYLE}</style><div class="page">${body}</div>`;
     if (html === this._html) return;
@@ -371,6 +386,11 @@ class HmipThermostateCard extends HTMLElement {
     this._html = html;
     this.shadowRoot.innerHTML = html;
     if (selector) this.shadowRoot.querySelector(selector)?.focus({ preventScroll: true });
+  }
+
+  _body() {
+    const room = this._room && this._data.rooms[this._room];
+    return room ? this._detail(room, this._t("back")) : this._overview();
   }
 
   _personPill(person) {
@@ -447,7 +467,7 @@ class HmipThermostateCard extends HTMLElement {
       <span class="tags">${tags.join("")}</span></button>`;
   }
 
-  _detail(room) {
+  _detail(room, back) {
     const info = [`${this._t("group")} ${room.climate_name}`];
     if (room.control_thermostat) info.push(`${this._t("control")} ${room.control_thermostat}`);
     if (room.panels.length)
@@ -472,7 +492,7 @@ class HmipThermostateCard extends HTMLElement {
         `<span class="pill big ${room.panel_sync ? "ok" : ""}">${this._t(room.panel_sync ? "sync_on" : "sync_off")}</span>`
       );
 
-    return `<button class="back" data-back>← ${this._t("back")}</button>
+    return `${back ? `<button class="back" data-back>← ${back}</button>` : ""}
       <header class="panel"><div class="top" style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between">
         <div><h1>${escapeHtml(room.name)}</h1><p>${escapeHtml(info.join(" · "))}</p></div>
         <div class="figures">${figures.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join("")}</div></div>
@@ -587,6 +607,67 @@ class HmipThermostateCard extends HTMLElement {
       <div class="two">${list("temperature", "°C", 1)}${list("humidity", "%", 0)}</div>
       <div class="two"><div><b>${this._t("worst_dew")}</b>${dewHtml}</div>${offset}</div></section>`;
   }
+}
+
+/* Everything about the room of one area, for the dashboard of that room. */
+class HmipThermostateRoomCard extends HmipThermostateCard {
+  static getStubConfig(hass) {
+    const devices = Object.values(hass?.entities ?? {})
+      .filter((entity) => entity.platform === DOMAIN)
+      .map((entity) => hass.devices?.[entity.device_id]);
+    const area = devices.find((device) => device?.area_id)?.area_id;
+    return area ? { area } : {};
+  }
+
+  static getConfigForm() {
+    const texts = TEXTS[document.documentElement.lang.split("-")[0]] ?? TEXTS.en;
+    return {
+      schema: [
+        { name: "area", required: true, selector: { area: { entity: { domain: "climate" } } } },
+        { name: "compact", selector: { boolean: {} } },
+      ],
+      computeLabel: (field) => texts[`conf_${field.name}`],
+    };
+  }
+
+  getCardSize() {
+    return this._config?.compact ? 3 : 12;
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 6 };
+  }
+
+  _navigated() {
+    this.scrollIntoView({ block: "nearest" });
+  }
+
+  _body() {
+    // "room" takes the name or the code, for areas with several rooms
+    const { area, room: wanted, compact } = this._config;
+    if (!area && !wanted) return `<div class="panel"><p>${this._t("choose_area")}</p></div>`;
+    const rooms = Object.values(this._data.rooms).filter((room) =>
+      wanted ? [room.id, room.name, room.code].includes(wanted) : room.areas.includes(area)
+    );
+    if (!rooms.length) return `<div class="panel"><p>${this._t("no_room")}</p></div>`;
+    return rooms
+      .map((room) => {
+        if (!compact) return this._detail(room);
+        return room.id === this._room ? this._detail(room, this._t("less")) : this._tile(room);
+      })
+      .join("");
+  }
+}
+
+if (!customElements.get(ROOM_TYPE)) {
+  customElements.define(ROOM_TYPE, HmipThermostateRoomCard);
+  window.customCards = window.customCards || [];
+  window.customCards.push({
+    type: ROOM_TYPE,
+    name: "HA HMIP Thermostate: Raum / Room",
+    description: "Everything about one room / Alles zu einem Raum",
+    documentationURL: "https://github.com/themicro1/HA-HMIP-Thermostate",
+  });
 }
 
 if (!customElements.get(TYPE)) {

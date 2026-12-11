@@ -244,6 +244,18 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         floor = fr.async_get(self.hass).async_get_floor(area.floor_id)
         return {"name": floor.name, "level": floor.level} if floor else None
 
+    def _areas(self, data: Mapping[str, Any]) -> list[str]:
+        """Return all areas of a room, an open plan room has several."""
+        own = room_area(self.hass, data)
+        areas = [own.id if own else None]
+        for entity_id in (
+            data[CONF_CLIMATE],
+            data.get(CONF_CONTROL_THERMOSTAT),
+            *data.get(CONF_PANELS, []),
+        ):
+            areas.append(area_of(self.hass, entity_id) if entity_id else None)
+        return list(dict.fromkeys(a for a in areas if a))
+
     def _sensors(self, data: Mapping[str, Any], quantity: str) -> dict[str, Any]:
         conf, conf_how = (
             (CONF_TEMPERATURE_SENSORS, CONF_TEMPERATURE_AGGREGATION)
@@ -364,6 +376,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             "name": sub.title,
             "code": data.get(CONF_CODE) or "",
             "floor": self._floor(data),
+            "areas": self._areas(data),
             "climate": data[CONF_CLIMATE],
             "climate_name": self._name(data[CONF_CLIMATE]),
             "control_thermostat": self._name(control) if control else None,
