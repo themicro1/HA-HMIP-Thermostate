@@ -2,17 +2,19 @@
 
 Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (CCU/OpenCCU). Sie zeigt pro Raum, welcher Sollwert nach dem Wochenprogramm der CCU gilt und **warum**. Spätere Stufen legen Abweichungen für Anwesenheit, Fenster, PV, Urlaub und Kühlen darüber.
 
-**Stand: Stufe 2b.** Die Integration rechnet, zeigt an und schreibt auf die Thermostate, aber nur in Räumen, in denen du „Auf Thermostate schreiben“ einschaltest. Anfangs ist das überall aus.
+**Stand: Stufe 3.** Die Integration rechnet, zeigt an und schreibt auf die Thermostate, aber nur in Räumen, in denen du „Auf Thermostate schreiben“ einschaltest. Anfangs ist das überall aus.
 
 ## Was sie kann
 
 - Wochenprogramm aus der CCU lesen, Planwert und nächsten Wechsel bestimmen
 - Grund pro Raum, auch wenn eine Gruppe auf manuell steht
 - Anwesenheit: Absenkung bei Arbeit/Schule und wenn alle weg sind, feste Temperatur bei „weiter weg“, Vorheizen nach Verlassen der Arbeits- oder Schulzone
-- Urlaub als feste Temperatur über einen Schalter
+- Urlaub als feste Temperatur über einen Schalter oder einen Kalender
+- Gäste: Läuft ein Eintrag im Gästekalender, zählen Gäste in den markierten Räumen wie anwesende Personen
 - Fenster aus anderen Quellen
 - Manuelle Änderungen am Thermostat erkennen, mit wählbarem Ende, sowie Partymodus
-- Temperaturanhebung, wenn das EMS „wärmer“ meldet: je Raum gar nicht, immer oder nur tagsüber
+- Temperaturanhebung, wenn das EMS „wärmer“ meldet (PV-Überschuss oder günstiger Strom, ein gemeinsames Signal): je Raum gar nicht, immer oder nur tagsüber, als feste Anhebung oder in 1-K-Stufen bis zu einem Maximum. Die nächste Stufe kommt erst, wenn die Hälfte der angehobenen Räume ihr Ziel erreicht hat.
+- Binärsensor „Wärmepumpe: Anhebung erwünscht“, solange ein angehobener Raum sein Ziel noch nicht erreicht hat
 - Profile P2 (Arbeit/Schule) und P3 (alle weg) aus P1 berechnen
 - Raumtemperatur, Feuchte und ungünstigster Taupunkt aus mehreren Fühlern
 - Offset-Vorschlag für den Regelfühler (nur Anzeige)
@@ -21,6 +23,10 @@ Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (
 - Deutsch und Englisch
 
 Zonen, Werte und Uhrzeiten stehen unter **Konfigurieren**, Abweichungen je Raum unter „Raum ändern“.
+
+## Anhebung in Stufen
+
+Unter „Raum ändern“ bei „Anhebung in 1-K-Stufen bis“ ein Maximum eintragen, zum Beispiel 23 °C. Ohne Eintrag bleibt es bei der festen Anhebung. Meldet das EMS „wärmer“, beginnen alle Räume mit Stufen bei +1 K. Haben mindestens die Hälfte dieser Räume ihr Ziel erreicht, folgt +2 K und so weiter, bis jeder Raum sein Maximum hat. Meldet das EMS nicht mehr „wärmer“, geht es zurück auf 0. Die Stufe übersteht einen Neustart.
 
 ## Aktionen
 
@@ -85,7 +91,7 @@ Gilt nur für Räume mit „Auf Thermostate schreiben“, solange Aktiv und Auto
 3. **Zurück auf Automatik**, wenn eine manuelle Änderung oder die Party vorbei ist.
 4. **Sollwerte auf Zeit** für alles, was kein Profil ist: Übersteuerung, Party, Fenster, Urlaub, weiter weg, Vorheizen und Anhebung. HmIP hält so einen Wert bis zum nächsten Schaltpunkt, danach setzt die Integration ihn erneut. Kurz vor einem Schaltpunkt wartet sie, damit sie der CCU nicht zuvorkommt.
 
-Jeder Wert wird höchstens einmal pro Minute geschrieben und erst ab 0,5 K Unterschied. Eigene Änderungen werden nicht als manuelle Übersteuerung gewertet. Beim Kühlen schreibt die Integration nichts.
+Jeder Wert wird höchstens alle 20 Sekunden geschrieben (eine frühere Änderung folgt danach) und erst ab 0,5 K Unterschied. Eigene Änderungen werden nicht als manuelle Übersteuerung gewertet. Beim Kühlen schreibt die Integration nichts.
 
 ## Watchdog in der CCU
 

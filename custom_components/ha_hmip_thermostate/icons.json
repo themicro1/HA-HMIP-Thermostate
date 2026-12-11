@@ -1,5 +1,10 @@
 {
   "entity": {
+    "binary_sensor": {
+      "heat_pump_raise": {
+        "default": "mdi:heat-pump-outline"
+      }
+    },
     "sensor": {
       "mode": {
         "default": "mdi:hvac"

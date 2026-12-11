@@ -40,6 +40,7 @@ def room_reason(texts: Mapping[str, str], room: Mapping[str, Any]) -> str:
         ("device", _temperature(room["device_target"], separator)),
         ("value", _temperature(value, separator)),
         ("until", f"{until:%H:%M}" if until else ""),
+        ("stage", str(params.get("stage", ""))),
     ):
         text = text.replace(f"{{{name}}}", shown)
     return text

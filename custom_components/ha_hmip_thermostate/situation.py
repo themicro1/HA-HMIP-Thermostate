@@ -22,12 +22,16 @@ from .const import (
     CONF_DAY_START,
     CONF_FAR_DISTANCE,
     CONF_FAR_TEMPERATURE,
+    CONF_GUEST_CALENDAR,
+    CONF_GUEST_ROOM,
     CONF_PANELS,
     CONF_PERSONS,
     CONF_PREHEAT,
     CONF_ROOM_PERSONS,
     CONF_SURPLUS_DELTA,
     CONF_SURPLUS_ENTITY,
+    CONF_SURPLUS_MAX,
+    CONF_VACATION_CALENDAR,
     CONF_VACATION_TEMPERATURE,
     CONF_WINDOW_DELAY,
     CONF_WINDOW_TEMPERATURE,
@@ -41,6 +45,7 @@ from .const import (
     RAISE_ALWAYS,
     RAISE_DAY,
     RAISE_OFF,
+    STAGE_STEP,
     SWITCH_ABSENCE,
     SWITCH_VACATION,
 )
@@ -67,6 +72,8 @@ class Situation:
         self._rooms: dict[str, dict[str, Any]] = {}
         # person -> end of preheating
         self._preheat: dict[str, str] = {}
+        # Raise in steps: how many steps all rooms are raised by
+        self.stage = 0
 
     async def async_load(self) -> None:
         """Load the stored state."""
@@ -74,6 +81,7 @@ class Situation:
         rooms = stored.get("rooms", {})
         self._rooms = {key: rooms[key] for key in self._hub.rooms if key in rooms}
         self._preheat = stored.get("preheat", {})
+        self.stage = int(stored.get("stage", 0))
 
     async def async_save(self) -> None:
         """Save at once, e.g. before a reload."""
@@ -85,7 +93,7 @@ class Situation:
 
     @callback
     def _as_dict(self) -> dict[str, Any]:
-        return {"rooms": self._rooms, "preheat": self._preheat}
+        return {"rooms": self._rooms, "preheat": self._preheat, "stage": self.stage}
 
     def _room(self, room_id: str) -> dict[str, Any]:
         return self._rooms.setdefault(room_id, {})
@@ -309,6 +317,9 @@ class Situation:
         zones = self._work_zones()
         persons = self.persons(data)
         level = presence.room_level(self._person_level(p, zones) for p in persons)
+        # Guests count like persons at home.
+        if self.guests_present(data):
+            level = presence.HOME
         since = dt_util.parse_datetime(room.get("absent_since") or "")
         if level == presence.HOME:
             if since:
@@ -341,7 +352,7 @@ class Situation:
                 requests[engine.WINDOW] = engine.Request(
                     self.value(CONF_WINDOW_TEMPERATURE, data)
                 )
-            if self._hub.switch(SWITCH_VACATION):
+            if self.vacation:
                 requests[engine.VACATION] = engine.Request(
                     self.value(CONF_VACATION_TEMPERATURE, data)
                 )
@@ -350,9 +361,7 @@ class Situation:
             ):
                 requests[engine.PRESENCE] = request
             if self._raised(room_id, now):
-                requests[engine.SURPLUS] = engine.Request(
-                    self.value(CONF_SURPLUS_DELTA, data), relative=True
-                )
+                requests[engine.SURPLUS] = self._surplus(data)
         return {"requests": requests, "override": override, "party": party}
 
     def _presence(
@@ -383,6 +392,83 @@ class Situation:
         if self._preheating(persons, now):
             return engine.Request(delta / 2, relative=True, reason="presence_preheat")
         return engine.Request(delta, relative=True, reason=reason)
+
+    @property
+    def vacation(self) -> bool:
+        """Return if the vacation switch or calendar is on."""
+        return self._hub.switch(SWITCH_VACATION) or self._calendar_on(
+            CONF_VACATION_CALENDAR
+        )
+
+    def guests_present(self, data: Mapping[str, Any]) -> bool:
+        """Return if the room has guests according to the calendar."""
+        return bool(data.get(CONF_GUEST_ROOM)) and self._calendar_on(
+            CONF_GUEST_CALENDAR
+        )
+
+    def _calendar_on(self, key: str) -> bool:
+        entity_id = self._hub.config_entry.options.get(key)
+        state = self.hass.states.get(entity_id) if entity_id else None
+        return state is not None and state.state == "on"
+
+    def _surplus(self, data: Mapping[str, Any]) -> engine.Request:
+        cap = data.get(CONF_SURPLUS_MAX)
+        if cap is None:
+            return engine.Request(self.value(CONF_SURPLUS_DELTA, data), relative=True)
+        stage = max(self.stage, 1)
+        return engine.Request(
+            stage * STAGE_STEP,
+            relative=True,
+            reason="surplus_stage",
+            params={"stage": stage, "max": float(cap)},
+        )
+
+    @property
+    def surplus_on(self) -> bool:
+        """Return if the energy management reports “warmer”."""
+        entity_id = self._hub.config_entry.options.get(CONF_SURPLUS_ENTITY)
+        state = self.hass.states.get(entity_id) if entity_id else None
+        return state is not None and state.state == "on"
+
+    @callback
+    def advance(self, rooms: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
+        """Go to the next step when half of the raised rooms reached their target.
+
+        Returns the progress for the card.
+        """
+        raised = []
+        for room in rooms.values():
+            step = next((s for s in room["steps"] if s["key"] == engine.SURPLUS), None)
+            if step and step["state"] == "active" and "stage" in step["params"]:
+                raised.append((room, step))
+        reached = [
+            room
+            for room, _ in raised
+            if (value := room["temperature"]["result"]) is not None
+            and room["target"] is not None
+            and value >= room["target"] - 0.1
+        ]
+        stage = self.stage
+        if not self.surplus_on or not raised:
+            stage = 0 if not self.surplus_on else stage
+        elif stage == 0:
+            stage = 1
+        elif 2 * len(reached) >= len(raised) and any(
+            room["target"] is not None
+            and room["target"] < step["params"]["max"]
+            and step["params"]["stage"] == stage
+            for room, step in raised
+        ):
+            stage += 1
+        if stage != self.stage:
+            self.stage = stage
+            self._changed()
+        return {
+            "active": self.surplus_on,
+            "stage": self.stage,
+            "raised": len(raised),
+            "reached": len(reached),
+        }
 
     def _raised(self, room_id: str, now: datetime) -> bool:
         entity_id = self._hub.config_entry.options.get(CONF_SURPLUS_ENTITY)

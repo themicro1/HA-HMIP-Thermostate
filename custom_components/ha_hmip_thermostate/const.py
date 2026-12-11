@@ -3,7 +3,7 @@
 from typing import Final
 
 DOMAIN: Final = "ha_hmip_thermostate"
-VERSION: Final = "0.3.1"
+VERSION: Final = "0.4.0"
 SUBENTRY_ROOM: Final = "room"
 
 # Global options
@@ -21,6 +21,8 @@ CONF_PREHEAT: Final = "preheat_minutes"
 CONF_SURPLUS_DELTA: Final = "surplus_delta"
 CONF_DAY_START: Final = "day_start"
 CONF_DAY_END: Final = "day_end"
+CONF_VACATION_CALENDAR: Final = "vacation_calendar"
+CONF_GUEST_CALENDAR: Final = "guest_calendar"
 CONF_WATCHDOG_MINUTES: Final = "watchdog_minutes"
 DEFAULT_DAY_START: Final = "06:00:00"
 DEFAULT_DAY_END: Final = "22:00:00"
@@ -38,6 +40,8 @@ CONF_TEMPERATURE_SENSORS: Final = "temperature_sensors"
 CONF_TEMPERATURE_AGGREGATION: Final = "temperature_aggregation"
 CONF_HUMIDITY_SENSORS: Final = "humidity_sensors"
 CONF_HUMIDITY_AGGREGATION: Final = "humidity_aggregation"
+CONF_GUEST_ROOM: Final = "guests"
+CONF_SURPLUS_MAX: Final = "surplus_max"
 CONF_MIN: Final = "min_temperature"
 CONF_MAX: Final = "max_temperature"
 CONF_AWAY_DELAY: Final = "away_delay"
@@ -63,6 +67,8 @@ DEFAULTS: Final = {
 RAISE_OFF: Final = "off"
 RAISE_ALWAYS: Final = "always"
 RAISE_DAY: Final = "day"
+# Raise in steps of 1 K up to the maximum of the room
+STAGE_STEP: Final = 1.0
 RAISE_MODES: Final = [RAISE_OFF, RAISE_ALWAYS, RAISE_DAY]
 
 HEATING_TYPES: Final = ["underfloor", "radiator", "split"]

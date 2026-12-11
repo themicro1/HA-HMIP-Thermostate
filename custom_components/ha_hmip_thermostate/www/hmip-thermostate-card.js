@@ -137,6 +137,12 @@ const TEXTS = {
     heating: "Heating",
     raise_info: "When the energy management reports “warmer”",
     reason_surplus: "Schedule {plan} · EMS warmer {value}",
+    reason_surplus_stage: "Schedule {plan} · EMS warmer, step {stage}",
+    tag_surplus_stage: "EMS warmer",
+    ext_stage: "Step {stage}, {reached} of {raised} rooms at target",
+    ext_vacation_calendar: "Vacation calendar",
+    ext_guests_calendar: "Guest calendar",
+    guests_here: "Guests",
     tag_surplus: "EMS warmer",
     raise: "Temperature raise",
     raise_hint: "When the energy management reports “warmer”, the room may get warmer:",
@@ -294,6 +300,12 @@ const TEXTS = {
     heating: "Heizart",
     raise_info: "Wenn das EMS „wärmer“ meldet",
     reason_surplus: "Plan {plan} · EMS wärmer {value}",
+    reason_surplus_stage: "Plan {plan} · EMS wärmer, Stufe {stage}",
+    tag_surplus_stage: "EMS wärmer",
+    ext_stage: "Stufe {stage}, {reached} von {raised} Räumen am Ziel",
+    ext_vacation_calendar: "Urlaubskalender",
+    ext_guests_calendar: "Gästekalender",
+    guests_here: "Gäste",
     tag_surplus: "EMS wärmer",
     raise: "Temperaturanhebung",
     raise_hint: "Meldet das EMS „wärmer“, darf der Raum wärmer werden:",
@@ -579,6 +591,7 @@ class HmipThermostateCard extends HTMLElement {
       device: this._num(room.device_target),
       value: this._num(room.reason_params.value, room.reason_params.relative ? "K" : ""),
       until: room.reason_params.until?.slice(11, 16),
+      stage: room.reason_params.stage,
     });
   }
 
@@ -639,13 +652,20 @@ class HmipThermostateCard extends HTMLElement {
       status.push(`<span class="pill big down">${this._t("display_only")}</span>`);
 
     const blocks = [];
-    if (data.externals.length) {
+    if (data.externals.length || Object.keys(data.calendars || {}).length) {
       const list = data.externals.map((item) => {
         // person.* as a switch reports home and not_home
         const value = { home: "on", not_home: "off" }[item.state] ?? item.state;
         const text = value === null ? this._t("unknown") : this._stateText(value);
-        return `<div class="row"><span>${this._t(`ext_${item.key}`)}</span><span>${escapeHtml(text)}</span></div>`;
+        let extra = "";
+        if (item.key === "surplus" && data.surplus?.raised)
+          extra = ` · ${this._t("ext_stage", data.surplus)}`;
+        return `<div class="row"><span>${this._t(`ext_${item.key}`)}</span><span>${escapeHtml(text + extra)}</span></div>`;
       });
+      for (const [key, state] of Object.entries(data.calendars || {}))
+        list.push(
+          `<div class="row"><span>${this._t(`ext_${key}_calendar`)}</span><span>${escapeHtml(state === null ? this._t("unknown") : this._stateText(state))}</span></div>`
+        );
       blocks.push(`<section class="panel"><h2>${this._t("externals")}</h2>${list.join("")}</section>`);
     }
     if (data.persons.length)
@@ -775,12 +795,13 @@ class HmipThermostateCard extends HTMLElement {
         `<div class="row"><span>${escapeHtml(w.name)}</span><span>${this._t(w.state ? `window_${w.state}` : "unknown")}</span></div>`
     );
     const home = room.persons.filter((p) => p.state === "home").length;
-    const summary = room.persons.length ? `${home}/${room.persons.length} ${this._t("home")}` : "";
+    let summary = room.persons.length ? `${home}/${room.persons.length} ${this._t("home")}` : "";
+    if (room.guests) summary = summary ? `${summary} · ${this._t("guests_here")}` : this._t("guests_here");
     return this._fold(
       "presence",
       this._t("fold_presence"),
       summary,
-      `${room.persons.map((p) => this._personPill(p)).join("")}${windows.join("")}
+      `${room.guests ? `<span class="pill up">${this._t("guests_here")}</span>` : ""}${room.persons.map((p) => this._personPill(p)).join("")}${windows.join("")}
        ${room.absence ? "" : `<p>${this._t("absence_off")}</p>`}`
     );
   }

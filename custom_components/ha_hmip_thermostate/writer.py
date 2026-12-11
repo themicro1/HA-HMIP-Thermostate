@@ -43,7 +43,8 @@ _LOGGER = logging.getLogger(__name__)
 HMIP = "homematicip_local"
 PROFILES = {"P1": "week_program_1", "P2": "week_program_2", "P3": "week_program_3"}
 MIN_DIFFERENCE = 0.5
-MIN_INTERVAL = 60
+# Protects the duty cycle. A change that comes too early is written later.
+MIN_INTERVAL = 20
 # Our own changes come back from the CCU a few seconds later.
 OWN_WINDOW = 90
 # The clocks of the CCU and Home Assistant may differ a little.
@@ -253,9 +254,11 @@ class Writer:
         return entity.device_id if entity else None
 
     async def _call(self, entity_id: str, kind: str, value: Any, service: str) -> bool:
-        """Write one value, at most once a minute. Return if it was written."""
+        """Write one value, at most every 20 seconds. Return if it was written."""
         written = self._written.get((entity_id, kind))
-        if written and monotonic() - written[1] < MIN_INTERVAL:
+        if written and (wait := MIN_INTERVAL - (monotonic() - written[1])) > 0:
+            if self._cancel is None:
+                self._cancel = async_call_later(self.hass, wait + 1, self._run)
             return False
         state = self.hass.states.get(entity_id)
         if kind == "temperature" and state is not None:

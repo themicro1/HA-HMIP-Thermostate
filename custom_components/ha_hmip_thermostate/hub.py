@@ -17,13 +17,13 @@ from homeassistant.core import (
     State,
     callback,
 )
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
     entity_registry as er,
     floor_registry as fr,
 )
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.event import (
     async_track_state_change_event,
@@ -40,6 +40,8 @@ from .const import (
     CONF_CLIMATE,
     CONF_CODE,
     CONF_CONTROL_THERMOSTAT,
+    CONF_GUEST_CALENDAR,
+    CONF_GUEST_ROOM,
     CONF_HEATING_TYPE,
     CONF_HUMIDITY_AGGREGATION,
     CONF_HUMIDITY_SENSORS,
@@ -50,8 +52,10 @@ from .const import (
     CONF_PERSONS,
     CONF_ROOM_PERSONS,
     CONF_SURPLUS_ENTITY,
+    CONF_SURPLUS_MAX,
     CONF_TEMPERATURE_AGGREGATION,
     CONF_TEMPERATURE_SENSORS,
+    CONF_VACATION_CALENDAR,
     CONF_WINDOWS,
     CONF_WORK_DELTA,
     CONF_WORK_ZONES,
@@ -71,9 +75,9 @@ from .const import (
 )
 from .core import climate_math, engine, profiles, schedule
 from .situation import Situation
+from .values import is_usable, number
 from .watchdog import Watchdog
 from .writer import Writer
-from .values import is_usable, number
 
 _LOGGER = logging.getLogger(__name__)
 OFFSET_WINDOW = timedelta(minutes=30)
@@ -127,6 +131,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         self._p1_store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.p1")
         self._p1: dict[str, Any] = {}
         self._fetching: set[str] = set()
+        self._surplus: dict[str, Any] = {"active": False, "stage": 0}
         self._offset_samples: dict[str, deque[tuple[datetime, float]]] = {
             key: deque() for key in self.rooms
         }
@@ -187,6 +192,12 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         for room_id, sub in self.rooms.items():
             self._sample_offset(room_id, sub.data, now)
         self.recalculate()
+        # The steps of the raise change only once a minute.
+        if self.data:
+            stage = self.situation.stage
+            self._surplus = self.situation.advance(self.data["rooms"])
+            if self.situation.stage != stage:
+                self.recalculate()
 
     def _watched_entities(self) -> list[str]:
         options = self.config_entry.options
@@ -194,7 +205,12 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             *options.get(CONF_PERSONS, []),
             *options.get(CONF_WORK_ZONES, []),
         }
-        for key in (CONF_MODE_ENTITY, CONF_SURPLUS_ENTITY):
+        for key in (
+            CONF_MODE_ENTITY,
+            CONF_SURPLUS_ENTITY,
+            CONF_VACATION_CALENDAR,
+            CONF_GUEST_CALENDAR,
+        ):
             if options.get(key):
                 found.add(options[key])
         for sub in self.rooms.values():
@@ -219,13 +235,19 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         """Calculate everything and inform the listeners."""
         now = dt_util.now()
         options = self.config_entry.options
+        rooms = {
+            room_id: self._room(room_id, sub, now)
+            for room_id, sub in self.rooms.items()
+        }
+        self._surplus["stage"] = self.situation.stage
         self.async_set_updated_data(
             {
                 "time": now.isoformat(),
                 "mode": self.mode,
                 "active": self.switch(SWITCH_ACTIVE),
                 "display_only": self.switch(SWITCH_DISPLAY_ONLY),
-                "vacation": self.switch(SWITCH_VACATION),
+                "vacation": self.situation.vacation,
+                "vacation_switch": self.switch(SWITCH_VACATION),
                 "watchdog": self.switch(SWITCH_WATCHDOG),
                 "externals": [
                     {"key": key, "state": self._state_text(options[conf])}
@@ -236,9 +258,24 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
                     if options.get(conf)
                 ],
                 "persons": [self._person(e) for e in options.get(CONF_PERSONS, [])],
-                "rooms": {
-                    room_id: self._room(room_id, sub, now)
-                    for room_id, sub in self.rooms.items()
+                "rooms": rooms,
+                "surplus": dict(self._surplus),
+                "heat_pump_raise": any(
+                    step["key"] == engine.SURPLUS
+                    and step["state"] == "active"
+                    and (value := room["temperature"]["result"]) is not None
+                    and room["target"] is not None
+                    and value < room["target"] - 0.1
+                    for room in rooms.values()
+                    for step in room["steps"]
+                ),
+                "calendars": {
+                    key: self._state_text(options[conf])
+                    for key, conf in (
+                        ("vacation", CONF_VACATION_CALENDAR),
+                        ("guests", CONF_GUEST_CALENDAR),
+                    )
+                    if options.get(conf)
                 },
             }
         )
@@ -525,6 +562,9 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             "override": situation["override"],
             "party": situation["party"],
             "raise_mode": self.situation.raise_mode(room_id),
+            "raise_max": data.get(CONF_SURPLUS_MAX),
+            "guest_room": bool(data.get(CONF_GUEST_ROOM)),
+            "guests": self.situation.guests_present(data),
             "conditions": asdict(self.situation.conditions(room_id)),
             "profiles": self._profiles(data, plan_data if usable else None, low, high),
             "windows": [
