@@ -66,6 +66,10 @@
           "day_start": "“Daytime only” starts at",
           "day_end": "“Daytime only” ends at",
           "preheat_minutes": "Preheat after leaving work/school"
+        },
+        "data_description": {
+          "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
+          "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”."
         }
       }
     }
@@ -111,6 +115,12 @@
             "windows": "Window contacts that are not in the CCU group",
             "window_delay": "Window counts as open after (empty: 1 min)",
             "window_temperature": "Temperature with an open window (empty: 12 °C)"
+          },
+          "data_description": {
+            "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
+            "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
+            "temperature_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves.",
+            "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves."
           }
         },
         "reconfigure": {
@@ -139,6 +149,12 @@
             "windows": "Window contacts that are not in the CCU group",
             "window_delay": "Window counts as open after (empty: 1 min)",
             "window_temperature": "Temperature with an open window (empty: 12 °C)"
+          },
+          "data_description": {
+            "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
+            "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
+            "temperature_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves.",
+            "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves."
           }
         }
       },
@@ -265,6 +281,9 @@
       },
       "vacation": {
         "name": "Vacation"
+      },
+      "absence": {
+        "name": "Consider absence"
       },
       "automatic": {
         "name": "Automatic"

@@ -10,6 +10,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
     CONF_PANELS,
+    SWITCH_ABSENCE,
     SWITCH_ACTIVE,
     SWITCH_AUTOMATIC,
     SWITCH_DISPLAY_ONLY,
@@ -32,7 +33,7 @@ async def async_setup_entry(
         for key in (SWITCH_ACTIVE, SWITCH_DISPLAY_ONLY, SWITCH_VACATION)
     )
     for room_id, room in hub.rooms.items():
-        keys = [SWITCH_AUTOMATIC]
+        keys = [SWITCH_AUTOMATIC, SWITCH_ABSENCE]
         if room.data.get(CONF_PANELS):
             keys.append(SWITCH_PANEL_SYNC)
         async_add_entities(

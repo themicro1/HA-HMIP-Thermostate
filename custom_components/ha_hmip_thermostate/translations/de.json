@@ -66,6 +66,10 @@
           "day_start": "„Nur tagsüber“ beginnt um",
           "day_end": "„Nur tagsüber“ endet um",
           "preheat_minutes": "Vorheizen nach Verlassen von Arbeit/Schule"
+        },
+        "data_description": {
+          "work_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
+          "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“."
         }
       }
     }
@@ -111,6 +115,12 @@
             "windows": "Fensterkontakte, die nicht in der CCU-Gruppe sind",
             "window_delay": "Fenster gilt als offen nach (leer: 1 min)",
             "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)"
+          },
+          "data_description": {
+            "work_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
+            "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
+            "temperature_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst.",
+            "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst."
           }
         },
         "reconfigure": {
@@ -139,6 +149,12 @@
             "windows": "Fensterkontakte, die nicht in der CCU-Gruppe sind",
             "window_delay": "Fenster gilt als offen nach (leer: 1 min)",
             "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)"
+          },
+          "data_description": {
+            "work_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
+            "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
+            "temperature_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst.",
+            "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst."
           }
         }
       },
@@ -265,6 +281,9 @@
       },
       "vacation": {
         "name": "Urlaub"
+      },
+      "absence": {
+        "name": "Abwesenheit berücksichtigen"
       },
       "automatic": {
         "name": "Automatik"

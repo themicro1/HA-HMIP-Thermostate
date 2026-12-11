@@ -3,7 +3,7 @@
 from typing import Final
 
 DOMAIN: Final = "ha_hmip_thermostate"
-VERSION: Final = "0.2.0"
+VERSION: Final = "0.2.1"
 SUBENTRY_ROOM: Final = "room"
 
 # Global options
@@ -75,6 +75,7 @@ SWITCH_DISPLAY_ONLY: Final = "display_only"
 SWITCH_VACATION: Final = "vacation"
 # Room switches
 SWITCH_AUTOMATIC: Final = "automatic"
+SWITCH_ABSENCE: Final = "absence"
 SWITCH_PANEL_SYNC: Final = "panel_sync"
 
 # Nothing is written until the user allows it.
@@ -83,5 +84,6 @@ SWITCH_DEFAULTS: Final = {
     SWITCH_DISPLAY_ONLY: True,
     SWITCH_VACATION: False,
     SWITCH_AUTOMATIC: True,
+    SWITCH_ABSENCE: True,
     SWITCH_PANEL_SYNC: False,
 }

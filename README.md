@@ -69,6 +69,7 @@ area: e_esszimmer
 | Nur anzeigen | ein | Es wird nichts geschrieben |
 | Urlaub | aus | Alle Räume bekommen die Urlaubstemperatur |
 | Automatik (je Raum) | ein | Der Raum macht mit |
+| Abwesenheit berücksichtigen (je Raum) | ein | Aus: Der Raum wird bei Abwesenheit nicht abgesenkt. Eine einzelne Absenkung schaltest du mit 0 K ab. |
 | Bedienteil-Abgleich (je Raum) | aus | Sollwert, Modus und Boost zwischen Gruppe und Bedienteilen angleichen |
 
 Der Abgleich schreibt nur, wenn „Nur anzeigen“ aus ist und Aktiv, Automatik und Bedienteil-Abgleich ein sind. Vorher eine eigene Automation mit derselben Aufgabe deaktivieren, sonst schreiben beide.
