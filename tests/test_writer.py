@@ -165,7 +165,7 @@ async def test_watchdog(hass, freezer, auto):  # noqa: F811
     owner.mock_state(hass, ConfigEntryState.LOADED)
     set_climate(hass, GROUP, 20.0, "auto", **PRESETS)
     beats = async_mock_service(hass, "homematicip_local", "set_variable_value")
-    answer = {"value": False}
+    answer = {"result": "false"}
     async_mock_service(
         hass,
         "homematicip_local",
@@ -180,16 +180,24 @@ async def test_watchdog(hass, freezer, auto):  # noqa: F811
     await dog._beat()
     assert [c.data["name"] for c in beats] == [watchdog.HEARTBEAT]
 
-    answer["value"] = True
+    answer["result"] = "true"
     await dog._beat()
     assert beats[-1].data == {
         "entry_id": owner.entry_id,
         "name": watchdog.TRIGGERED,
         "value": "false",
     }
-    assert (
-        hass.states.get("persistent_notification.ha_hmip_thermostate_watchdog") or True
-    )
+    assert not dog._reported
+
+    # The variables are missing in the CCU.
+    answer["result"] = ""
+    count = len(beats)
+    await dog._beat()
+    assert dog._reported
+    assert len(beats) == count + 1
+    answer["result"] = "false"
+    await dog._beat()
+    assert not dog._reported
 
     response = await hass.services.async_call(
         DOMAIN, "export_watchdog_script", blocking=True, return_response=True

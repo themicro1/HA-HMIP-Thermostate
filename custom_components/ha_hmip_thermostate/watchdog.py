@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import datetime
 import logging
+import unicodedata
 from typing import TYPE_CHECKING
 
 from homeassistant.components import persistent_notification
@@ -34,6 +35,7 @@ HMIP = "homematicip_local"
 HEARTBEAT = "HMIP_Thermostate_Heartbeat"
 TRIGGERED = "HMIP_Thermostate_Watchdog"
 NOTIFICATION = f"{DOMAIN}_watchdog"
+PROBLEM = f"{DOMAIN}_watchdog_problem"
 
 
 def ccu_name(hass: HomeAssistant, entity_id: str) -> str | None:
@@ -49,6 +51,22 @@ def ccu_name(hass: HomeAssistant, entity_id: str) -> str | None:
     return f"{str(interface).split('-', 1)[-1]}.{address}"
 
 
+def _ascii(text: str) -> str:
+    """The CCU only understands plain characters reliably."""
+    for a, b in (
+        ("ä", "ae"),
+        ("ö", "oe"),
+        ("ü", "ue"),
+        ("Ä", "Ae"),
+        ("Ö", "Oe"),
+        ("Ü", "Ue"),
+        ("ß", "ss"),
+        ("·", "/"),
+    ):
+        text = text.replace(a, b)
+    return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+
+
 def script(hub: Hub) -> str:
     """Return the program for the CCU."""
     minutes = hub.config_entry.options.get(
@@ -59,14 +77,14 @@ def script(hub: Hub) -> str:
         for entity_id in (sub.data[CONF_CLIMATE], *sub.data.get(CONF_PANELS, [])):
             if name := ccu_name(hub.hass, entity_id):
                 lines += [
-                    f"    ! {sub.title}",
+                    f"    ! {_ascii(sub.title)}",
                     f'    o = dom.GetObject("{name}.ACTIVE_PROFILE"); if (o) {{ o.State(1); }}',
                     f'    o = dom.GetObject("{name}.CONTROL_MODE"); if (o) {{ o.State(0); }}',
                 ]
     channels = "\n".join(lines)
     return f"""! HA HMIP Thermostate: Watchdog
 ! Jede Minute ausfuehren. Ohne Herzschlag von Home Assistant fuer
-! {minutes} Minuten kommen alle Gruppen und Bedienteile auf P1 und Automatik.
+! {minutes:g} Minuten kommen alle Gruppen und Bedienteile auf P1 und Automatik.
 object vars = dom.GetObject(ID_SYSTEM_VARIABLES);
 object beat = vars.Get("{HEARTBEAT}");
 object done = vars.Get("{TRIGGERED}");
@@ -90,6 +108,7 @@ class Watchdog:
         self.hass = hass
         self._hub = hub
         self._count = 0
+        self._reported = False
 
     @callback
     def async_start(self) -> CALLBACK_TYPE:
@@ -100,11 +119,29 @@ class Watchdog:
         entries = self.hass.config_entries.async_loaded_entries(HMIP)
         return entries[0].entry_id if entries else None
 
+    async def _read(self, entry_id: str, name: str) -> str:
+        response = await self.hass.services.async_call(
+            HMIP,
+            "get_variable_value",
+            {"entry_id": entry_id, "name": name},
+            blocking=True,
+            return_response=True,
+        )
+        # Homematic(IP) Local answers {"result": "true"}, "" if it does not exist
+        value = (
+            response.get("result", response.get("value"))
+            if isinstance(response, dict)
+            else response
+        )
+        return "" if value is None else str(value)
+
     async def _beat(self, _now: datetime | None = None) -> None:
         if not self._hub.switch(SWITCH_WATCHDOG):
+            persistent_notification.async_dismiss(self.hass, PROBLEM)
             return
         entry_id = self._entry_id()
         if entry_id is None:
+            self._problem("Homematic(IP) Local ist nicht geladen.")
             return
         self._count = (self._count + 1) % 1000
         try:
@@ -114,19 +151,43 @@ class Watchdog:
                 {"entry_id": entry_id, "name": HEARTBEAT, "value": str(self._count)},
                 blocking=True,
             )
-            response = await self.hass.services.async_call(
-                HMIP,
-                "get_variable_value",
-                {"entry_id": entry_id, "name": TRIGGERED},
-                blocking=True,
-                return_response=True,
-            )
+            beat = await self._read(entry_id, HEARTBEAT)
+            triggered = await self._read(entry_id, TRIGGERED)
         except HomeAssistantError as err:
             _LOGGER.warning("Watchdog heartbeat failed: %s", err)
+            self._problem(f"Der Herzschlag konnte nicht gesetzt werden: {err}")
             return
-        value = response.get("value") if isinstance(response, dict) else response
-        if value is True or str(value).lower() in ("true", "1"):
+        missing = [
+            name
+            for name, value in ((HEARTBEAT, beat), (TRIGGERED, triggered))
+            if not value
+        ]
+        if missing:
+            self._problem(
+                "In der CCU fehlen die Systemvariablen "
+                + " und ".join(f"`{name}`" for name in missing)
+                + ". Bitte genau so anlegen: `"
+                + HEARTBEAT
+                + "` als Zahl, `"
+                + TRIGGERED
+                + "` als Logikwert."
+            )
+            return
+        if self._reported:
+            persistent_notification.async_dismiss(self.hass, PROBLEM)
+            self._reported = False
+        if triggered.lower() in ("true", "1"):
             await self._triggered(entry_id)
+
+    def _problem(self, text: str) -> None:
+        """Tell the user that the watchdog does not work."""
+        self._reported = True
+        persistent_notification.async_create(
+            self.hass,
+            text + " Solange schützt der Watchdog nicht.",
+            title="HA HMIP Thermostate: Watchdog arbeitet nicht",
+            notification_id=PROBLEM,
+        )
 
     async def _triggered(self, entry_id: str) -> None:
         """The CCU took over. Tell the user and take over again."""
