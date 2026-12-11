@@ -96,7 +96,7 @@ Fällt Home Assistant aus, würden Absenkungen oder Sollwerte auf Zeit stehen bl
 3. In der CCU ein Programm anlegen: Bedingung Zeitsteuerung jede Minute, Aktion „Skript“ mit dem kopierten Text.
 4. In Home Assistant den Schalter „Watchdog-Herzschlag“ einschalten.
 
-Ohne Herzschlag greift der Watchdog nach 10 Minuten (unter **Konfigurieren** änderbar, danach das Skript neu erzeugen). Ist Home Assistant zurück, kommt eine Meldung, und die Integration stellt den richtigen Zustand wieder her.
+Ohne Herzschlag greift der Watchdog nach 10 Minuten (unter **Konfigurieren** änderbar, danach das Skript neu erzeugen). Ist Home Assistant zurück, kommt eine Meldung, und die Integration stellt den richtigen Zustand wieder her. Fehlen die Systemvariablen oder scheitert der Herzschlag, meldet Home Assistant „Watchdog arbeitet nicht“.
 
 ## Übersetzungen
 
