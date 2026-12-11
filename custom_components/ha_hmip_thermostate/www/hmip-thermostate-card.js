@@ -1,0 +1,603 @@
+/* HA HMIP Thermostate – Lovelace card (read only). No build step, no dependencies. */
+
+const TYPE = "hmip-thermostate-card";
+const COMMAND = "ha_hmip_thermostate/subscribe";
+
+/* To add a language, copy one block. Missing texts fall back to English. */
+const TEXTS = {
+  en: {
+    title: "HMIP Thermostats",
+    rooms: "{n} rooms · CCU schedule + deviations",
+    loading: "Loading …",
+    error: "The HA HMIP Thermostate integration is not available.",
+    mode_heating: "Mode: heating",
+    mode_cooling: "Mode: cooling",
+    display_only: "Display only – writes nothing",
+    inactive: "Switched off",
+    externals: "External switches",
+    ext_mode: "Heating / cooling",
+    ext_surplus: "Solar surplus",
+    ext_cheap: "Cheap electricity",
+    on: "on",
+    off: "off",
+    heating: "heating",
+    cooling: "cooling",
+    unknown: "unknown",
+    home: "home",
+    not_home: "away",
+    persons: "Persons",
+    no_floor: "Other rooms",
+    actual: "Actual",
+    target: "Target",
+    device_target: "Set at the device",
+    humidity_dew: "Humidity · dew point",
+    back: "All rooms",
+    reason_plan: "Schedule {plan}",
+    reason_manual: "Schedule {plan} · manual at the device {device}",
+    reason_off: "Switched off at the device",
+    reason_plan_missing: "No readable schedule",
+    reason_no_data: "Group reports no values",
+    tag_plan: "Schedule",
+    tag_manual: "manual",
+    tag_off: "off",
+    tag_no_data: "no data",
+    tag_plan_missing: "no schedule",
+    tag_panels: "+{n} panels",
+    tag_panels_one: "+1 panel",
+    group: "Group",
+    control: "control sensor",
+    panels: "Panels",
+    underfloor: "Underfloor heating (slow)",
+    radiator: "Radiator",
+    split: "Split unit",
+    automatic_on: "Automatic on",
+    automatic_off: "Automatic off",
+    sync_on: "Panel sync on",
+    sync_off: "Panel sync off",
+    why: "Why {t}?",
+    why_none: "Why no target?",
+    step_plan: "Schedule {p}",
+    step_override: "Override",
+    step_party: "Party",
+    step_window: "Window",
+    step_vacation: "Vacation",
+    step_presence: "Presence",
+    step_guests: "Guests",
+    step_surplus: "Solar / cheap",
+    step_limits: "Limits",
+    step_result: "Result",
+    step_later: "not yet",
+    limits_ok: "{min} – {max}",
+    limits_min: "at least {min}",
+    limits_max: "at most {max}",
+    later_note: "Steps marked “not yet” follow in later stages.",
+    manual_note: "The group is in manual mode, so the CCU does not follow the schedule. {t} is set at the device.",
+    schedule: "Schedule (from the CCU) · profile {p}",
+    next: "Next change: {d} to {t}",
+    no_next: "No change in the week",
+    no_schedule: "This thermostat provides no readable schedule.",
+    room_persons: "Presence – who counts for this room?",
+    sensors: "Sensors",
+    temperature: "Temperature",
+    humidity: "Humidity",
+    mean: "mean",
+    min: "minimum",
+    max: "maximum",
+    worst_dew: "Dew point – worst case",
+    worst_from: "from {a} + {b}",
+    absolute: "absolute humidity {v} g/m³",
+    offset: "Offset suggestion",
+    offset_text: "{name}: offset from {a} to {b}. The target does not change.",
+    offset_fine: "{name}: the offset {a} fits.",
+    offset_limit: "Limit reached – the sensor is probably badly placed.",
+    offset_wait: "Needs about 30 minutes of measured values.",
+    offset_hint: "Suggestion only, nothing is written.",
+  },
+  de: {
+    title: "HMIP Thermostate",
+    rooms: "{n} Räume · CCU-Wochenprogramm + Abweichungen",
+    loading: "Lädt …",
+    error: "Die Integration HA HMIP Thermostate ist nicht erreichbar.",
+    mode_heating: "Modus: Heizen",
+    mode_cooling: "Modus: Kühlen",
+    display_only: "Nur anzeigen – schreibt nichts",
+    inactive: "Ausgeschaltet",
+    externals: "Externe Schalter",
+    ext_mode: "Heizen / Kühlen",
+    ext_surplus: "PV-Überschuss",
+    ext_cheap: "Günstiger Strom",
+    on: "ein",
+    off: "aus",
+    heating: "Heizen",
+    cooling: "Kühlen",
+    unknown: "unbekannt",
+    home: "zu Hause",
+    not_home: "weg",
+    persons: "Personen",
+    no_floor: "Weitere Räume",
+    actual: "Ist",
+    target: "Soll",
+    device_target: "Am Gerät",
+    humidity_dew: "Feuchte · Taupunkt",
+    back: "Alle Räume",
+    reason_plan: "Plan {plan}",
+    reason_manual: "Plan {plan} · am Gerät manuell {device}",
+    reason_off: "Am Gerät ausgeschaltet",
+    reason_plan_missing: "Kein Wochenprogramm lesbar",
+    reason_no_data: "Gruppe meldet keine Werte",
+    tag_plan: "Plan",
+    tag_manual: "manuell",
+    tag_off: "aus",
+    tag_no_data: "keine Daten",
+    tag_plan_missing: "kein Plan",
+    tag_panels: "+{n} Bedienteile",
+    tag_panels_one: "+1 Bedienteil",
+    group: "Gruppe",
+    control: "Regelfühler",
+    panels: "Bedienteile",
+    underfloor: "Fußbodenheizung (träge Fläche)",
+    radiator: "Heizkörper",
+    split: "Split-Gerät",
+    automatic_on: "Automatik aktiv",
+    automatic_off: "Automatik aus",
+    sync_on: "Bedienteil-Abgleich ein",
+    sync_off: "Bedienteil-Abgleich aus",
+    why: "Warum {t}?",
+    why_none: "Warum kein Soll?",
+    step_plan: "Plan {p}",
+    step_override: "Übersteuerung",
+    step_party: "Partymodus",
+    step_window: "Fenster",
+    step_vacation: "Urlaub",
+    step_presence: "Anwesenheit",
+    step_guests: "Gäste",
+    step_surplus: "PV / günstig",
+    step_limits: "Grenzen",
+    step_result: "Ergebnis",
+    step_later: "noch nicht",
+    limits_ok: "{min} – {max}",
+    limits_min: "mind. {min}",
+    limits_max: "max. {max}",
+    later_note: "Mit „noch nicht“ markierte Schritte folgen in späteren Stufen.",
+    manual_note: "Die Gruppe steht auf manuell, die CCU folgt dem Plan also nicht. Am Gerät sind {t} eingestellt.",
+    schedule: "Zeitplan (aus der CCU) · Profil {p}",
+    next: "Nächster Wechsel: {d} auf {t}",
+    no_next: "Kein Wechsel in der Woche",
+    no_schedule: "Dieses Thermostat liefert kein lesbares Wochenprogramm.",
+    room_persons: "Anwesenheit – wer zählt für diesen Raum?",
+    sensors: "Sensoren",
+    temperature: "Temperatur",
+    humidity: "Luftfeuchte",
+    mean: "Mittelwert",
+    min: "Mindestwert",
+    max: "Höchstwert",
+    worst_dew: "Taupunkt – ungünstigster Fall",
+    worst_from: "aus {a} + {b}",
+    absolute: "absolute Feuchte {v} g/m³",
+    offset: "Offset-Vorschlag",
+    offset_text: "{name}: Offset von {a} auf {b}. Der Sollwert bleibt gleich.",
+    offset_fine: "{name}: Der Offset {a} passt.",
+    offset_limit: "Grenze erreicht – der Fühler sitzt vermutlich ungünstig.",
+    offset_wait: "Braucht etwa 30 Minuten Messwerte.",
+    offset_hint: "Nur ein Vorschlag, es wird nichts geschrieben.",
+  },
+};
+
+const STYLE = `
+:host { display: block; color: var(--primary-text-color);
+  --up: #e67700; --up-bg: rgba(240,140,0,.16); --down: #1c7ed6; --down-bg: rgba(77,171,247,.18);
+  --ok: #2b8a3e; --ok-bg: rgba(64,192,87,.16); --bad: #e03131; --bad-bg: rgba(224,49,49,.14);
+  --man: #7048e8; --man-bg: rgba(112,72,232,.15);
+  --soft: var(--secondary-background-color); --muted: var(--secondary-text-color); }
+:host([dark]) { --up: #ffa94d; --down: #74c0fc; --ok: #69db7c; --bad: #ff8787; --man: #b197fc; }
+* { box-sizing: border-box; }
+.page { display: flex; flex-direction: column; gap: 16px; padding: 4px; }
+header.top { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: flex-end; }
+h1 { margin: 0; font-size: 26px; line-height: 1.2; }
+h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+h3 { margin: 8px 0 0; font-size: 16px; }
+p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.panel, .room { background: var(--ha-card-background, var(--card-background-color)); border-radius: var(--ha-card-border-radius, 12px); border: 1px solid var(--divider-color); }
+.panel { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
+.two { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; min-height: 28px; }
+.row > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.row > :last-child { flex: none; font-weight: 600; }
+.pill, .tag { display: inline-block; border-radius: 999px; font-weight: 600; font-size: 12px; padding: 3px 10px; background: var(--soft); }
+.pill.big { font-size: 13px; padding: 6px 12px; }
+.tag { border-radius: 6px; font-size: 11px; padding: 2px 8px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.up { color: var(--up); background: var(--up-bg); } .down { color: var(--down); background: var(--down-bg); }
+.ok { color: var(--ok); background: var(--ok-bg); } .bad { color: var(--bad); background: var(--bad-bg); }
+.man { color: var(--man); background: var(--man-bg); }
+button { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+.room { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 14px; border-top: 4px solid var(--divider-color); }
+.room.alarm { border-top-color: var(--bad); } .room.manual { border-top-color: var(--man); }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.head b { font-size: 15px; } .code { font-size: 12px; color: var(--muted); }
+.vals { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
+.ist { font-size: 26px; font-weight: 700; } .soll { font-size: 13px; color: var(--muted); } .soll b { color: var(--primary-text-color); }
+.why { font-size: 13px; }
+.back { align-self: flex-start; background: none; border: 0; padding: 8px 4px; min-height: 44px; color: var(--primary-color); font-weight: 600; }
+.figures { display: flex; flex-wrap: wrap; gap: 12px 28px; }
+.figures small { display: block; font-size: 12px; color: var(--muted); } .figures b { font-size: 28px; white-space: nowrap; }
+.chain { display: flex; flex-wrap: wrap; gap: 8px; }
+.link { padding: 8px 12px; border-radius: 10px; background: var(--soft); min-width: 104px; }
+.link small { display: block; font-size: 11px; font-weight: 600; color: var(--muted); } .link b { font-size: 15px; }
+.link.idle b { color: var(--muted); font-weight: 500; }
+.link.result { background: var(--primary-color); color: var(--text-primary-color, #fff); } .link.result small { color: inherit; }
+.week { display: grid; grid-template-columns: 36px 1fr; gap: 6px 8px; align-items: center; font-size: 13px; }
+.hours { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+.day { display: flex; height: 30px; border-radius: 6px; overflow: hidden; position: relative; }
+.day span { display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; overflow: hidden; min-width: 0; color: #3d1d00; border-right: 1px solid var(--card-background-color); }
+.now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--primary-text-color); }
+.today { color: var(--primary-color); font-weight: 700; }
+`;
+
+const escapeHtml = (value) =>
+  String(value ?? "").replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
+  );
+
+class HmipThermostateCard extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._room = null;
+    this.shadowRoot.addEventListener("click", (event) => {
+      const target = event.target.closest("[data-room],[data-back]");
+      if (!target) return;
+      this._room = target.dataset.room || null;
+      this._render();
+      this.shadowRoot.querySelector(this._room ? "[data-back]" : "[data-room]")?.focus({ preventScroll: true });
+      this.scrollIntoView({ block: "start" });
+    });
+  }
+
+  setConfig(config) {
+    this._config = config || {};
+    this._render();
+  }
+
+  static getStubConfig() {
+    return {};
+  }
+
+  getCardSize() {
+    return 12;
+  }
+
+  getGridOptions() {
+    return { columns: "full" };
+  }
+
+  set hass(hass) {
+    const before = this._hass;
+    this._hass = hass;
+    this.toggleAttribute("dark", Boolean(hass.themes?.darkMode));
+    if (!before) this._subscribe();
+    else if (before.locale?.language !== hass.locale?.language) this._render();
+  }
+
+  connectedCallback() {
+    this._subscribe();
+    this._render();
+  }
+
+  disconnectedCallback() {
+    this._wanted = false;
+    clearTimeout(this._retry);
+    this._unsubscribe?.then((stop) => stop()).catch(() => {});
+    this._unsubscribe = undefined;
+  }
+
+  _subscribe() {
+    if (!this._hass || !this.isConnected || this._unsubscribe) return;
+    this._wanted = true;
+    this._unsubscribe = this._hass.connection.subscribeMessage(
+      (data) => {
+        this._error = false;
+        this._data = data;
+        this._render();
+      },
+      { type: COMMAND }
+    );
+    this._unsubscribe.catch(() => {
+      this._unsubscribe = undefined;
+      this._error = true;
+      this._render();
+      // The integration may still be starting.
+      if (this._wanted) this._retry = setTimeout(() => this._subscribe(), 10000);
+    });
+  }
+
+  /* --- Texts ------------------------------------------------------------ */
+
+  get _language() {
+    return this._config?.language || this._hass?.locale?.language || "en";
+  }
+
+  _t(key, values = {}) {
+    const texts = TEXTS[this._language] || TEXTS[this._language.split("-")[0]] || {};
+    const text = texts[key] ?? TEXTS.en[key] ?? key;
+    return text.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? "");
+  }
+
+  _num(value, unit = "", digits = 1) {
+    if (value === null || value === undefined) return "–";
+    const text = new Intl.NumberFormat(this._language, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }).format(value);
+    return text + (unit ? ` ${unit}` : "");
+  }
+
+  _deg(value) {
+    return this._num(value, "°C");
+  }
+
+  _reason(room) {
+    return this._t(`reason_${room.reason}`, {
+      plan: this._num(room.plan),
+      device: this._num(room.device_target),
+    });
+  }
+
+  _stateText(value) {
+    return TEXTS.en[value] ? this._t(value) : value;
+  }
+
+  /* --- Rendering -------------------------------------------------------- */
+
+  _render() {
+    if (!this._hass) return;
+    let body;
+    if (!this._data) {
+      body = `<div class="panel"><p>${this._t(this._error ? "error" : "loading")}</p></div>`;
+    } else {
+      const room = this._room && this._data.rooms[this._room];
+      body = room ? this._detail(room) : this._overview();
+    }
+    const html = `<style>${STYLE}</style><div class="page">${body}</div>`;
+    if (html === this._html) return;
+    // Keep the keyboard focus over an update.
+    const focused = this.shadowRoot.activeElement;
+    const selector = focused?.dataset.room
+      ? `[data-room="${CSS.escape(focused.dataset.room)}"]`
+      : focused && "back" in focused.dataset
+        ? "[data-back]"
+        : null;
+    this._html = html;
+    this.shadowRoot.innerHTML = html;
+    if (selector) this.shadowRoot.querySelector(selector)?.focus({ preventScroll: true });
+  }
+
+  _personPill(person) {
+    const css = { home: "ok", null: "" }[person.state] ?? "down";
+    const text = person.state ? this._stateText(person.state) : this._t("unknown");
+    return `<div class="row"><span>${escapeHtml(person.name)}</span>
+      <span class="pill ${css}">${escapeHtml(text)}</span></div>`;
+  }
+
+  _overview() {
+    const data = this._data;
+    const rooms = Object.values(data.rooms);
+    const cooling = data.mode === "cooling";
+    const status = [
+      `<span class="pill big ${cooling ? "down" : "up"}">${this._t(`mode_${data.mode}`)}</span>`,
+    ];
+    if (!data.active) status.push(`<span class="pill big bad">${this._t("inactive")}</span>`);
+    else if (data.display_only)
+      status.push(`<span class="pill big down">${this._t("display_only")}</span>`);
+
+    const blocks = [];
+    if (data.externals.length) {
+      const list = data.externals.map((item) => {
+        // person.* as a switch reports home and not_home
+        const value = { home: "on", not_home: "off" }[item.state] ?? item.state;
+        const text = value === null ? this._t("unknown") : this._stateText(value);
+        return `<div class="row"><span>${this._t(`ext_${item.key}`)}</span><span>${escapeHtml(text)}</span></div>`;
+      });
+      blocks.push(`<section class="panel"><h2>${this._t("externals")}</h2>${list.join("")}</section>`);
+    }
+    if (data.persons.length)
+      blocks.push(
+        `<section class="panel"><h2>${this._t("persons")}</h2>${data.persons
+          .map((p) => this._personPill(p))
+          .join("")}</section>`
+      );
+
+    const floors = new Map();
+    for (const room of rooms) {
+      const name = room.floor?.name ?? "";
+      if (!floors.has(name)) floors.set(name, { level: room.floor?.level ?? -Infinity, rooms: [] });
+      floors.get(name).rooms.push(room);
+    }
+    const sections = [...floors.entries()]
+      .sort((a, b) => b[1].level - a[1].level)
+      .map(([name, floor]) => {
+        const tiles = floor.rooms
+          .sort((a, b) => (a.code || a.name).localeCompare(b.code || b.name, this._language, { numeric: true }))
+          .map((r) => this._tile(r));
+        return `<section><h3>${escapeHtml(name || this._t("no_floor"))}</h3>
+          <div class="grid" style="margin-top:10px">${tiles.join("")}</div></section>`;
+      });
+
+    const title = this._config?.title ?? this._t("title");
+    return `<header class="top"><div><h1>${escapeHtml(title)}</h1>
+      <p>${this._t("rooms", { n: rooms.length })}</p></div>
+      <div class="tags">${status.join("")}</div></header>
+      ${blocks.length ? `<div class="two">${blocks.join("")}</div>` : ""}
+      ${sections.join("")}`;
+  }
+
+  _tile(room) {
+    const css = { no_data: "alarm", manual: "manual" }[room.reason] ?? "";
+    const tagCss = { no_data: "bad", plan_missing: "bad", manual: "man" }[room.reason] ?? "";
+    const tags = [`<span class="tag ${tagCss}">${this._t(`tag_${room.reason}`)}</span>`];
+    if (room.panels.length === 1) tags.push(`<span class="tag">${this._t("tag_panels_one")}</span>`);
+    else if (room.panels.length)
+      tags.push(`<span class="tag">${this._t("tag_panels", { n: room.panels.length })}</span>`);
+    return `<button class="room ${css}" data-room="${escapeHtml(room.id)}">
+      <span class="head"><b>${escapeHtml(room.name)}</b><span class="code">${escapeHtml(room.code)}</span></span>
+      <span class="vals"><span class="ist">${this._deg(room.temperature.result)}</span>
+        <span class="soll">${this._t("target")} <b>${this._deg(room.target)}</b> · ${this._num(room.humidity.result, "%", 0)}</span></span>
+      <span class="why">${this._reason(room)}</span>
+      <span class="tags">${tags.join("")}</span></button>`;
+  }
+
+  _detail(room) {
+    const info = [`${this._t("group")} ${room.climate_name}`];
+    if (room.control_thermostat) info.push(`${this._t("control")} ${room.control_thermostat}`);
+    if (room.panels.length)
+      info.push(`${this._t("panels")} ${room.panels.map((p) => p.name).join(", ")}`);
+    if (room.heating_type) info.push(this._t(room.heating_type));
+
+    const figures = [
+      [this._t("actual"), this._deg(room.temperature.result)],
+      [this._t("target"), this._deg(room.target)],
+    ];
+    if (room.reason === "manual") figures.push([this._t("device_target"), this._deg(room.device_target)]);
+    figures.push([
+      this._t("humidity_dew"),
+      `${this._num(room.humidity.result, "%", 0)} · ${this._deg(room.dew_point?.value)}`,
+    ]);
+
+    const status = [
+      `<span class="pill big ${room.automatic ? "ok" : ""}">${this._t(room.automatic ? "automatic_on" : "automatic_off")}</span>`,
+    ];
+    if (room.panels.length)
+      status.push(
+        `<span class="pill big ${room.panel_sync ? "ok" : ""}">${this._t(room.panel_sync ? "sync_on" : "sync_off")}</span>`
+      );
+
+    return `<button class="back" data-back>← ${this._t("back")}</button>
+      <header class="panel"><div class="top" style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between">
+        <div><h1>${escapeHtml(room.name)}</h1><p>${escapeHtml(info.join(" · "))}</p></div>
+        <div class="figures">${figures.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join("")}</div></div>
+        <div class="tags">${status.join("")}</div></header>
+      ${this._chain(room)}${this._week(room)}
+      ${
+        room.persons.length
+          ? `<section class="panel"><h2>${this._t("room_persons")}</h2>${room.persons.map((p) => this._personPill(p)).join("")}</section>`
+          : ""
+      }
+      ${this._sensors(room)}`;
+  }
+
+  _chain(room) {
+    const links = room.steps.map((step) => {
+      const label = this._t(`step_${step.key}`, { p: room.profile ?? "" });
+      let value;
+      if (step.key === "plan") value = step.state === "active" ? this._deg(step.result) : "–";
+      else if (step.key === "limits")
+        value =
+          step.params.min === null && step.params.max === null
+            ? "–"
+            : this._t(step.reason === "limits_none" ? "limits_ok" : step.reason, {
+                min: this._num(step.params.min),
+                max: this._num(step.params.max),
+              });
+      else if (step.state === "inactive") value = this._t("step_later");
+      else
+        value = step.params.relative
+          ? `${step.params.value > 0 ? "+" : ""}${this._num(step.params.value, "K")}`
+          : this._deg(step.params.value);
+      const css = step.state === "active" ? (step.key === "limits" ? "bad" : "") : "idle";
+      return `<div class="link ${css}"><small>${label}</small><b>${value}</b></div>`;
+    });
+    links.push(
+      `<div class="link result"><small>${this._t("step_result")}</small><b>${this._deg(room.target)}</b></div>`
+    );
+    const title = room.target === null ? this._t("why_none") : this._t("why", { t: this._deg(room.target) });
+    const notes = [];
+    if (room.reason === "manual")
+      notes.push(this._t("manual_note", { t: this._deg(room.device_target) }));
+    else if (room.reason !== "plan") notes.push(this._reason(room));
+    notes.push(this._t("later_note"));
+    return `<section class="panel"><h2>${title}</h2><div class="chain">${links.join("")}</div>
+      ${notes.map((n) => `<p>${n}</p>`).join("")}</section>`;
+  }
+
+  _week(room) {
+    const all = room.week.flat().map((b) => b[2]);
+    const title = this._t("schedule", { p: room.profile ?? "–" });
+    if (!all.length)
+      return `<section class="panel"><h2>${title}</h2><p>${this._t("no_schedule")}</p></section>`;
+    const low = Math.min(...all);
+    const span = Math.max(...all) - low || 1;
+    // The time of Home Assistant, not of the browser
+    const [, hh, mm] = /T(\d\d):(\d\d)/.exec(this._data.time);
+    const today = (new Date(`${this._data.time.slice(0, 10)}T12:00:00Z`).getUTCDay() + 6) % 7;
+    const dayName = new Intl.DateTimeFormat(this._language, { weekday: "short", timeZone: "UTC" });
+    const rows = room.week.map((blocks, day) => {
+      const cells = blocks.map(([start, end, t]) => {
+        const alpha = (0.25 + (0.75 * (t - low)) / span).toFixed(2);
+        const label = end - start >= 60 ? `${this._num(t)}°` : "";
+        return `<span style="flex:${end - start} 1 0;background:color-mix(in srgb, #f08c00 ${Math.round(alpha * 100)}%, #fff3e0)" title="${this._deg(t)}">${label}</span>`;
+      });
+      const marker =
+        day === today ? `<i class="now" style="left:${((+hh * 60 + +mm) / 14.4).toFixed(2)}%"></i>` : "";
+      // 2024-01-01 was a Monday
+      const name = dayName.format(new Date(Date.UTC(2024, 0, 1 + day)));
+      return `<span class="${day === today ? "today" : ""}">${name}</span><div class="day">${cells.join("")}${marker}</div>`;
+    });
+    let next = this._t("no_next");
+    if (room.next_switch) {
+      // Wall clock time of Home Assistant
+      const at = new Date(`${room.next_switch.at.slice(0, 16)}:00Z`);
+      const d = new Intl.DateTimeFormat(this._language, {
+        weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC",
+      }).format(at);
+      next = this._t("next", { d, t: this._deg(room.next_switch.temperature) });
+    }
+    return `<section class="panel"><div class="row"><h2>${title}</h2><span style="font-weight:400;font-size:13px">${next}</span></div>
+      <div class="week"><span></span><div class="hours">${[0, 6, 12, 18, 24].map((h) => `<span>${h}</span>`).join("")}</div>${rows.join("")}</div></section>`;
+  }
+
+  _sensors(room) {
+    const list = (key, unit, digits) => {
+      const group = room[key];
+      return `<div><div class="row"><b>${this._t(key)}</b><span>${this._t(group.aggregation)} ${this._num(group.result, unit, digits)}</span></div>
+        ${group.items
+          .map((i) => `<div class="row"><span>${escapeHtml(i.name)}</span><span>${this._num(i.value, unit, digits)}</span></div>`)
+          .join("")}</div>`;
+    };
+    const dew = room.dew_point;
+    const dewHtml = dew
+      ? `<p><b style="font-size:18px;color:var(--primary-text-color)">${this._deg(dew.value)}</b>
+         ${escapeHtml(this._t("worst_from", { a: dew.temperature_source, b: dew.humidity_source }))}</p>
+         <p>${this._t("absolute", { v: this._num(dew.absolute_humidity) })}</p>`
+      : "<p>–</p>";
+    let offset = "";
+    if (room.control_thermostat) {
+      const o = room.offset;
+      let lines;
+      if (!o) lines = [this._t("offset_wait")];
+      else {
+        const values = { name: o.thermostat, a: this._num(o.current, "K"), b: this._num(o.suggested, "K") };
+        lines = [this._t(o.current === o.suggested ? "offset_fine" : "offset_text", values)];
+        if (o.limit_reached) lines.push(this._t("offset_limit"));
+      }
+      lines.push(this._t("offset_hint"));
+      offset = `<div><b>${this._t("offset")}</b>${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("")}</div>`;
+    }
+    return `<section class="panel"><h2>${this._t("sensors")}</h2>
+      <div class="two">${list("temperature", "°C", 1)}${list("humidity", "%", 0)}</div>
+      <div class="two"><div><b>${this._t("worst_dew")}</b>${dewHtml}</div>${offset}</div></section>`;
+  }
+}
+
+if (!customElements.get(TYPE)) {
+  customElements.define(TYPE, HmipThermostateCard);
+  window.customCards = window.customCards || [];
+  window.customCards.push({
+    type: TYPE,
+    name: "HA HMIP Thermostate",
+    description: "Overview and details of all rooms / Übersicht und Details aller Räume",
+    documentationURL: "https://github.com/themicro1/HA-HMIP-Thermostate",
+  });
+}

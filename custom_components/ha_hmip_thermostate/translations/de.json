@@ -1,0 +1,151 @@
+{
+  "common": {
+    "decimal_separator": ",",
+    "reason_plan": "Plan {plan}",
+    "reason_manual": "Plan {plan} · am Gerät manuell {device}",
+    "reason_off": "Am Gerät ausgeschaltet",
+    "reason_plan_missing": "Kein Wochenprogramm lesbar",
+    "reason_no_data": "Gruppe meldet keine Werte"
+  },
+  "config": {
+    "step": {
+      "user": {
+        "title": "HA HMIP Thermostate",
+        "description": "Globale Einstellungen. Alles ist freiwillig und später änderbar.",
+        "data": {
+          "persons": "Personen (ohne Dummy-Personen)",
+          "mode_entity": "Heizen/Kühlen kommt von",
+          "surplus_entity": "PV-Überschuss kommt von",
+          "cheap_entity": "Günstiger Strom kommt von"
+        }
+      },
+      "groups": {
+        "title": "Räume anlegen",
+        "description": "Für jede ausgewählte Heizungsgruppe entsteht ein Raum. Einzelheiten stellst du danach je Raum ein.",
+        "data": {
+          "groups": "Heizungsgruppen"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Globale Einstellungen",
+        "data": {
+          "persons": "Personen (ohne Dummy-Personen)",
+          "mode_entity": "Heizen/Kühlen kommt von",
+          "surplus_entity": "PV-Überschuss kommt von",
+          "cheap_entity": "Günstiger Strom kommt von"
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "room": {
+      "entry_type": "Raum",
+      "initiate_flow": {
+        "user": "Raum hinzufügen",
+        "reconfigure": "Raum ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Raum hinzufügen",
+          "data": {
+            "name": "Name",
+            "code": "Kürzel (z. B. D 1)",
+            "climate": "Heizungsgruppe oder Thermostat",
+            "control_thermostat": "Regelfühler (Thermostat in der Gruppe)",
+            "panels": "Bedienteile (Thermostate außerhalb der Gruppe)",
+            "area": "Bereich (leer: wie Heizungsgruppe)",
+            "heating_type": "Heizart",
+            "room_persons": "Personen, die hier zählen",
+            "temperature_sensors": "Temperaturfühler (leer: Heizungsgruppe)",
+            "temperature_aggregation": "Temperatur zusammenfassen",
+            "humidity_sensors": "Feuchtefühler (leer: Heizungsgruppe)",
+            "humidity_aggregation": "Feuchte zusammenfassen",
+            "min_temperature": "Mindesttemperatur",
+            "max_temperature": "Höchsttemperatur"
+          }
+        },
+        "reconfigure": {
+          "title": "Raum ändern",
+          "data": {
+            "name": "Name",
+            "code": "Kürzel (z. B. D 1)",
+            "climate": "Heizungsgruppe oder Thermostat",
+            "control_thermostat": "Regelfühler (Thermostat in der Gruppe)",
+            "panels": "Bedienteile (Thermostate außerhalb der Gruppe)",
+            "area": "Bereich (leer: wie Heizungsgruppe)",
+            "heating_type": "Heizart",
+            "room_persons": "Personen, die hier zählen",
+            "temperature_sensors": "Temperaturfühler (leer: Heizungsgruppe)",
+            "temperature_aggregation": "Temperatur zusammenfassen",
+            "humidity_sensors": "Feuchtefühler (leer: Heizungsgruppe)",
+            "humidity_aggregation": "Feuchte zusammenfassen",
+            "min_temperature": "Mindesttemperatur",
+            "max_temperature": "Höchsttemperatur"
+          }
+        }
+      },
+      "error": {
+        "already_used": "Diese Gruppe gehört schon zu einem anderen Raum.",
+        "panel_is_group": "Die Heizungsgruppe selbst kann kein Bedienteil sein.",
+        "max_below_min": "Die Höchsttemperatur liegt unter der Mindesttemperatur."
+      },
+      "abort": {
+        "reconfigure_successful": "Der Raum wurde geändert."
+      }
+    }
+  },
+  "selector": {
+    "heating_type": {
+      "options": {
+        "underfloor": "Fußbodenheizung (träge Fläche)",
+        "radiator": "Heizkörper",
+        "split": "Split-Gerät o. ä."
+      }
+    },
+    "aggregation": {
+      "options": {
+        "mean": "Mittelwert",
+        "min": "Mindestwert",
+        "max": "Höchstwert"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "mode": {
+        "name": "Modus",
+        "state": {
+          "heating": "Heizen",
+          "cooling": "Kühlen"
+        }
+      },
+      "target": {
+        "name": "Soll"
+      },
+      "reason": {
+        "name": "Grund"
+      },
+      "dew_point": {
+        "name": "Taupunkt"
+      }
+    },
+    "switch": {
+      "active": {
+        "name": "Aktiv"
+      },
+      "display_only": {
+        "name": "Nur anzeigen"
+      },
+      "automatic": {
+        "name": "Automatik"
+      },
+      "panel_sync": {
+        "name": "Bedienteil-Abgleich"
+      }
+    }
+  }
+}

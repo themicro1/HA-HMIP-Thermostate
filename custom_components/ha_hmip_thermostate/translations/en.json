@@ -1,0 +1,151 @@
+{
+  "common": {
+    "decimal_separator": ".",
+    "reason_plan": "Schedule {plan}",
+    "reason_manual": "Schedule {plan} · manual at the device {device}",
+    "reason_off": "Switched off at the device",
+    "reason_plan_missing": "No readable schedule",
+    "reason_no_data": "Group reports no values"
+  },
+  "config": {
+    "step": {
+      "user": {
+        "title": "HA HMIP Thermostate",
+        "description": "Global settings. Everything is optional and can be changed later.",
+        "data": {
+          "persons": "Persons (without dummy persons)",
+          "mode_entity": "Heating/cooling comes from",
+          "surplus_entity": "Solar surplus comes from",
+          "cheap_entity": "Cheap electricity comes from"
+        }
+      },
+      "groups": {
+        "title": "Create rooms",
+        "description": "Every selected heating group becomes a room. Set the details per room afterwards.",
+        "data": {
+          "groups": "Heating groups"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Global settings",
+        "data": {
+          "persons": "Persons (without dummy persons)",
+          "mode_entity": "Heating/cooling comes from",
+          "surplus_entity": "Solar surplus comes from",
+          "cheap_entity": "Cheap electricity comes from"
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "room": {
+      "entry_type": "Room",
+      "initiate_flow": {
+        "user": "Add room",
+        "reconfigure": "Change room"
+      },
+      "step": {
+        "user": {
+          "title": "Add room",
+          "data": {
+            "name": "Name",
+            "code": "Code (e.g. D 1)",
+            "climate": "Heating group or thermostat",
+            "control_thermostat": "Control sensor (thermostat in the group)",
+            "panels": "Panels (thermostats outside the group)",
+            "area": "Area (empty: as heating group)",
+            "heating_type": "Heating type",
+            "room_persons": "Persons that count here",
+            "temperature_sensors": "Temperature sensors (empty: heating group)",
+            "temperature_aggregation": "Combine temperature",
+            "humidity_sensors": "Humidity sensors (empty: heating group)",
+            "humidity_aggregation": "Combine humidity",
+            "min_temperature": "Minimum temperature",
+            "max_temperature": "Maximum temperature"
+          }
+        },
+        "reconfigure": {
+          "title": "Change room",
+          "data": {
+            "name": "Name",
+            "code": "Code (e.g. D 1)",
+            "climate": "Heating group or thermostat",
+            "control_thermostat": "Control sensor (thermostat in the group)",
+            "panels": "Panels (thermostats outside the group)",
+            "area": "Area (empty: as heating group)",
+            "heating_type": "Heating type",
+            "room_persons": "Persons that count here",
+            "temperature_sensors": "Temperature sensors (empty: heating group)",
+            "temperature_aggregation": "Combine temperature",
+            "humidity_sensors": "Humidity sensors (empty: heating group)",
+            "humidity_aggregation": "Combine humidity",
+            "min_temperature": "Minimum temperature",
+            "max_temperature": "Maximum temperature"
+          }
+        }
+      },
+      "error": {
+        "already_used": "This group already belongs to another room.",
+        "panel_is_group": "The heating group itself cannot be a panel.",
+        "max_below_min": "The maximum temperature is below the minimum."
+      },
+      "abort": {
+        "reconfigure_successful": "The room was changed."
+      }
+    }
+  },
+  "selector": {
+    "heating_type": {
+      "options": {
+        "underfloor": "Underfloor heating (slow)",
+        "radiator": "Radiator",
+        "split": "Split unit or similar"
+      }
+    },
+    "aggregation": {
+      "options": {
+        "mean": "Mean",
+        "min": "Minimum",
+        "max": "Maximum"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "heating": "Heating",
+          "cooling": "Cooling"
+        }
+      },
+      "target": {
+        "name": "Target"
+      },
+      "reason": {
+        "name": "Reason"
+      },
+      "dew_point": {
+        "name": "Dew point"
+      }
+    },
+    "switch": {
+      "active": {
+        "name": "Active"
+      },
+      "display_only": {
+        "name": "Display only"
+      },
+      "automatic": {
+        "name": "Automatic"
+      },
+      "panel_sync": {
+        "name": "Panel sync"
+      }
+    }
+  }
+}
