@@ -35,6 +35,7 @@
           "vacation_temperature": "Fixed temperature on vacation",
           "surplus_delta": "Raise when the energy management reports “warmer”",
           "day_start": "“Daytime only” starts at",
+          "watchdog_minutes": "Watchdog steps in after",
           "day_end": "“Daytime only” ends at",
           "preheat_minutes": "Preheat after leaving work/school"
         }
@@ -64,6 +65,7 @@
           "vacation_temperature": "Fixed temperature on vacation",
           "surplus_delta": "Raise when the energy management reports “warmer”",
           "day_start": "“Daytime only” starts at",
+          "watchdog_minutes": "Watchdog steps in after",
           "day_end": "“Daytime only” ends at",
           "preheat_minutes": "Preheat after leaving work/school"
         },
@@ -185,6 +187,9 @@
     }
   },
   "exceptions": {
+    "not_loaded": {
+      "message": "HA HMIP Thermostate is not loaded."
+    },
     "not_a_room": {
       "message": "This is no room of HA HMIP Thermostate."
     }
@@ -241,6 +246,11 @@
           "description": "Device of the room."
         }
       }
+    },
+    "export_watchdog_script": {
+      "name": "Create watchdog program",
+      "description": "Returns the script for the CCU program with all groups and panels.",
+      "fields": {}
     }
   },
   "entity": {
@@ -281,6 +291,12 @@
       },
       "vacation": {
         "name": "Vacation"
+      },
+      "watchdog": {
+        "name": "Watchdog heartbeat"
+      },
+      "write": {
+        "name": "Write to thermostats"
       },
       "absence": {
         "name": "Consider absence"

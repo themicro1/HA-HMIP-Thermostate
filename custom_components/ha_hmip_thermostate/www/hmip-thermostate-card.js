@@ -119,6 +119,11 @@ const TEXTS = {
     tag_presence_preheat: "preheating",
     tag_presence_far: "far away",
     vacation: "Vacation",
+    writing_on: "Writes to the thermostats",
+    writing_off: "Display only",
+    writes_note: "Is written to the thermostats.",
+    active_profile: "active: {p}",
+    profiles_written: "Written to the CCU whenever P1 or a setback changes. Do not edit them in the CCU, changes are overwritten.",
     fold_schedule: "Schedule · profile {p}",
     fold_manual: "Manual and party",
     fold_sensors: "Sensors and dew point",
@@ -271,6 +276,11 @@ const TEXTS = {
     tag_presence_preheat: "Vorheizen",
     tag_presence_far: "weiter weg",
     vacation: "Urlaub",
+    writing_on: "Schreibt auf die Thermostate",
+    writing_off: "Nur Anzeige",
+    writes_note: "Wird auf die Thermostate geschrieben.",
+    active_profile: "aktiv: {p}",
+    profiles_written: "Werden in die CCU geschrieben, sobald sich P1 oder eine Absenkung ändert. Nicht in der CCU bearbeiten, Änderungen werden überschrieben.",
     fold_schedule: "Zeitplan · Profil {p}",
     fold_manual: "Manuell und Party",
     fold_sensors: "Fühler und Taupunkt",
@@ -693,6 +703,9 @@ class HmipThermostateCard extends HTMLElement {
     const status = [
       `<span class="pill ${room.automatic ? "ok" : ""}">${this._t(room.automatic ? "automatic_on" : "automatic_off")}</span>`,
     ];
+    status.push(`<span class="pill ${room.writing ? "up" : ""}">${this._t(room.writing ? "writing_on" : "writing_off")}</span>`);
+    if (room.active_profile && room.active_profile !== "P1")
+      status.push(`<span class="pill down">${this._t("active_profile", { p: room.active_profile })}</span>`);
     if (room.panels.length)
       status.push(
         `<span class="pill ${room.panel_sync ? "ok" : ""}">${this._t(room.panel_sync ? "sync_on" : "sync_off")}</span>`
@@ -825,7 +838,7 @@ class HmipThermostateCard extends HTMLElement {
         <p>${this._t("override_hint")}</p>
         <div><div class="line">${check("hours", hours !== null)} ${hoursField} ${this._t("hours_unit")}</div>
         ${check("switch_point", switch_point)}${check("absence", absence)}</div>
-        <p>${this._t("calc_only")}</p>
+        <p>${this._t(room.writing ? "writes_note" : "calc_only")}</p>
       </div>`,
       Boolean(active)
     ) + (this._failed === room.id ? `<p class="failed" role="alert">${this._t("failed")}</p>` : "");
@@ -851,7 +864,7 @@ class HmipThermostateCard extends HTMLElement {
       });
       return `<div class="row"><span>${item.profile} · ${this._t(`profile_${item.kind}`)}</span><span style="font-weight:400">${text}</span></div>`;
     });
-    return `<b>${this._t("profiles")}</b>${rows.join("")}<p>${this._t("profiles_note")}</p>`;
+    return `<b>${this._t("profiles")}</b>${rows.join("")}<p>${this._t(room.writing ? "profiles_written" : "profiles_note")}</p>`;
   }
 
   _week(room) {

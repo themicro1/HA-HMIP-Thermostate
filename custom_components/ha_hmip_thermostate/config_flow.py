@@ -56,6 +56,7 @@ from .const import (
     CONF_WINDOW_DELAY,
     CONF_WINDOW_TEMPERATURE,
     CONF_WINDOWS,
+    CONF_WATCHDOG_MINUTES,
     CONF_WORK_DELTA,
     CONF_WORK_ZONES,
     DEFAULT_DAY_END,
@@ -172,6 +173,7 @@ def options_schema(hass: HomeAssistant, selected: Iterable[str] = ()) -> vol.Sch
             _default(CONF_SURPLUS_DELTA): _number(0, 5, 0.5, "K"),
             vol.Required(CONF_DAY_START, default=DEFAULT_DAY_START): sel.TimeSelector(),
             vol.Required(CONF_DAY_END, default=DEFAULT_DAY_END): sel.TimeSelector(),
+            _default(CONF_WATCHDOG_MINUTES): _number(5, 1440, 1, "min"),
         }
     )
 
