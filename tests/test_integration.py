@@ -18,9 +18,10 @@ from custom_components.ha_hmip_thermostate.const import DOMAIN, VERSION
 from custom_components.ha_hmip_thermostate.diagnostics import (
     async_get_config_entry_diagnostics,
 )
-from custom_components.ha_hmip_thermostate.websocket import ws_subscribe
+from custom_components.ha_hmip_thermostate.websocket import ws_room, ws_subscribe
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -493,3 +494,292 @@ async def test_card_is_registered(hass):
 def test_versions_match():
     manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["version"] == VERSION
+
+
+def room_of(entry):
+    """Return the only room of the snapshot."""
+    return next(iter(entry.runtime_data.data["rooms"].values()))
+
+
+@pytest.fixture
+async def auto(hass, freezer, entry):
+    """Friday noon, the group follows its plan of 20 degrees."""
+    freezer.move_to("2026-12-11 11:00:00+00:00")
+    set_climate(hass, GROUP, 20.0, state="auto")
+    set_climate(hass, PANEL, 20.0, state="auto", max_temp=22.0)
+    await tick(hass, freezer, 61)
+    entry.runtime_data.situation.clear_override(room_of(entry)["id"])
+    await tick(hass, freezer, 61)
+    assert room_of(entry)["reason"] == "plan"
+    return entry
+
+
+async def set_options(hass, freezer, entry, **options):
+    """Change the global settings."""
+    hass.config_entries.async_update_entry(entry, options=options)
+    await hass.async_block_till_done()
+
+
+def person(hass, state, **attributes):
+    hass.states.async_set("person.a", state, {"friendly_name": "A", **attributes})
+
+
+async def test_presence(hass, freezer, auto):
+    hass.config.latitude, hass.config.longitude = 50.0, 8.0
+    hass.states.async_set("zone.work", "0", {"friendly_name": "Firma"})
+    person(hass, "home")
+    await set_options(
+        hass, freezer, auto, persons=["person.a"], work_zones=["zone.work"]
+    )
+    assert room_of(auto)["target"] == 20.0
+
+    person(hass, "Firma")
+    await tick(hass, freezer, 5)
+    assert room_of(auto)["target"] == 19.0
+    text = hass.states.get("sensor.hmip_wohnen_grund").state
+    assert text == "Plan 20,0 · Arbeit/Schule −1,0"
+
+    # 30 minutes of preheating after leaving work, 0.75 K below the plan
+    person(hass, "not_home")
+    await tick(hass, freezer, 5)
+    assert room_of(auto)["reason"] == "presence_preheat"
+    assert room_of(auto)["target"] == 19.5
+    await tick(hass, freezer, 31 * 60)
+    assert room_of(auto)["reason"] == "presence_away"
+    assert room_of(auto)["target"] == 18.5
+
+    person(hass, "not_home", latitude=51.0, longitude=8.0)
+    await tick(hass, freezer, 5)
+    assert room_of(auto)["target"] == 17.0
+    assert room_of(auto)["reason"] == "presence_far"
+
+    person(hass, "unknown")
+    await tick(hass, freezer, 5)
+    assert room_of(auto)["reason"] == "plan"
+
+
+async def test_slow_room_waits_before_setback(hass, freezer, auto):
+    room = next(iter(auto.subentries.values()))
+    hass.config_entries.async_update_subentry(
+        auto, room, data={**room.data, "away_delay": 2, "room_persons": ["person.a"]}
+    )
+    person(hass, "not_home")
+    await hass.async_block_till_done()
+    await tick(hass, freezer, 61)
+    assert room_of(auto)["target"] == 20.0
+    assert await hass.config_entries.async_reload(auto.entry_id)
+    await tick(hass, freezer, 2 * 3600)
+    assert room_of(auto)["target"] == 18.5
+
+
+async def test_vacation_and_window(hass, freezer, auto):
+    await turn(hass, "turn_on", "switch.hmip_thermostate_urlaub")
+    assert room_of(auto)["target"] == 17.0
+    room = next(iter(auto.subentries.values()))
+    hass.states.async_set("binary_sensor.window", "off")
+    hass.config_entries.async_update_subentry(
+        auto, room, data={**room.data, "windows": ["binary_sensor.window"]}
+    )
+    await hass.async_block_till_done()
+    hass.states.async_set("binary_sensor.window", "on")
+    await tick(hass, freezer, 30)
+    assert room_of(auto)["reason"] == "vacation"
+    await tick(hass, freezer, 60)
+    assert room_of(auto)["target"] == 12.0
+
+
+async def test_change_at_the_thermostat(hass, freezer, auto):
+    set_climate(hass, PANEL, 22.0, state="auto", max_temp=22.0)
+    await tick(hass, freezer, 5)
+    assert room_of(auto)["target"] == 22.0
+    text = hass.states.get("sensor.hmip_wohnen_grund").state
+    assert text == "Manuell 22,0 bis 15:02"
+
+    # survives a restart
+    assert await hass.config_entries.async_reload(auto.entry_id)
+    await hass.async_block_till_done()
+    assert room_of(auto)["target"] == 22.0
+    await tick(hass, freezer, 3 * 3600)
+    assert room_of(auto)["target"] == 20.0
+
+
+async def test_back_to_the_plan_ends_the_change(hass, freezer, auto):
+    set_climate(hass, GROUP, 22.0, state="auto")
+    await tick(hass, freezer, 5)
+    assert room_of(auto)["override"]
+    set_climate(hass, GROUP, 20.0, state="auto")
+    await tick(hass, freezer, 5)
+    assert room_of(auto)["override"] is None
+
+
+async def test_own_program_of_a_panel_is_no_change(hass, freezer, auto):
+    constant = {
+        day: {"base_temperature": 17.0, "periods": []}
+        for day in ("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY")
+    }
+    set_climate(hass, PANEL, 17.0, state="auto", schedule_data=constant)
+    await tick(hass, freezer, 5)
+    assert room_of(auto)["override"] is None
+
+
+async def test_absence_ends_the_change(hass, freezer, auto):
+    person(hass, "home")
+    await set_options(hass, freezer, auto, persons=["person.a"])
+    set_climate(hass, GROUP, 22.0, state="auto")
+    await tick(hass, freezer, 5)
+    person(hass, "not_home")
+    await tick(hass, freezer, 5)
+    person(hass, "home")
+    await tick(hass, freezer, 5)
+    assert room_of(auto)["target"] == 20.0
+
+
+async def test_actions(hass, freezer, auto):
+    device = room_device(hass, room_of(auto)["id"]).id
+
+    async def call(action, **data):
+        await hass.services.async_call(
+            DOMAIN, action, {"device_id": device, **data}, blocking=True
+        )
+
+    await call("set_override", temperature=21)
+    assert room_of(auto)["target"] == 21.0
+    # 11:00 is over, so it means tomorrow
+    await call("start_party", temperature=22.5, until="11:00:00")
+    assert room_of(auto)["target"] == 22.5
+    assert room_of(auto)["party"]["until"].startswith("2026-12-12T11:00")
+    await call("stop_party")
+    assert room_of(auto)["target"] == 20.0
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            DOMAIN, "stop_party", {"device_id": "x"}, blocking=True
+        )
+
+
+async def test_websocket_room(hass, auto):
+    connection = MagicMock()
+    room_id = room_of(auto)["id"]
+    base = {"id": 1, "type": f"{DOMAIN}/room", "room_id": room_id}
+    ws_room(hass, connection, {**base, "action": "set_override", "temperature": 21.0})
+    off = {"hours": None, "switch_point": False, "absence": False}
+    ws_room(hass, connection, {**base, "action": "set_conditions", "conditions": off})
+    assert room_of(auto)["reason"] == "override_open"
+    ws_room(hass, connection, {**base, "action": "clear_override"})
+    assert room_of(auto)["override"] is None
+    ws_room(hass, connection, {**base, "room_id": "x", "action": "clear_override"})
+    assert connection.send_error.call_args.args[1] == "not_found"
+
+
+async def test_nothing_is_written(hass, freezer, auto):
+    calls = async_mock_service(hass, "climate", "set_temperature")
+    await turn(hass, "turn_off", "switch.hmip_thermostate_nur_anzeigen")
+    await turn(hass, "turn_on", "switch.hmip_thermostate_urlaub")
+    await tick(hass, freezer, 120)
+    assert room_of(auto)["target"] == 17.0
+    assert calls == []
+
+
+async def test_raise_by_the_energy_management(hass, freezer, auto):
+    hass.states.async_set("binary_sensor.ems", "on")
+    await set_options(hass, freezer, auto, surplus_entity="binary_sensor.ems")
+    assert room_of(auto)["target"] == 21.0
+    text = hass.states.get("sensor.hmip_wohnen_grund").state
+    assert text == "Plan 20,0 · EMS wärmer +1,0"
+
+    select = "select.hmip_wohnen_temperaturanhebung"
+    assert hass.states.get(select).state == "always"
+
+    async def choose(option):
+        await hass.services.async_call(
+            "select",
+            "select_option",
+            {"entity_id": select, "option": option},
+            blocking=True,
+        )
+
+    await choose("day")
+    assert room_of(auto)["target"] == 21.0
+    # 22:30 local time
+    freezer.move_to("2026-12-11 21:30:00+00:00")
+    await tick(hass, freezer, 61)
+    assert room_of(auto)["target"] == 17.0
+    await choose("always")
+    assert room_of(auto)["target"] == 18.0
+    await choose("off")
+    assert room_of(auto)["target"] == 17.0
+    # survives a restart
+    assert await hass.config_entries.async_reload(auto.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(select).state == "off"
+
+
+MODES = {
+    "hvac_modes": ["auto", "heat", "off"],
+    "preset_modes": ["boost", "none"],
+    "preset_mode": "none",
+}
+
+
+@pytest.fixture
+def mode_calls(hass, writing):
+    """Record what is written besides the temperature."""
+    set_climate(hass, GROUP, 21.5, **MODES)
+    set_climate(hass, PANEL, 21.5, max_temp=22.0, **MODES)
+    return (
+        async_mock_service(hass, "climate", "set_hvac_mode"),
+        async_mock_service(hass, "climate", "set_preset_mode"),
+    )
+
+
+async def test_sync_mode(hass, freezer, writing, mode_calls, clock):
+    hvac, _ = mode_calls
+    set_climate(hass, PANEL, 17.0, "auto", max_temp=22.0, **MODES)
+    await tick(hass, freezer, 6)
+    assert [c.data for c in hvac] == [{"entity_id": GROUP, "hvac_mode": "auto"}]
+    # The group's report is no new input, its temperature goes to the panel.
+    clock[0] += 5
+    set_climate(hass, GROUP, 20.0, "auto", **MODES)
+    await tick(hass, freezer, 16)
+    assert len(hvac) == 1
+    assert writing[-1].data == {"entity_id": PANEL, "temperature": 20.0}
+
+    clock[0] += 100
+    set_climate(hass, GROUP, 20.0, "heat", **MODES)
+    await tick(hass, freezer, 6)
+    assert hvac[-1].data == {"entity_id": PANEL, "hvac_mode": "heat"}
+
+
+async def test_sync_boost(hass, freezer, writing, mode_calls, clock):
+    _, preset = mode_calls
+    boost = {**MODES, "preset_mode": "boost"}
+    set_climate(hass, PANEL, 30.0, max_temp=22.0, **boost)
+    await tick(hass, freezer, 6)
+    assert [c.data for c in preset] == [{"entity_id": GROUP, "preset_mode": "boost"}]
+    # The boost temperature is never passed on.
+    await tick(hass, freezer, 16)
+    assert writing == []
+    clock[0] += 100
+    set_climate(hass, GROUP, 30.0, **boost)
+    set_climate(hass, GROUP, 21.5, **MODES)
+    await tick(hass, freezer, 6)
+    assert preset[-1].data == {"entity_id": PANEL, "preset_mode": "none"}
+
+
+async def test_sync_ignores_own_plan_of_a_panel(hass, freezer, writing, clock):
+    constant = {
+        day: {"base_temperature": 17.0, "periods": []}
+        for day in (
+            "MONDAY",
+            "TUESDAY",
+            "WEDNESDAY",
+            "THURSDAY",
+            "FRIDAY",
+            "SATURDAY",
+            "SUNDAY",
+        )
+    }
+    freezer.move_to("2026-12-11 11:00:00+00:00")
+    set_climate(hass, PANEL, 21.5, "auto", schedule_data=constant)
+    set_climate(hass, PANEL, 17.0, "auto", schedule_data=constant)
+    await tick(hass, freezer, 10)
+    assert writing == []

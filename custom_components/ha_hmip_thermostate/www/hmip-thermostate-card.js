@@ -1,4 +1,4 @@
-/* HA HMIP Thermostate – Lovelace card (read only). No build step, no dependencies. */
+/* HA HMIP Thermostate – Lovelace cards. No build step, no dependencies. */
 
 const TYPE = "hmip-thermostate-card";
 const ROOM_TYPE = "hmip-thermostate-room-card";
@@ -98,6 +98,54 @@ const TEXTS = {
     offset_limit: "Limit reached – the sensor is probably badly placed.",
     offset_wait: "Needs about 30 minutes of measured values.",
     offset_hint: "Suggestion only, nothing is written.",
+    reason_override: "Manual {value} until {until}",
+    reason_override_absence: "Manual {value} until absence",
+    reason_override_open: "Manual {value} until revoked",
+    reason_party: "Party {value} until {until}",
+    reason_window: "Window open {value}",
+    reason_vacation: "Vacation {value}",
+    reason_presence_work: "Schedule {plan} · work/school {value}",
+    reason_presence_away: "Schedule {plan} · everybody away {value}",
+    reason_presence_preheat: "Schedule {plan} · preheating {value}",
+    reason_presence_far: "Everybody far away {value}",
+    tag_override: "manual",
+    tag_override_absence: "manual",
+    tag_override_open: "manual",
+    tag_party: "party",
+    tag_window: "window",
+    tag_vacation: "vacation",
+    tag_presence_work: "work/school",
+    tag_presence_away: "away",
+    tag_presence_preheat: "preheating",
+    tag_presence_far: "far away",
+    vacation: "Vacation",
+    reason_surplus: "Schedule {plan} · EMS warmer {value}",
+    tag_surplus: "EMS warmer",
+    raise: "Temperature raise",
+    raise_hint: "When the energy management reports “warmer”, the room may get warmer:",
+    raise_off: "never",
+    raise_always: "always",
+    raise_day: "daytime only",
+    override: "Manual override",
+    override_hint: "A change at the thermostat also applies until the first checked condition. With none it applies until revoked.",
+    cond_hours: "for",
+    hours_unit: "hours",
+    cond_switch_point: "until the next change in the schedule",
+    cond_absence: "until the next absence",
+    party: "Party mode",
+    until: "until",
+    start: "Start",
+    stop: "Stop",
+    calc_only: "Only calculated for now, nothing changes at the thermostat.",
+    failed: "That did not work. Please try again.",
+    profiles: "Generated profiles",
+    profile_work: "Work/school",
+    profile_away: "everybody away",
+    profile_line: "Schedule {d} · today {low} to {high}",
+    profiles_note: "Only calculated, not stored in the CCU yet.",
+    windows: "Windows",
+    window_on: "open",
+    window_off: "closed",
   },
   de: {
     title: "HMIP Thermostate",
@@ -190,6 +238,54 @@ const TEXTS = {
     offset_limit: "Grenze erreicht – der Fühler sitzt vermutlich ungünstig.",
     offset_wait: "Braucht etwa 30 Minuten Messwerte.",
     offset_hint: "Nur ein Vorschlag, es wird nichts geschrieben.",
+    reason_override: "Manuell {value} bis {until}",
+    reason_override_absence: "Manuell {value} bis zur Abwesenheit",
+    reason_override_open: "Manuell {value} bis auf Widerruf",
+    reason_party: "Party {value} bis {until}",
+    reason_window: "Fenster offen {value}",
+    reason_vacation: "Urlaub {value}",
+    reason_presence_work: "Plan {plan} · Arbeit/Schule {value}",
+    reason_presence_away: "Plan {plan} · alle weg {value}",
+    reason_presence_preheat: "Plan {plan} · Vorheizen {value}",
+    reason_presence_far: "Alle weiter weg {value}",
+    tag_override: "manuell",
+    tag_override_absence: "manuell",
+    tag_override_open: "manuell",
+    tag_party: "Party",
+    tag_window: "Fenster",
+    tag_vacation: "Urlaub",
+    tag_presence_work: "Arbeit/Schule",
+    tag_presence_away: "abwesend",
+    tag_presence_preheat: "Vorheizen",
+    tag_presence_far: "weiter weg",
+    vacation: "Urlaub",
+    reason_surplus: "Plan {plan} · EMS wärmer {value}",
+    tag_surplus: "EMS wärmer",
+    raise: "Temperaturanhebung",
+    raise_hint: "Meldet das EMS „wärmer“, darf der Raum wärmer werden:",
+    raise_off: "gar nicht",
+    raise_always: "immer",
+    raise_day: "nur tagsüber",
+    override: "Manuell übersteuern",
+    override_hint: "Auch wenn jemand am Thermostat dreht, gilt der Wert bis zur ersten angehakten Bedingung. Ohne Haken gilt er bis auf Widerruf.",
+    cond_hours: "für",
+    hours_unit: "Stunden",
+    cond_switch_point: "bis zum nächsten Schaltpunkt im Plan",
+    cond_absence: "bis zur nächsten Abwesenheit",
+    party: "Partymodus",
+    until: "bis",
+    start: "Starten",
+    stop: "Beenden",
+    calc_only: "Wird vorerst nur berechnet, am Thermostat ändert sich nichts.",
+    failed: "Das hat nicht geklappt. Bitte noch einmal versuchen.",
+    profiles: "Automatisch erzeugte Profile",
+    profile_work: "Arbeit/Schule",
+    profile_away: "alle weg",
+    profile_line: "Plan {d} · heute {low} bis {high}",
+    profiles_note: "Nur berechnet, noch nicht in der CCU gespeichert.",
+    windows: "Fenster",
+    window_on: "offen",
+    window_off: "zu",
   },
 };
 
@@ -244,6 +340,13 @@ button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 
 .day span { display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; overflow: hidden; min-width: 0; color: #3d1d00; border-right: 1px solid var(--card-background-color); }
 .now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--primary-text-color); }
 .today { color: var(--primary-color); font-weight: 700; }
+.check { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 40px; font-size: 14px; cursor: pointer; }
+.check input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--primary-color); }
+.field { font: inherit; font-size: 15px; color: inherit; background: var(--soft); border: 1px solid var(--divider-color); border-radius: 8px; padding: 8px 10px; min-height: 40px; }
+input[type="number"].field { width: 84px; }
+.field:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; }
+.line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px; }
+.act { border: 1px solid var(--primary-color); color: var(--primary-color); background: none; border-radius: 10px; padding: 8px 16px; min-height: 40px; font-weight: 600; }
 `;
 
 const escapeHtml = (value) =>
@@ -258,6 +361,8 @@ class HmipThermostateCard extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this._room = null;
     this.shadowRoot.addEventListener("click", (event) => {
+      const action = event.target.closest("[data-do]");
+      if (action) this._act(action);
       const target = event.target.closest("[data-room],[data-back]");
       if (!target) return;
       this._room = target.dataset.room || null;
@@ -265,6 +370,63 @@ class HmipThermostateCard extends HTMLElement {
       this.shadowRoot.querySelector(this._room ? "[data-back]" : "[data-room]")?.focus({ preventScroll: true });
       this._navigated();
     });
+    this._draft = {};
+    this.shadowRoot.addEventListener("input", ({ target }) => {
+      if (target.dataset.draft) this._draft[target.dataset.draft] = target.value;
+    });
+    this.shadowRoot.addEventListener("change", ({ target }) => {
+      if (target.dataset.cond) this._conditions(target);
+      if (target.dataset.raise) {
+        target.blur();
+        this._send({ action: "set_raise", room_id: target.dataset.raise, mode: target.value });
+      }
+    });
+    // Catch up on the updates that were held back while typing. Not at once,
+    // or the button that took the focus would vanish before its click.
+    this.shadowRoot.addEventListener("focusout", () => setTimeout(() => this._render(), 250));
+  }
+
+  _act(button) {
+    const section = button.closest("[data-edit]");
+    const room_id = section.dataset.edit;
+    const action = button.dataset.do;
+    const input = (name) => section.querySelector(`[data-draft="${CSS.escape(`${room_id}:${name}`)}"]`);
+    const message = { action, room_id };
+    const names = { set_override: ["override"], start_party: ["party", "until"] }[action] ?? [];
+    const fields = names.map(input);
+    if (fields.some((field) => !field.reportValidity())) return;
+    if (fields[0]) message.temperature = Number(fields[0].value);
+    if (fields[1]) message.until = fields[1].value;
+    button.blur();
+    for (const name of names) delete this._draft[`${room_id}:${name}`];
+    this._send(message);
+  }
+
+  _conditions(input) {
+    const section = input.closest("[data-edit]");
+    const hours = section.querySelector('[data-cond="hours_value"]');
+    if (!hours.reportValidity()) return;
+    const checked = (name) => section.querySelector(`[data-cond="${name}"]`).checked;
+    const conditions = {
+      hours: checked("hours") ? Number(hours.value) : null,
+      switch_point: checked("switch_point"),
+      absence: checked("absence"),
+    };
+    delete this._draft[`${section.dataset.edit}:hours`];
+    input.blur();
+    this._send({ action: "set_conditions", room_id: section.dataset.edit, conditions });
+  }
+
+  _send(message) {
+    this._hass.connection.sendMessagePromise({ type: `${DOMAIN}/room`, ...message }).then(
+      () => this._setFailed(null),
+      () => this._setFailed(message.room_id)
+    );
+  }
+
+  _setFailed(room_id) {
+    this._failed = room_id;
+    this._render();
   }
 
   setConfig(config) {
@@ -357,6 +519,8 @@ class HmipThermostateCard extends HTMLElement {
     return this._t(`reason_${room.reason}`, {
       plan: this._num(room.plan),
       device: this._num(room.device_target),
+      value: this._num(room.reason_params.value, room.reason_params.relative ? "K" : ""),
+      until: room.reason_params.until?.slice(11, 16),
     });
   }
 
@@ -368,6 +532,8 @@ class HmipThermostateCard extends HTMLElement {
 
   _render() {
     if (!this._hass) return;
+    // Never take away a field somebody is typing in.
+    if (this.shadowRoot.activeElement?.matches("input, select")) return;
     let body;
     if (!this._data) {
       body = `<div class="panel"><p>${this._t(this._error ? "error" : "loading")}</p></div>`;
@@ -407,6 +573,7 @@ class HmipThermostateCard extends HTMLElement {
     const status = [
       `<span class="pill big ${cooling ? "down" : "up"}">${this._t(`mode_${data.mode}`)}</span>`,
     ];
+    if (data.vacation) status.push(`<span class="pill big down">${this._t("vacation")}</span>`);
     if (!data.active) status.push(`<span class="pill big bad">${this._t("inactive")}</span>`);
     else if (data.display_only)
       status.push(`<span class="pill big down">${this._t("display_only")}</span>`);
@@ -453,8 +620,13 @@ class HmipThermostateCard extends HTMLElement {
   }
 
   _tile(room) {
-    const css = { no_data: "alarm", manual: "manual" }[room.reason] ?? "";
-    const tagCss = { no_data: "bad", plan_missing: "bad", manual: "man" }[room.reason] ?? "";
+    const kind = room.reason.split("_")[0];
+    const manual = ["manual", "override", "party"].includes(kind);
+    const css = room.reason === "no_data" ? "alarm" : manual ? "manual" : "";
+    const tagCss = manual
+      ? "man"
+      : { no_data: "bad", plan_missing: "bad", window: "bad", vacation: "down" }[room.reason] ??
+        (kind === "presence" ? "down" : "");
     const tags = [`<span class="tag ${tagCss}">${this._t(`tag_${room.reason}`)}</span>`];
     if (room.panels.length === 1) tags.push(`<span class="tag">${this._t("tag_panels_one")}</span>`);
     else if (room.panels.length)
@@ -497,10 +669,20 @@ class HmipThermostateCard extends HTMLElement {
         <div><h1>${escapeHtml(room.name)}</h1><p>${escapeHtml(info.join(" · "))}</p></div>
         <div class="figures">${figures.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join("")}</div></div>
         <div class="tags">${status.join("")}</div></header>
-      ${this._chain(room)}${this._week(room)}
+      ${this._chain(room)}${this._edit(room)}${this._raise(room)}${this._week(room)}${this._profiles(room)}
       ${
         room.persons.length
           ? `<section class="panel"><h2>${this._t("room_persons")}</h2>${room.persons.map((p) => this._personPill(p)).join("")}</section>`
+          : ""
+      }
+      ${
+        room.windows.length
+          ? `<section class="panel"><h2>${this._t("windows")}</h2>${room.windows
+              .map(
+                (w) =>
+                  `<div class="row"><span>${escapeHtml(w.name)}</span><span>${this._t(w.state ? `window_${w.state}` : "unknown")}</span></div>`
+              )
+              .join("")}</section>`
           : ""
       }
       ${this._sensors(room)}`;
@@ -519,7 +701,8 @@ class HmipThermostateCard extends HTMLElement {
                 min: this._num(step.params.min),
                 max: this._num(step.params.max),
               });
-      else if (step.state === "inactive") value = this._t("step_later");
+      else if (step.state === "inactive")
+        value = step.key === "guests" ? this._t("step_later") : "–";
       else
         value = step.params.relative
           ? `${step.params.value > 0 ? "+" : ""}${this._num(step.params.value, "K")}`
@@ -538,6 +721,62 @@ class HmipThermostateCard extends HTMLElement {
     notes.push(this._t("later_note"));
     return `<section class="panel"><h2>${title}</h2><div class="chain">${links.join("")}</div>
       ${notes.map((n) => `<p>${n}</p>`).join("")}</section>`;
+  }
+
+  _edit(room) {
+    const value = (name, fallback) => escapeHtml(this._draft[`${room.id}:${name}`] ?? fallback);
+    const field = (name, type, fallback, more = "", label = name) =>
+      `<input class="field" type="${type}" required data-draft="${escapeHtml(room.id)}:${name}"
+        aria-label="${this._t(label)}" value="${value(name, fallback)}" ${more}>`;
+    const range = `min="${Math.max(room.limits.min ?? 5, 5)}" max="${Math.min(room.limits.max ?? 30, 30)}" step="0.5"`;
+    const button = (action, text) => `<button class="act" data-do="${action}">${this._t(text)}</button>`;
+    const { hours, switch_point, absence } = room.conditions;
+    const check = (name, on, more = "") =>
+      `<label class="check"><input type="checkbox" data-cond="${name}" ${on ? "checked" : ""}>${this._t(`cond_${name}`)}${more}</label>`;
+    const until = (item) => item.until?.slice(11, 16);
+    const preset = room.target ?? 21;
+    let override;
+    if (room.override) {
+      const key = room.override.until ? "" : room.override.absence ? "_absence" : "_open";
+      override = `<b>${this._t(`reason_override${key}`, { value: this._deg(room.override.value), until: until(room.override) })}</b>
+        ${button("clear_override", "stop")}`;
+    } else override = `${field("override", "number", preset, range)} °C ${button("set_override", "start")}`;
+    const party = room.party
+      ? `<b>${this._t("reason_party", { value: this._deg(room.party.value), until: until(room.party) })}</b> ${button("stop_party", "stop")}`
+      : `<b>${this._t("party")}</b> ${field("party", "number", preset, range)} °C ${this._t("until")}
+         ${field("until", "time", "23:00")} ${button("start_party", "start")}`;
+    return `<section class="panel" data-edit="${escapeHtml(room.id)}"><h2>${this._t("override")}</h2>
+      <div class="line">${override}</div><p>${this._t("override_hint")}</p>
+      <div>${check("hours", hours !== null)}
+        <div class="line" style="padding-left:30px"><input class="field" type="number" required data-cond="hours_value" data-draft="${escapeHtml(room.id)}:hours"
+          aria-label="${this._t("hours_unit")}" min="0.5" max="72" step="0.5" value="${value("hours", hours ?? 3)}"> ${this._t("hours_unit")}</div>
+      ${check("switch_point", switch_point)}${check("absence", absence)}</div>
+      <div class="line">${party}</div>
+      ${this._failed === room.id ? `<p style="color:var(--bad)" role="alert">${this._t("failed")}</p>` : ""}
+      <p>${this._t("calc_only")}</p></section>`;
+  }
+
+  _raise(room) {
+    const options = ["off", "always", "day"].map(
+      (mode) => `<option value="${mode}" ${mode === room.raise_mode ? "selected" : ""}>${this._t(`raise_${mode}`)}</option>`
+    );
+    return `<section class="panel"><h2>${this._t("raise")}</h2><label class="line">${this._t("raise_hint")}
+      <select class="field" data-raise="${escapeHtml(room.id)}">${options.join("")}</select></label></section>`;
+  }
+
+  _profiles(room) {
+    if (!room.profiles.length) return "";
+    const day = (new Date(`${this._data.time.slice(0, 10)}T12:00:00Z`).getUTCDay() + 6) % 7;
+    const rows = room.profiles.map((item) => {
+      const temperatures = item.week[day].map((block) => block[2]);
+      const text = this._t("profile_line", {
+        d: this._num(item.delta, "K"),
+        low: this._num(Math.min(...temperatures)),
+        high: this._deg(Math.max(...temperatures)),
+      });
+      return `<div class="row"><span>${item.profile} · ${this._t(`profile_${item.kind}`)}</span><span style="font-weight:400">${text}</span></div>`;
+    });
+    return `<section class="panel"><h2>${this._t("profiles")}</h2>${rows.join("")}<p>${this._t("profiles_note")}</p></section>`;
   }
 
   _week(room) {

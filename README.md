@@ -2,17 +2,29 @@
 
 Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (CCU/OpenCCU). Sie zeigt pro Raum, welcher Sollwert nach dem Wochenprogramm der CCU gilt und **warum**. Spätere Stufen legen Abweichungen für Anwesenheit, Fenster, PV, Urlaub und Kühlen darüber.
 
-**Stand: Stufe 1.** Die Integration rechnet und zeigt an. Geschrieben wird nur, wenn du den Bedienteil-Abgleich ausdrücklich einschaltest.
+**Stand: Stufe 2, Anzeige.** Die Integration rechnet und zeigt an. Geschrieben wird nur, wenn du den Bedienteil-Abgleich ausdrücklich einschaltest.
 
-## Was Stufe 1 kann
+## Was sie kann
 
 - Wochenprogramm aus der CCU lesen, Planwert und nächsten Wechsel bestimmen
 - Grund pro Raum, auch wenn eine Gruppe auf manuell steht
+- Anwesenheit: Absenkung bei Arbeit/Schule und wenn alle weg sind, feste Temperatur bei „weiter weg“, Vorheizen nach Verlassen der Arbeits- oder Schulzone
+- Urlaub als feste Temperatur über einen Schalter
+- Fenster aus anderen Quellen
+- Manuelle Änderungen am Thermostat erkennen, mit wählbarem Ende, sowie Partymodus
+- Temperaturanhebung, wenn das EMS „wärmer“ meldet: je Raum gar nicht, immer oder nur tagsüber
+- Profile P2 (Arbeit/Schule) und P3 (alle weg) aus P1 berechnen
 - Raumtemperatur, Feuchte und ungünstigster Taupunkt aus mehreren Fühlern
 - Offset-Vorschlag für den Regelfühler (nur Anzeige)
-- Abgleich von Bedienteilen (Thermostate außerhalb der Gruppe), anfangs aus
-- Karte mit Übersicht und Detailansicht, nur lesend
+- Abgleich von Bedienteilen (Thermostate außerhalb der Gruppe) in beide Richtungen: Sollwert, Modus und Boost, anfangs aus
+- Karten für das ganze Haus und für einen Raum
 - Deutsch und Englisch
+
+Absenkung, Anhebung und Übersteuerung werden vorerst nur berechnet und angezeigt. Zonen, Werte und Uhrzeiten stehen unter **Konfigurieren**, Abweichungen je Raum unter „Raum ändern“.
+
+## Aktionen
+
+`set_override`, `clear_override`, `start_party` und `stop_party`, jeweils mit dem Gerät des Raums.
 
 ## Voraussetzungen
 
@@ -55,10 +67,11 @@ area: e_esszimmer
 |---|---|---|
 | Aktiv | ein | Hauptschalter |
 | Nur anzeigen | ein | Es wird nichts geschrieben |
+| Urlaub | aus | Alle Räume bekommen die Urlaubstemperatur |
 | Automatik (je Raum) | ein | Der Raum macht mit |
-| Bedienteil-Abgleich (je Raum) | aus | Sollwert zwischen Gruppe und Bedienteilen angleichen |
+| Bedienteil-Abgleich (je Raum) | aus | Sollwert, Modus und Boost zwischen Gruppe und Bedienteilen angleichen |
 
-Der Abgleich schreibt nur, wenn „Nur anzeigen“ aus ist und die drei anderen Schalter ein sind. Vorher eine eigene Automation mit derselben Aufgabe deaktivieren, sonst schreiben beide.
+Der Abgleich schreibt nur, wenn „Nur anzeigen“ aus ist und Aktiv, Automatik und Bedienteil-Abgleich ein sind. Vorher eine eigene Automation mit derselben Aufgabe deaktivieren, sonst schreiben beide.
 
 ## Übersetzungen
 

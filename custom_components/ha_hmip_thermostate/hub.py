@@ -4,14 +4,19 @@ from __future__ import annotations
 
 from collections import deque
 from collections.abc import Iterable, Mapping
+from dataclasses import asdict
 from datetime import datetime, timedelta
 import logging
-import math
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import Event, HomeAssistant, State, callback
+from homeassistant.core import (
+    Event,
+    EventStateChangedData,
+    HomeAssistant,
+    State,
+    callback,
+)
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -30,6 +35,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_AREA,
+    CONF_AWAY_DELTA,
     CONF_CLIMATE,
     CONF_CODE,
     CONF_CONTROL_THERMOSTAT,
@@ -45,6 +51,9 @@ from .const import (
     CONF_SURPLUS_ENTITY,
     CONF_TEMPERATURE_AGGREGATION,
     CONF_TEMPERATURE_SENSORS,
+    CONF_WINDOWS,
+    CONF_WORK_DELTA,
+    CONF_WORK_ZONES,
     DOMAIN,
     MODE_COOLING,
     MODE_HEATING,
@@ -54,8 +63,11 @@ from .const import (
     SWITCH_DEFAULTS,
     SWITCH_DISPLAY_ONLY,
     SWITCH_PANEL_SYNC,
+    SWITCH_VACATION,
 )
-from .core import climate_math, engine, schedule
+from .core import climate_math, engine, profiles, schedule
+from .situation import Situation
+from .values import is_usable, number
 
 _LOGGER = logging.getLogger(__name__)
 OFFSET_WINDOW = timedelta(minutes=30)
@@ -63,20 +75,6 @@ OFFSET_WINDOW = timedelta(minutes=30)
 OFFSET_MIN_SPAN = timedelta(minutes=25)
 
 type HubConfigEntry = ConfigEntry[Hub]
-
-
-def number(value: Any) -> float | None:
-    """Return a finite float or None."""
-    try:
-        result = float(value)
-    except (TypeError, ValueError):
-        return None
-    return result if math.isfinite(result) else None
-
-
-def is_usable(state: State | None) -> bool:
-    """Return if a state carries a value."""
-    return state is not None and state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
 
 
 def sensor_value(state: State | None, quantity: str) -> float | None:
@@ -90,6 +88,13 @@ def sensor_value(state: State | None, quantity: str) -> float | None:
 
 def _known(values: Iterable[float | None]) -> list[float]:
     return [value for value in values if value is not None]
+
+
+def _week(plan: Any) -> list[list[list[float]]]:
+    return [
+        [[b.start, b.end, b.temperature] for b in schedule.day_blocks(plan, day)]
+        for day in range(7)
+    ]
 
 
 class Hub(DataUpdateCoordinator[dict[str, Any]]):
@@ -109,6 +114,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         }
         self._store: Store[dict[str, bool]] = Store(hass, 1, f"{DOMAIN}.switches")
         self._switches: dict[str, bool] = {}
+        self.situation = Situation(hass, self)
         self._offset_samples: dict[str, deque[tuple[datetime, float]]] = {
             key: deque() for key in self.rooms
         }
@@ -137,6 +143,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
     async def async_start(self) -> None:
         """Load the switches and start listening."""
         self._switches = await self._store.async_load() or {}
+        await self.situation.async_load()
         entry = self.config_entry
         if entities := self._watched_entities():
             entry.async_on_unload(
@@ -155,7 +162,8 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         self.recalculate()
 
     @callback
-    def _on_state(self, _event: Event) -> None:
+    def _on_state(self, event: Event[EventStateChangedData]) -> None:
+        self.situation.on_state(event)
         self._refresh.async_schedule_call()
 
     @callback
@@ -166,7 +174,10 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
 
     def _watched_entities(self) -> list[str]:
         options = self.config_entry.options
-        found: set[str] = set(options.get(CONF_PERSONS, []))
+        found: set[str] = {
+            *options.get(CONF_PERSONS, []),
+            *options.get(CONF_WORK_ZONES, []),
+        }
         for key in (CONF_MODE_ENTITY, CONF_SURPLUS_ENTITY):
             if options.get(key):
                 found.add(options[key])
@@ -178,6 +189,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
                 CONF_TEMPERATURE_SENSORS,
                 CONF_HUMIDITY_SENSORS,
                 CONF_ROOM_PERSONS,
+                CONF_WINDOWS,
             ):
                 found.update(data.get(key, []))
             if data.get(CONF_CONTROL_THERMOSTAT):
@@ -197,6 +209,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
                 "mode": self.mode,
                 "active": self.switch(SWITCH_ACTIVE),
                 "display_only": self.switch(SWITCH_DISPLAY_ONLY),
+                "vacation": self.switch(SWITCH_VACATION),
                 "externals": [
                     {"key": key, "state": self._state_text(options[conf])}
                     for key, conf in (
@@ -255,6 +268,30 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         ):
             areas.append(area_of(self.hass, entity_id) if entity_id else None)
         return list(dict.fromkeys(a for a in areas if a))
+
+    def _profiles(
+        self,
+        data: Mapping[str, Any],
+        plan: Any,
+        low: float | None,
+        high: float | None,
+    ) -> list[dict[str, Any]]:
+        """Return the profiles made from the normal plan. Nothing is written yet."""
+        found = []
+        for name, key in (("P2", CONF_WORK_DELTA), ("P3", CONF_AWAY_DELTA)):
+            delta = self.situation.value(key, data)
+            week = profiles.shifted(plan, delta, low, high)
+            if week is None:
+                continue
+            found.append(
+                {
+                    "profile": name,
+                    "kind": "work" if key == CONF_WORK_DELTA else "away",
+                    "delta": delta,
+                    "week": _week(week),
+                }
+            )
+        return found
 
     def _sensors(self, data: Mapping[str, Any], quantity: str) -> dict[str, Any]:
         conf, conf_how = (
@@ -347,8 +384,10 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         )
         plan = schedule.temperature_at(plan_data, now) if usable else None
         point = schedule.next_switch_point(plan_data, now) if usable else None
+        situation = self.situation.update(room_id, now, self.mode == MODE_HEATING)
         result = engine.calculate(
             plan,
+            situation["requests"],
             minimum=low,
             maximum=high,
             step=number(attributes.get("target_temp_step")) or 0.5,
@@ -359,12 +398,33 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         hvac = state.state if state is not None and usable else None
         control = data.get(CONF_CONTROL_THERMOSTAT)
 
+        params: dict[str, Any] = {}
         if hvac is None:
             reason = "no_data"
         elif hvac == "off":
             reason = "off"
         elif plan is None:
             reason = "plan_missing"
+        elif decided := next(
+            (
+                step
+                for step in result.steps
+                if step.state == "active" and step.key in engine.DEFAULT_ORDER
+            ),
+            None,
+        ):
+            reason = decided.reason
+            params = dict(decided.params)
+        elif surplus := next(
+            (
+                step
+                for step in result.steps
+                if step.state == "active" and step.key == engine.SURPLUS
+            ),
+            None,
+        ):
+            reason = surplus.reason
+            params = dict(surplus.params)
         elif hvac != "auto" and device_target is not None:
             # HmIP reports manual mode as heat (or cool).
             reason = "manual"
@@ -388,6 +448,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             "target": result.target,
             "device_target": device_target,
             "reason": reason,
+            "reason_params": params,
             "steps": [step.as_dict() for step in result.steps],
             "plan": plan,
             "profile": attributes.get("current_schedule_profile"),
@@ -396,19 +457,26 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
                 if point
                 else None
             ),
-            "week": [
-                [
-                    [block.start, block.end, block.temperature]
-                    for block in schedule.day_blocks(plan_data, day)
-                ]
-                for day in range(7)
-            ],
+            "week": _week(plan_data),
             "limits": {"min": low, "max": high},
+            "override": situation["override"],
+            "party": situation["party"],
+            "raise_mode": self.situation.raise_mode(room_id),
+            "conditions": asdict(self.situation.conditions(room_id)),
+            "profiles": self._profiles(data, plan_data if usable else None, low, high),
+            "windows": [
+                {
+                    "entity_id": e,
+                    "name": self._name(e),
+                    "state": self._state_text(e),
+                }
+                for e in data.get(CONF_WINDOWS, [])
+            ],
             "temperature": temperature,
             "humidity": humidity,
             "dew_point": self._dew_point(temperature, humidity),
             "offset": self._offset(room_id, data),
-            "persons": [self._person(e) for e in data.get(CONF_ROOM_PERSONS, [])],
+            "persons": [self._person(e) for e in self.situation.persons(data)],
             "panels": [
                 {
                     "entity_id": e,
