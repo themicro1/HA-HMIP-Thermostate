@@ -83,9 +83,11 @@ async def test_short_term_value(hass, freezer, calls, auto):  # noqa: F811
     assert room_of(auto)["override"] is None
     assert len(calls["set_temperature"]) == 1
 
-    # Back to the plan
+    # Back to the plan, a few seconds later
     await turn(hass, "turn_off", "switch.hmip_thermostate_urlaub")
-    await tick(hass, freezer, 61)
+    await tick(hass, freezer, 6)
+    assert len(calls["set_temperature"]) == 1
+    await tick(hass, freezer, 15)
     assert calls["set_temperature"][-1].data["temperature"] == 20.0
 
 

@@ -85,7 +85,7 @@ Gilt nur für Räume mit „Auf Thermostate schreiben“, solange Aktiv und Auto
 3. **Zurück auf Automatik**, wenn eine manuelle Änderung oder die Party vorbei ist.
 4. **Sollwerte auf Zeit** für alles, was kein Profil ist: Übersteuerung, Party, Fenster, Urlaub, weiter weg, Vorheizen und Anhebung. HmIP hält so einen Wert bis zum nächsten Schaltpunkt, danach setzt die Integration ihn erneut. Kurz vor einem Schaltpunkt wartet sie, damit sie der CCU nicht zuvorkommt.
 
-Jeder Wert wird höchstens einmal pro Minute geschrieben und erst ab 0,5 K Unterschied. Eigene Änderungen werden nicht als manuelle Übersteuerung gewertet. Beim Kühlen schreibt die Integration nichts.
+Jeder Wert wird höchstens alle 20 Sekunden geschrieben (eine frühere Änderung folgt danach) und erst ab 0,5 K Unterschied. Eigene Änderungen werden nicht als manuelle Übersteuerung gewertet. Beim Kühlen schreibt die Integration nichts.
 
 ## Watchdog in der CCU
 
