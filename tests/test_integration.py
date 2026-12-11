@@ -783,3 +783,18 @@ async def test_sync_ignores_own_plan_of_a_panel(hass, freezer, writing, clock):
     set_climate(hass, PANEL, 17.0, "auto", schedule_data=constant)
     await tick(hass, freezer, 10)
     assert writing == []
+
+
+async def test_absence_can_be_ignored(hass, freezer, auto):
+    person(hass, "not_home")
+    await set_options(hass, freezer, auto, persons=["person.a"])
+    assert room_of(auto)["target"] == 18.5
+    await turn(hass, "turn_off", "switch.hmip_wohnen_abwesenheit_berucksichtigen")
+    assert room_of(auto)["reason"] == "plan"
+    await turn(hass, "turn_on", "switch.hmip_wohnen_abwesenheit_berucksichtigen")
+    assert room_of(auto)["target"] == 18.5
+
+    # no setback at all
+    await set_options(hass, freezer, auto, persons=["person.a"], away_delta=0)
+    assert room_of(auto)["reason"] == "plan"
+    assert [p["profile"] for p in room_of(auto)["profiles"]] == ["P2"]

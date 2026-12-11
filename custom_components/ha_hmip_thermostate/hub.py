@@ -58,6 +58,7 @@ from .const import (
     MODE_COOLING,
     MODE_HEATING,
     SUBENTRY_ROOM,
+    SWITCH_ABSENCE,
     SWITCH_ACTIVE,
     SWITCH_AUTOMATIC,
     SWITCH_DEFAULTS,
@@ -281,7 +282,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         for name, key in (("P2", CONF_WORK_DELTA), ("P3", CONF_AWAY_DELTA)):
             delta = self.situation.value(key, data)
             week = profiles.shifted(plan, delta, low, high)
-            if week is None:
+            if week is None or delta == 0:
                 continue
             found.append(
                 {
@@ -440,10 +441,12 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             "climate": data[CONF_CLIMATE],
             "climate_name": self._name(data[CONF_CLIMATE]),
             "control_thermostat": self._name(control) if control else None,
+            "control_entity": control,
             "heating_type": data.get(CONF_HEATING_TYPE),
             "available": usable,
             "hvac_mode": hvac,
             "automatic": self.switch(SWITCH_AUTOMATIC, room_id),
+            "absence": self.switch(SWITCH_ABSENCE, room_id),
             "panel_sync": self.switch(SWITCH_PANEL_SYNC, room_id),
             "target": result.target,
             "device_target": device_target,

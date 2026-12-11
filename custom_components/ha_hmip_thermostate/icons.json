@@ -1,0 +1,57 @@
+{
+  "entity": {
+    "sensor": {
+      "mode": {
+        "default": "mdi:hvac"
+      },
+      "target": {
+        "default": "mdi:thermostat"
+      },
+      "reason": {
+        "default": "mdi:comment-question-outline"
+      },
+      "dew_point": {
+        "default": "mdi:water-thermometer-outline"
+      }
+    },
+    "select": {
+      "raise": {
+        "default": "mdi:solar-power-variant-outline"
+      }
+    },
+    "switch": {
+      "active": {
+        "default": "mdi:power"
+      },
+      "display_only": {
+        "default": "mdi:eye-outline"
+      },
+      "vacation": {
+        "default": "mdi:beach"
+      },
+      "automatic": {
+        "default": "mdi:thermostat-auto"
+      },
+      "absence": {
+        "default": "mdi:home-export-outline"
+      },
+      "panel_sync": {
+        "default": "mdi:sync"
+      }
+    }
+  },
+  "services": {
+    "set_override": {
+      "service": "mdi:hand-back-right-outline"
+    },
+    "clear_override": {
+      "service": "mdi:hand-back-right-off-outline"
+    },
+    "start_party": {
+      "service": "mdi:party-popper"
+    },
+    "stop_party": {
+      "service": "mdi:stop-circle-outline"
+    }
+  }
+}

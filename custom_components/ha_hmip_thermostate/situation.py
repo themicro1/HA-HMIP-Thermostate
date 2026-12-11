@@ -41,6 +41,7 @@ from .const import (
     RAISE_ALWAYS,
     RAISE_DAY,
     RAISE_OFF,
+    SWITCH_ABSENCE,
     SWITCH_VACATION,
 )
 from .core import engine, presence, schedule
@@ -339,8 +340,9 @@ class Situation:
                 requests[engine.VACATION] = engine.Request(
                     self.value(CONF_VACATION_TEMPERATURE, data)
                 )
-            request = self._presence(data, level, since, persons, now)
-            if request:
+            if self._hub.switch(SWITCH_ABSENCE, room_id) and (
+                request := self._presence(data, level, since, persons, now)
+            ):
                 requests[engine.PRESENCE] = request
             if self._raised(room_id, now):
                 requests[engine.SURPLUS] = engine.Request(
@@ -371,6 +373,8 @@ class Situation:
             else (CONF_AWAY_DELTA, "presence_away")
         )
         delta = self.value(key, data)
+        if delta == 0:
+            return None
         if self._preheating(persons, now):
             return engine.Request(delta / 2, relative=True, reason="presence_preheat")
         return engine.Request(delta, relative=True, reason=reason)

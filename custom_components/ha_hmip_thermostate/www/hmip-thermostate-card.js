@@ -119,6 +119,18 @@ const TEXTS = {
     tag_presence_preheat: "preheating",
     tag_presence_far: "far away",
     vacation: "Vacation",
+    fold_schedule: "Schedule · profile {p}",
+    fold_manual: "Manual and party",
+    fold_sensors: "Sensors and dew point",
+    fold_presence: "Persons and windows",
+    fold_more: "Profiles and assignment",
+    inactive_now: "nothing active",
+    absence_off: "Absence is not considered in this room.",
+    dew: "Dew point",
+    absolute_label: "Absolute humidity",
+    limits_label: "Limits",
+    heating: "Heating",
+    raise_info: "When the energy management reports “warmer”",
     reason_surplus: "Schedule {plan} · EMS warmer {value}",
     tag_surplus: "EMS warmer",
     raise: "Temperature raise",
@@ -259,6 +271,18 @@ const TEXTS = {
     tag_presence_preheat: "Vorheizen",
     tag_presence_far: "weiter weg",
     vacation: "Urlaub",
+    fold_schedule: "Zeitplan · Profil {p}",
+    fold_manual: "Manuell und Party",
+    fold_sensors: "Fühler und Taupunkt",
+    fold_presence: "Personen und Fenster",
+    fold_more: "Profile und Zuordnung",
+    inactive_now: "nichts aktiv",
+    absence_off: "Abwesenheit wird in diesem Raum nicht berücksichtigt.",
+    dew: "Taupunkt",
+    absolute_label: "Absolute Feuchte",
+    limits_label: "Grenzen",
+    heating: "Heizart",
+    raise_info: "Wenn das EMS „wärmer“ meldet",
     reason_surplus: "Plan {plan} · EMS wärmer {value}",
     tag_surplus: "EMS wärmer",
     raise: "Temperaturanhebung",
@@ -327,12 +351,28 @@ button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 
 .ist { font-size: 26px; font-weight: 700; } .soll { font-size: 13px; color: var(--muted); } .soll b { color: var(--primary-text-color); }
 .why { font-size: 13px; }
 .back { align-self: flex-start; background: none; border: 0; padding: 8px 4px; min-height: 44px; color: var(--primary-color); font-weight: 600; }
-.figures { display: flex; flex-wrap: wrap; gap: 12px 28px; }
-.figures small { display: block; font-size: 12px; color: var(--muted); } .figures b { font-size: 28px; white-space: nowrap; }
-.chain { display: flex; flex-wrap: wrap; gap: 8px; }
-.link { padding: 8px 12px; border-radius: 10px; background: var(--soft); min-width: 104px; }
+.figures { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 32px; }
+.figures small { display: block; font-size: 13px; color: var(--muted); } .figures > div > b { font-size: 36px; line-height: 1.1; font-weight: 600; white-space: nowrap; }
+.figures .target b { color: var(--primary-color); }
+.side { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--muted); } .side b { color: var(--primary-text-color); }
+.reason { font-size: 14px; color: var(--primary-text-color); }
+.cols { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); align-items: start; }
+.cols > div { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+details.panel { display: block; padding: 0; }
+summary { display: flex; align-items: center; gap: 12px; padding: 0 20px; min-height: 52px; cursor: pointer; list-style: none; border-radius: inherit; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; flex: none; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+summary:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
+summary > span { margin-left: auto; font-size: 13px; color: var(--muted); text-align: right; }
+.body { display: flex; flex-direction: column; gap: 12px; } details > .body { padding: 4px 20px 18px; }
+.row > .text { flex: initial; font-weight: 400; text-align: right; }
+.man-text { color: var(--man); } .failed { color: var(--bad); padding: 0 20px; }
+.chain { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .chain i { font-style: normal; color: var(--muted); }
+.link { padding: 6px 12px; border-radius: 10px; background: var(--soft); }
+.link.bad { background: var(--bad-bg); }
 .link small { display: block; font-size: 11px; font-weight: 600; color: var(--muted); } .link b { font-size: 15px; }
-.link.idle b { color: var(--muted); font-weight: 500; }
+.link.idle b { color: var(--muted); font-weight: 500; text-decoration: line-through; }
 .link.result { background: var(--primary-color); color: var(--text-primary-color, #fff); } .link.result small { color: inherit; }
 .week { display: grid; grid-template-columns: 36px 1fr; gap: 6px 8px; align-items: center; font-size: 13px; }
 .hours { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
@@ -371,6 +411,14 @@ class HmipThermostateCard extends HTMLElement {
       this._navigated();
     });
     this._draft = {};
+    this._folds = {};
+    this.shadowRoot.addEventListener(
+      "toggle",
+      ({ target }) => {
+        this._folds[target.dataset.fold] = target.open;
+      },
+      true
+    );
     this.shadowRoot.addEventListener("input", ({ target }) => {
       if (target.dataset.draft) this._draft[target.dataset.draft] = target.value;
     });
@@ -548,7 +596,9 @@ class HmipThermostateCard extends HTMLElement {
       ? `[data-room="${CSS.escape(focused.dataset.room)}"]`
       : focused && "back" in focused.dataset
         ? "[data-back]"
-        : null;
+        : focused?.matches("summary")
+          ? `[data-fold="${focused.parentElement.dataset.fold}"] > summary`
+          : null;
     this._html = html;
     this.shadowRoot.innerHTML = html;
     if (selector) this.shadowRoot.querySelector(selector)?.focus({ preventScroll: true });
@@ -640,87 +690,103 @@ class HmipThermostateCard extends HTMLElement {
   }
 
   _detail(room, back) {
-    const info = [`${this._t("group")} ${room.climate_name}`];
-    if (room.control_thermostat) info.push(`${this._t("control")} ${room.control_thermostat}`);
-    if (room.panels.length)
-      info.push(`${this._t("panels")} ${room.panels.map((p) => p.name).join(", ")}`);
-    if (room.heating_type) info.push(this._t(room.heating_type));
-
-    const figures = [
-      [this._t("actual"), this._deg(room.temperature.result)],
-      [this._t("target"), this._deg(room.target)],
-    ];
-    if (room.reason === "manual") figures.push([this._t("device_target"), this._deg(room.device_target)]);
-    figures.push([
-      this._t("humidity_dew"),
-      `${this._num(room.humidity.result, "%", 0)} · ${this._deg(room.dew_point?.value)}`,
-    ]);
-
     const status = [
-      `<span class="pill big ${room.automatic ? "ok" : ""}">${this._t(room.automatic ? "automatic_on" : "automatic_off")}</span>`,
+      `<span class="pill ${room.automatic ? "ok" : ""}">${this._t(room.automatic ? "automatic_on" : "automatic_off")}</span>`,
     ];
     if (room.panels.length)
       status.push(
-        `<span class="pill big ${room.panel_sync ? "ok" : ""}">${this._t(room.panel_sync ? "sync_on" : "sync_off")}</span>`
+        `<span class="pill ${room.panel_sync ? "ok" : ""}">${this._t(room.panel_sync ? "sync_on" : "sync_off")}</span>`
       );
-
+    const big = [
+      [this._t("actual"), this._deg(room.temperature.result), ""],
+      [this._t("target"), this._deg(room.target), "target"],
+    ];
+    if (room.reason === "manual") big.push([this._t("device_target"), this._deg(room.device_target), ""]);
+    const small = [
+      [this._t("humidity"), this._num(room.humidity.result, "%", 0)],
+      [this._t("dew"), this._deg(room.dew_point?.value)],
+    ];
     return `${back ? `<button class="back" data-back>← ${back}</button>` : ""}
-      <header class="panel"><div class="top" style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between">
-        <div><h1>${escapeHtml(room.name)}</h1><p>${escapeHtml(info.join(" · "))}</p></div>
-        <div class="figures">${figures.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join("")}</div></div>
+      <header class="panel">
+        <div class="head"><h1>${escapeHtml(room.name)}</h1><span class="code">${escapeHtml(room.code)}</span></div>
+        <div class="figures">
+          ${big.map(([k, v, css]) => `<div class="${css}"><small>${k}</small><b>${v}</b></div>`).join("")}
+          <div class="side">${small.map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join("")}</div>
+        </div>
+        ${this._chain(room)}
         <div class="tags">${status.join("")}</div></header>
-      ${this._chain(room)}${this._edit(room)}${this._raise(room)}${this._week(room)}${this._profiles(room)}
-      ${
-        room.persons.length
-          ? `<section class="panel"><h2>${this._t("room_persons")}</h2>${room.persons.map((p) => this._personPill(p)).join("")}</section>`
-          : ""
-      }
-      ${
-        room.windows.length
-          ? `<section class="panel"><h2>${this._t("windows")}</h2>${room.windows
-              .map(
-                (w) =>
-                  `<div class="row"><span>${escapeHtml(w.name)}</span><span>${this._t(w.state ? `window_${w.state}` : "unknown")}</span></div>`
-              )
-              .join("")}</section>`
-          : ""
-      }
-      ${this._sensors(room)}`;
+      <div class="cols"><div>${this._week(room)}</div>
+      <div>${this._edit(room)}${this._raise(room)}${this._presence(room)}${this._sensors(room)}${this._more(room)}</div></div>`;
+  }
+
+  /* A section that can be folded. What the user opened stays open. */
+  _fold(key, title, summary, body, open = false) {
+    return `<details class="panel" data-fold="${key}" ${this._folds[key] ?? open ? "open" : ""}>
+      <summary><h2>${title}</h2><span>${summary}</span></summary><div class="body">${body}</div></details>`;
   }
 
   _chain(room) {
-    const links = room.steps.map((step) => {
+    const item = (label, value, css = "") => `<div class="link ${css}"><small>${label}</small><b>${value}</b></div>`;
+    const links = [];
+    for (const step of room.steps) {
       const label = this._t(`step_${step.key}`, { p: room.profile ?? "" });
-      let value;
-      if (step.key === "plan") value = step.state === "active" ? this._deg(step.result) : "–";
+      // Only what has a say
+      if (step.state === "inactive") continue;
+      if (step.key === "plan") links.push(item(label, this._deg(step.result)));
       else if (step.key === "limits")
-        value =
-          step.params.min === null && step.params.max === null
-            ? "–"
-            : this._t(step.reason === "limits_none" ? "limits_ok" : step.reason, {
-                min: this._num(step.params.min),
-                max: this._num(step.params.max),
-              });
-      else if (step.state === "inactive")
-        value = step.key === "guests" ? this._t("step_later") : "–";
+        links.push(
+          item(label, this._t(step.reason, { min: this._num(step.params.min), max: this._num(step.params.max) }), "bad")
+        );
       else
-        value = step.params.relative
-          ? `${step.params.value > 0 ? "+" : ""}${this._num(step.params.value, "K")}`
-          : this._deg(step.params.value);
-      const css = step.state === "active" ? (step.key === "limits" ? "bad" : "") : "idle";
-      return `<div class="link ${css}"><small>${label}</small><b>${value}</b></div>`;
-    });
-    links.push(
-      `<div class="link result"><small>${this._t("step_result")}</small><b>${this._deg(room.target)}</b></div>`
+        links.push(
+          item(
+            label,
+            step.params.relative
+              ? `${step.params.value > 0 ? "+" : ""}${this._num(step.params.value, "K")}`
+              : this._deg(step.params.value),
+            step.state === "active" ? "" : "idle"
+          )
+        );
+    }
+    let note = this._reason(room);
+    if (room.reason === "manual") note = this._t("manual_note", { t: this._deg(room.device_target) });
+    if (links.length < 2) return `<p class="reason">${note}</p>`;
+    links.push(item(this._t("step_result"), this._deg(room.target), "result"));
+    return `<p class="reason">${note}</p><div class="chain">${links.join("<i>›</i>")}</div>`;
+  }
+
+  _presence(room) {
+    if (!room.persons.length && !room.windows.length) return "";
+    const windows = room.windows.map(
+      (w) =>
+        `<div class="row"><span>${escapeHtml(w.name)}</span><span>${this._t(w.state ? `window_${w.state}` : "unknown")}</span></div>`
     );
-    const title = room.target === null ? this._t("why_none") : this._t("why", { t: this._deg(room.target) });
-    const notes = [];
-    if (room.reason === "manual")
-      notes.push(this._t("manual_note", { t: this._deg(room.device_target) }));
-    else if (room.reason !== "plan") notes.push(this._reason(room));
-    notes.push(this._t("later_note"));
-    return `<section class="panel"><h2>${title}</h2><div class="chain">${links.join("")}</div>
-      ${notes.map((n) => `<p>${n}</p>`).join("")}</section>`;
+    const home = room.persons.filter((p) => p.state === "home").length;
+    const summary = room.persons.length ? `${home}/${room.persons.length} ${this._t("home")}` : "";
+    return this._fold(
+      "presence",
+      this._t("fold_presence"),
+      summary,
+      `${room.persons.map((p) => this._personPill(p)).join("")}${windows.join("")}
+       ${room.absence ? "" : `<p>${this._t("absence_off")}</p>`}`
+    );
+  }
+
+  _more(room) {
+    const rows = [
+      [this._t("group"), room.climate_name],
+      [this._t("panels"), room.panels.map((p) => p.name).join(", ")],
+      [this._t("heating"), room.heating_type ? this._t(room.heating_type) : ""],
+      [this._t("limits_label"), `${this._num(room.limits.min)} – ${this._deg(room.limits.max)}`],
+    ].filter((row) => row[1]);
+    return this._fold(
+      "more",
+      this._t("fold_more"),
+      "",
+      `${this._profiles(room)}${rows
+        .map(([k, v]) => `<div class="row"><span>${k}</span><span class="text">${escapeHtml(v)}</span></div>`)
+        .join("")}`
+    );
   }
 
   _edit(room) {
@@ -745,22 +811,31 @@ class HmipThermostateCard extends HTMLElement {
       ? `<b>${this._t("reason_party", { value: this._deg(room.party.value), until: until(room.party) })}</b> ${button("stop_party", "stop")}`
       : `<b>${this._t("party")}</b> ${field("party", "number", preset, range)} °C ${this._t("until")}
          ${field("until", "time", "23:00")} ${button("start_party", "start")}`;
-    return `<section class="panel" data-edit="${escapeHtml(room.id)}"><h2>${this._t("override")}</h2>
-      <div class="line">${override}</div><p>${this._t("override_hint")}</p>
-      <div>${check("hours", hours !== null)}
-        <div class="line" style="padding-left:30px"><input class="field" type="number" required data-cond="hours_value" data-draft="${escapeHtml(room.id)}:hours"
-          aria-label="${this._t("hours_unit")}" min="0.5" max="72" step="0.5" value="${value("hours", hours ?? 3)}"> ${this._t("hours_unit")}</div>
-      ${check("switch_point", switch_point)}${check("absence", absence)}</div>
-      <div class="line">${party}</div>
-      ${this._failed === room.id ? `<p style="color:var(--bad)" role="alert">${this._t("failed")}</p>` : ""}
-      <p>${this._t("calc_only")}</p></section>`;
+    const active = room.party ?? room.override;
+    const summary = active ? `<b class="man-text">${this._reason(room)}</b>` : this._t("inactive_now");
+    const hoursField = `<input class="field" type="number" required data-cond="hours_value" data-draft="${escapeHtml(room.id)}:hours"
+      aria-label="${this._t("hours_unit")}" min="0.5" max="72" step="0.5" value="${value("hours", hours ?? 3)}">`;
+    return this._fold(
+      "manual",
+      this._t("fold_manual"),
+      summary,
+      `<div data-edit="${escapeHtml(room.id)}" class="body">
+        <div class="line"><b>${room.override ? "" : this._t("override")}</b> ${override}</div>
+        <div class="line">${party}</div>
+        <p>${this._t("override_hint")}</p>
+        <div><div class="line">${check("hours", hours !== null)} ${hoursField} ${this._t("hours_unit")}</div>
+        ${check("switch_point", switch_point)}${check("absence", absence)}</div>
+        <p>${this._t("calc_only")}</p>
+      </div>`,
+      Boolean(active)
+    ) + (this._failed === room.id ? `<p class="failed" role="alert">${this._t("failed")}</p>` : "");
   }
 
   _raise(room) {
     const options = ["off", "always", "day"].map(
       (mode) => `<option value="${mode}" ${mode === room.raise_mode ? "selected" : ""}>${this._t(`raise_${mode}`)}</option>`
     );
-    return `<section class="panel"><h2>${this._t("raise")}</h2><label class="line">${this._t("raise_hint")}
+    return `<section class="panel"><label class="row"><span><h2>${this._t("raise")}</h2><p>${this._t("raise_info")}</p></span>
       <select class="field" data-raise="${escapeHtml(room.id)}">${options.join("")}</select></label></section>`;
   }
 
@@ -776,14 +851,13 @@ class HmipThermostateCard extends HTMLElement {
       });
       return `<div class="row"><span>${item.profile} · ${this._t(`profile_${item.kind}`)}</span><span style="font-weight:400">${text}</span></div>`;
     });
-    return `<section class="panel"><h2>${this._t("profiles")}</h2>${rows.join("")}<p>${this._t("profiles_note")}</p></section>`;
+    return `<b>${this._t("profiles")}</b>${rows.join("")}<p>${this._t("profiles_note")}</p>`;
   }
 
   _week(room) {
     const all = room.week.flat().map((b) => b[2]);
-    const title = this._t("schedule", { p: room.profile ?? "–" });
-    if (!all.length)
-      return `<section class="panel"><h2>${title}</h2><p>${this._t("no_schedule")}</p></section>`;
+    const title = this._t("fold_schedule", { p: room.profile ?? "–" });
+    if (!all.length) return this._fold("schedule", title, "", `<p>${this._t("no_schedule")}</p>`, true);
     const low = Math.min(...all);
     const span = Math.max(...all) - low || 1;
     // The time of Home Assistant, not of the browser
@@ -811,24 +885,33 @@ class HmipThermostateCard extends HTMLElement {
       }).format(at);
       next = this._t("next", { d, t: this._deg(room.next_switch.temperature) });
     }
-    return `<section class="panel"><div class="row"><h2>${title}</h2><span style="font-weight:400;font-size:13px">${next}</span></div>
-      <div class="week"><span></span><div class="hours">${[0, 6, 12, 18, 24].map((h) => `<span>${h}</span>`).join("")}</div>${rows.join("")}</div></section>`;
+    return this._fold("schedule", title, "", `<p>${next}</p>
+      <div class="week"><span></span><div class="hours">${[0, 6, 12, 18, 24].map((h) => `<span>${h}</span>`).join("")}</div>${rows.join("")}</div>`, true);
   }
 
   _sensors(room) {
+    // The thermostat of the group only repeats the values of the group.
+    const own = [room.climate, room.control_entity];
     const list = (key, unit, digits) => {
       const group = room[key];
-      return `<div><div class="row"><b>${this._t(key)}</b><span>${this._t(group.aggregation)} ${this._num(group.result, unit, digits)}</span></div>
-        ${group.items
+      const items = group.items.length > 1 ? group.items : group.items.filter((i) => !own.includes(i.entity_id));
+      if (!items.length) return "";
+      const head =
+        items.length > 1
+          ? `<span>${this._t(group.aggregation)} ${this._num(group.result, unit, digits)}</span>`
+          : "";
+      return `<div><div class="row"><b>${this._t(key)}</b>${head}</div>
+        ${items
           .map((i) => `<div class="row"><span>${escapeHtml(i.name)}</span><span>${this._num(i.value, unit, digits)}</span></div>`)
           .join("")}</div>`;
     };
     const dew = room.dew_point;
+    const groupOnly = [...room.temperature.items, ...room.humidity.items].every((i) => own.includes(i.entity_id));
     const dewHtml = dew
-      ? `<p><b style="font-size:18px;color:var(--primary-text-color)">${this._deg(dew.value)}</b>
-         ${escapeHtml(this._t("worst_from", { a: dew.temperature_source, b: dew.humidity_source }))}</p>
-         <p>${this._t("absolute", { v: this._num(dew.absolute_humidity) })}</p>`
-      : "<p>–</p>";
+      ? `<div class="row"><span>${this._t("dew")}</span><span>${this._deg(dew.value)}</span></div>
+         ${groupOnly ? "" : `<p>${escapeHtml(this._t("worst_from", { a: dew.temperature_source, b: dew.humidity_source }))}</p>`}
+         <div class="row"><span>${this._t("absolute_label")}</span><span>${this._num(dew.absolute_humidity, "g/m³")}</span></div>`
+      : "";
     let offset = "";
     if (room.control_thermostat) {
       const o = room.offset;
@@ -842,9 +925,12 @@ class HmipThermostateCard extends HTMLElement {
       lines.push(this._t("offset_hint"));
       offset = `<div><b>${this._t("offset")}</b>${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("")}</div>`;
     }
-    return `<section class="panel"><h2>${this._t("sensors")}</h2>
-      <div class="two">${list("temperature", "°C", 1)}${list("humidity", "%", 0)}</div>
-      <div class="two"><div><b>${this._t("worst_dew")}</b>${dewHtml}</div>${offset}</div></section>`;
+    return this._fold(
+      "sensors",
+      this._t("fold_sensors"),
+      groupOnly ? "" : `${this._deg(room.temperature.result)} · ${this._num(room.humidity.result, "%", 0)}`,
+      `${list("temperature", "°C", 1)}${list("humidity", "%", 0)}<div>${dewHtml}</div>${offset}`
+    );
   }
 }
 
