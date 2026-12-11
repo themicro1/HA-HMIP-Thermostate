@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from datetime import datetime
 import logging
-import unicodedata
 from typing import TYPE_CHECKING
+import unicodedata
 
 from homeassistant.components import persistent_notification
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback

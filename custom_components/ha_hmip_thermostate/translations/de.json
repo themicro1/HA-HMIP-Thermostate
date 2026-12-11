@@ -15,6 +15,7 @@
     "reason_presence_away": "Plan {plan} · alle weg {value}",
     "reason_presence_preheat": "Plan {plan} · Vorheizen {value}",
     "reason_presence_far": "Alle weiter weg {value}",
+    "reason_surplus_stage": "Plan {plan} · EMS wärmer, Stufe {stage}",
     "reason_surplus": "Plan {plan} · EMS wärmer +{value}",
     "reason_no_data": "Gruppe meldet keine Werte"
   },
@@ -35,6 +36,8 @@
           "vacation_temperature": "Feste Temperatur im Urlaub",
           "surplus_delta": "Anhebung, wenn das EMS „wärmer“ meldet",
           "day_start": "„Nur tagsüber“ beginnt um",
+          "vacation_calendar": "Urlaubskalender (optional)",
+          "guest_calendar": "Gästekalender (optional)",
           "watchdog_minutes": "Watchdog greift nach",
           "day_end": "„Nur tagsüber“ endet um",
           "preheat_minutes": "Vorheizen nach Verlassen von Arbeit/Schule"
@@ -65,6 +68,8 @@
           "vacation_temperature": "Feste Temperatur im Urlaub",
           "surplus_delta": "Anhebung, wenn das EMS „wärmer“ meldet",
           "day_start": "„Nur tagsüber“ beginnt um",
+          "vacation_calendar": "Urlaubskalender (optional)",
+          "guest_calendar": "Gästekalender (optional)",
           "watchdog_minutes": "Watchdog greift nach",
           "day_end": "„Nur tagsüber“ endet um",
           "preheat_minutes": "Vorheizen nach Verlassen von Arbeit/Schule"
@@ -116,6 +121,8 @@
             "away_delay": "Erst absenken nach Abwesenheit von (leer: sofort)",
             "windows": "Fensterkontakte, die nicht in der CCU-Gruppe sind",
             "window_delay": "Fenster gilt als offen nach (leer: 1 min)",
+            "surplus_max": "Anhebung in 1-K-Stufen bis (leer: feste Anhebung)",
+            "guests": "Gäste aus dem Gästekalender zählen hier als anwesend",
             "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)"
           },
           "data_description": {
@@ -150,6 +157,8 @@
             "away_delay": "Erst absenken nach Abwesenheit von (leer: sofort)",
             "windows": "Fensterkontakte, die nicht in der CCU-Gruppe sind",
             "window_delay": "Fenster gilt als offen nach (leer: 1 min)",
+            "surplus_max": "Anhebung in 1-K-Stufen bis (leer: feste Anhebung)",
+            "guests": "Gäste aus dem Gästekalender zählen hier als anwesend",
             "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)"
           },
           "data_description": {
@@ -270,6 +279,22 @@
       },
       "dew_point": {
         "name": "Taupunkt"
+      }
+    },
+    "binary_sensor": {
+      "heat_pump_raise": {
+        "name": "Wärmepumpe: Anhebung erwünscht",
+        "state_attributes": {
+          "stage": {
+            "name": "Stufe"
+          },
+          "raised_rooms": {
+            "name": "Angehobene Räume"
+          },
+          "rooms_at_target": {
+            "name": "Räume am Ziel"
+          }
+        }
       }
     },
     "select": {

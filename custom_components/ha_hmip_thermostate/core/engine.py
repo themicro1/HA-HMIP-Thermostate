@@ -111,7 +111,11 @@ def calculate(
         if value is None or source not in SURPLUS_BASES:
             steps.append(Step(SURPLUS, "superseded", surplus.reason or SURPLUS, params))
         else:
+            base = value
             value += surplus.value
+            # A cap never lowers the value below the base.
+            if (cap := surplus.params.get("max")) is not None:
+                value = max(base, min(value, cap))
             steps.append(
                 Step(SURPLUS, "active", surplus.reason or SURPLUS, params, value)
             )
