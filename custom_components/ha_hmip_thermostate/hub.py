@@ -1,0 +1,427 @@
+"""Collects the states, runs the chain and publishes one snapshot."""
+
+from __future__ import annotations
+
+from collections import deque
+from collections.abc import Iterable, Mapping
+from datetime import datetime, timedelta
+import logging
+import math
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry, ConfigSubentry
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import Event, HomeAssistant, State, callback
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    entity_registry as er,
+    floor_registry as fr,
+)
+from homeassistant.helpers.debounce import Debouncer
+from homeassistant.helpers.event import (
+    async_track_state_change_event,
+    async_track_time_change,
+)
+from homeassistant.helpers.start import async_at_started
+from homeassistant.helpers.storage import Store
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.util import dt as dt_util
+
+from .const import (
+    CONF_AREA,
+    CONF_CHEAP_ENTITY,
+    CONF_CLIMATE,
+    CONF_CODE,
+    CONF_CONTROL_THERMOSTAT,
+    CONF_HEATING_TYPE,
+    CONF_HUMIDITY_AGGREGATION,
+    CONF_HUMIDITY_SENSORS,
+    CONF_MAX,
+    CONF_MIN,
+    CONF_MODE_ENTITY,
+    CONF_PANELS,
+    CONF_PERSONS,
+    CONF_ROOM_PERSONS,
+    CONF_SURPLUS_ENTITY,
+    CONF_TEMPERATURE_AGGREGATION,
+    CONF_TEMPERATURE_SENSORS,
+    DOMAIN,
+    MODE_COOLING,
+    MODE_HEATING,
+    SUBENTRY_ROOM,
+    SWITCH_ACTIVE,
+    SWITCH_AUTOMATIC,
+    SWITCH_DEFAULTS,
+    SWITCH_DISPLAY_ONLY,
+    SWITCH_PANEL_SYNC,
+)
+from .core import climate_math, engine, schedule
+
+_LOGGER = logging.getLogger(__name__)
+OFFSET_WINDOW = timedelta(minutes=30)
+# A mean over a few minutes after a restart is no basis for a suggestion.
+OFFSET_MIN_SPAN = timedelta(minutes=25)
+
+type HubConfigEntry = ConfigEntry[Hub]
+
+
+def number(value: Any) -> float | None:
+    """Return a finite float or None."""
+    try:
+        result = float(value)
+    except (TypeError, ValueError):
+        return None
+    return result if math.isfinite(result) else None
+
+
+def is_usable(state: State | None) -> bool:
+    """Return if a state carries a value."""
+    return state is not None and state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+
+
+def sensor_value(state: State | None, quantity: str) -> float | None:
+    """Read temperature or humidity from a sensor or climate entity."""
+    if state is None or not is_usable(state):
+        return None
+    if state.domain == "climate":
+        return number(state.attributes.get(f"current_{quantity}"))
+    return number(state.state)
+
+
+def _known(values: Iterable[float | None]) -> list[float]:
+    return [value for value in values if value is not None]
+
+
+class Hub(DataUpdateCoordinator[dict[str, Any]]):
+    """Central object of the config entry."""
+
+    config_entry: HubConfigEntry
+
+    def __init__(self, hass: HomeAssistant, entry: HubConfigEntry) -> None:
+        """Initialize."""
+        super().__init__(
+            hass, _LOGGER, config_entry=entry, name=DOMAIN, update_interval=None
+        )
+        self.rooms: dict[str, ConfigSubentry] = {
+            key: sub
+            for key, sub in entry.subentries.items()
+            if sub.subentry_type == SUBENTRY_ROOM
+        }
+        self._store: Store[dict[str, bool]] = Store(hass, 1, f"{DOMAIN}.switches")
+        self._switches: dict[str, bool] = {}
+        self._offset_samples: dict[str, deque[tuple[datetime, float]]] = {
+            key: deque() for key in self.rooms
+        }
+        self._refresh = Debouncer(
+            hass, _LOGGER, cooldown=1, immediate=False, function=self.recalculate
+        )
+
+    # --- Switches -----------------------------------------------------------
+
+    @staticmethod
+    def _switch_id(key: str, room_id: str | None) -> str:
+        return f"{room_id or 'global'}:{key}"
+
+    def switch(self, key: str, room_id: str | None = None) -> bool:
+        """Return the position of a switch."""
+        return self._switches.get(self._switch_id(key, room_id), SWITCH_DEFAULTS[key])
+
+    async def async_set_switch(self, key: str, room_id: str | None, on: bool) -> None:
+        """Change and store a switch."""
+        self._switches[self._switch_id(key, room_id)] = on
+        await self._store.async_save(self._switches)
+        self.recalculate()
+
+    # --- Life cycle ---------------------------------------------------------
+
+    async def async_start(self) -> None:
+        """Load the switches and start listening."""
+        self._switches = await self._store.async_load() or {}
+        entry = self.config_entry
+        if entities := self._watched_entities():
+            entry.async_on_unload(
+                async_track_state_change_event(self.hass, entities, self._on_state)
+            )
+        # Switch points of the schedules are always on full minutes.
+        entry.async_on_unload(
+            async_track_time_change(self.hass, self._on_minute, second=1)
+        )
+        entry.async_on_unload(self._refresh.async_shutdown)
+        self.recalculate()
+        entry.async_on_unload(async_at_started(self.hass, self._on_started))
+
+    @callback
+    def _on_started(self, _hass: HomeAssistant) -> None:
+        self.recalculate()
+
+    @callback
+    def _on_state(self, _event: Event) -> None:
+        self._refresh.async_schedule_call()
+
+    @callback
+    def _on_minute(self, now: datetime) -> None:
+        for room_id, sub in self.rooms.items():
+            self._sample_offset(room_id, sub.data, now)
+        self.recalculate()
+
+    def _watched_entities(self) -> list[str]:
+        options = self.config_entry.options
+        found: set[str] = set(options.get(CONF_PERSONS, []))
+        for key in (CONF_MODE_ENTITY, CONF_SURPLUS_ENTITY, CONF_CHEAP_ENTITY):
+            if options.get(key):
+                found.add(options[key])
+        for sub in self.rooms.values():
+            data = sub.data
+            found.add(data[CONF_CLIMATE])
+            for key in (
+                CONF_PANELS,
+                CONF_TEMPERATURE_SENSORS,
+                CONF_HUMIDITY_SENSORS,
+                CONF_ROOM_PERSONS,
+            ):
+                found.update(data.get(key, []))
+            if data.get(CONF_CONTROL_THERMOSTAT):
+                found.add(data[CONF_CONTROL_THERMOSTAT])
+        return sorted(found)
+
+    # --- Calculation --------------------------------------------------------
+
+    @callback
+    def recalculate(self) -> None:
+        """Calculate everything and inform the listeners."""
+        now = dt_util.now()
+        options = self.config_entry.options
+        self.async_set_updated_data(
+            {
+                "time": now.isoformat(),
+                "mode": self.mode,
+                "active": self.switch(SWITCH_ACTIVE),
+                "display_only": self.switch(SWITCH_DISPLAY_ONLY),
+                "externals": [
+                    {"key": key, "state": self._state_text(options[conf])}
+                    for key, conf in (
+                        ("mode", CONF_MODE_ENTITY),
+                        ("surplus", CONF_SURPLUS_ENTITY),
+                        ("cheap", CONF_CHEAP_ENTITY),
+                    )
+                    if options.get(conf)
+                ],
+                "persons": [self._person(e) for e in options.get(CONF_PERSONS, [])],
+                "rooms": {
+                    room_id: self._room(room_id, sub, now)
+                    for room_id, sub in self.rooms.items()
+                },
+            }
+        )
+
+    @property
+    def mode(self) -> str:
+        """Return heating or cooling as decided by the external entity."""
+        text = self._state_text(self.config_entry.options.get(CONF_MODE_ENTITY))
+        if text is not None and text.casefold() in ("cooling", "cool", "kühlen", "on"):
+            return MODE_COOLING
+        return MODE_HEATING
+
+    def _state_text(self, entity_id: str | None) -> str | None:
+        state = self.hass.states.get(entity_id) if entity_id else None
+        return state.state if state is not None and is_usable(state) else None
+
+    def _name(self, entity_id: str) -> str:
+        state = self.hass.states.get(entity_id)
+        return state.name if state else entity_id
+
+    def _person(self, entity_id: str) -> dict[str, Any]:
+        return {
+            "entity_id": entity_id,
+            "name": self._name(entity_id),
+            # "home", "not_home", a zone name or None for unknown
+            "state": self._state_text(entity_id),
+        }
+
+    def _floor(self, data: Mapping[str, Any]) -> dict[str, Any] | None:
+        area_id = data.get(CONF_AREA) or area_of(self.hass, data[CONF_CLIMATE])
+        area = ar.async_get(self.hass).async_get_area(area_id) if area_id else None
+        if area is None or area.floor_id is None:
+            return None
+        floor = fr.async_get(self.hass).async_get_floor(area.floor_id)
+        return {"name": floor.name, "level": floor.level} if floor else None
+
+    def _sensors(self, data: Mapping[str, Any], quantity: str) -> dict[str, Any]:
+        conf, conf_how = (
+            (CONF_TEMPERATURE_SENSORS, CONF_TEMPERATURE_AGGREGATION)
+            if quantity == "temperature"
+            else (CONF_HUMIDITY_SENSORS, CONF_HUMIDITY_AGGREGATION)
+        )
+        values = {
+            e: sensor_value(self.hass.states.get(e), quantity)
+            for e in data.get(conf) or [data[CONF_CLIMATE]]
+        }
+        how = data.get(conf_how, climate_math.MEAN)
+        return {
+            "aggregation": how,
+            "result": climate_math.aggregate(values.values(), how),
+            "items": [
+                {"entity_id": e, "name": self._name(e), "value": v}
+                for e, v in values.items()
+            ],
+        }
+
+    def _sample_offset(
+        self, room_id: str, data: Mapping[str, Any], now: datetime
+    ) -> None:
+        control = data.get(CONF_CONTROL_THERMOSTAT)
+        if not control:
+            return
+        samples = self._offset_samples[room_id]
+        room = self._sensors(data, "temperature")["result"]
+        measured = sensor_value(self.hass.states.get(control), "temperature")
+        if room is not None and measured is not None:
+            samples.append((now, room - measured))
+        while samples and now - samples[0][0] > OFFSET_WINDOW:
+            samples.popleft()
+
+    def _offset(self, room_id: str, data: Mapping[str, Any]) -> dict[str, Any] | None:
+        control = data.get(CONF_CONTROL_THERMOSTAT)
+        samples = self._offset_samples[room_id]
+        if not control or not samples:
+            return None
+        state = self.hass.states.get(control)
+        current = number(state.attributes.get("temperature_offset")) if state else None
+        if current is None or samples[-1][0] - samples[0][0] < OFFSET_MIN_SPAN:
+            return None
+        difference = sum(d for _, d in samples) / len(samples)
+        suggestion = climate_math.suggest_offset(current, difference)
+        return {
+            "thermostat": self._name(control),
+            "current": suggestion.current,
+            "suggested": suggestion.suggested,
+            "difference": round(suggestion.difference, 2),
+            "limit_reached": suggestion.limit_reached,
+        }
+
+    def _dew_point(
+        self, temperature: dict[str, Any], humidity: dict[str, Any]
+    ) -> dict[str, Any] | None:
+        names = {
+            i["entity_id"]: i["name"]
+            for i in (*temperature["items"], *humidity["items"])
+        }
+        dew = climate_math.worst_dew_point(
+            {i["entity_id"]: i["value"] for i in temperature["items"]},
+            {i["entity_id"]: i["value"] for i in humidity["items"]},
+        )
+        if dew is None:
+            return None
+        absolute = dew.absolute_humidity
+        return {
+            "value": round(dew.value, 1),
+            "temperature_source": names[dew.temperature_source],
+            "humidity_source": names[dew.humidity_source],
+            "absolute_humidity": None if absolute is None else round(absolute, 1),
+        }
+
+    def _room(self, room_id: str, sub: ConfigSubentry, now: datetime) -> dict[str, Any]:
+        data = sub.data
+        state = self.hass.states.get(data[CONF_CLIMATE])
+        usable = is_usable(state)
+        attributes: Mapping[str, Any] = state.attributes if state else {}
+        plan_data = attributes.get("schedule_data")
+
+        low = max(
+            _known((number(attributes.get("min_temp")), data.get(CONF_MIN))),
+            default=None,
+        )
+        high = min(
+            _known((number(attributes.get("max_temp")), data.get(CONF_MAX))),
+            default=None,
+        )
+        plan = schedule.temperature_at(plan_data, now) if usable else None
+        point = schedule.next_switch_point(plan_data, now) if usable else None
+        result = engine.calculate(
+            plan,
+            minimum=low,
+            maximum=high,
+            step=number(attributes.get("target_temp_step")) or 0.5,
+        )
+        temperature = self._sensors(data, "temperature")
+        humidity = self._sensors(data, "humidity")
+        device_target = number(attributes.get("temperature")) if usable else None
+        hvac = state.state if state is not None and usable else None
+        control = data.get(CONF_CONTROL_THERMOSTAT)
+
+        if hvac is None:
+            reason = "no_data"
+        elif hvac == "off":
+            reason = "off"
+        elif plan is None:
+            reason = "plan_missing"
+        elif hvac != "auto" and device_target is not None:
+            # HmIP reports manual mode as heat (or cool).
+            reason = "manual"
+        else:
+            reason = "plan"
+
+        return {
+            "id": room_id,
+            "name": sub.title,
+            "code": data.get(CONF_CODE) or "",
+            "floor": self._floor(data),
+            "climate": data[CONF_CLIMATE],
+            "climate_name": self._name(data[CONF_CLIMATE]),
+            "control_thermostat": self._name(control) if control else None,
+            "heating_type": data.get(CONF_HEATING_TYPE),
+            "available": usable,
+            "hvac_mode": hvac,
+            "automatic": self.switch(SWITCH_AUTOMATIC, room_id),
+            "panel_sync": self.switch(SWITCH_PANEL_SYNC, room_id),
+            "target": result.target,
+            "device_target": device_target,
+            "reason": reason,
+            "steps": [step.as_dict() for step in result.steps],
+            "plan": plan,
+            "profile": attributes.get("current_schedule_profile"),
+            "next_switch": (
+                {"at": point.at.isoformat(), "temperature": point.temperature}
+                if point
+                else None
+            ),
+            "week": [
+                [
+                    [block.start, block.end, block.temperature]
+                    for block in schedule.day_blocks(plan_data, day)
+                ]
+                for day in range(7)
+            ],
+            "limits": {"min": low, "max": high},
+            "temperature": temperature,
+            "humidity": humidity,
+            "dew_point": self._dew_point(temperature, humidity),
+            "offset": self._offset(room_id, data),
+            "persons": [self._person(e) for e in data.get(CONF_ROOM_PERSONS, [])],
+            "panels": [
+                {
+                    "entity_id": e,
+                    "name": self._name(e),
+                    "target": (
+                        number(panel.attributes.get("temperature"))
+                        if (panel := self.hass.states.get(e))
+                        else None
+                    ),
+                }
+                for e in data.get(CONF_PANELS, [])
+            ],
+        }
+
+
+def area_of(hass: HomeAssistant, entity_id: str) -> str | None:
+    """Return the area of an entity or its device."""
+    entity = er.async_get(hass).async_get(entity_id)
+    if entity is None:
+        return None
+    if entity.area_id:
+        return entity.area_id
+    device = (
+        dr.async_get(hass).async_get(entity.device_id) if entity.device_id else None
+    )
+    return device.area_id if device else None
