@@ -46,3 +46,4 @@ stop_party:
       selector:
         device:
           integration: ha_hmip_thermostate
+export_watchdog_script:

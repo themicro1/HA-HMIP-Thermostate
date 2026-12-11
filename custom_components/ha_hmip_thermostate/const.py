@@ -3,7 +3,7 @@
 from typing import Final
 
 DOMAIN: Final = "ha_hmip_thermostate"
-VERSION: Final = "0.2.1"
+VERSION: Final = "0.3.0"
 SUBENTRY_ROOM: Final = "room"
 
 # Global options
@@ -21,6 +21,7 @@ CONF_PREHEAT: Final = "preheat_minutes"
 CONF_SURPLUS_DELTA: Final = "surplus_delta"
 CONF_DAY_START: Final = "day_start"
 CONF_DAY_END: Final = "day_end"
+CONF_WATCHDOG_MINUTES: Final = "watchdog_minutes"
 DEFAULT_DAY_START: Final = "06:00:00"
 DEFAULT_DAY_END: Final = "22:00:00"
 
@@ -52,6 +53,7 @@ DEFAULTS: Final = {
     CONF_VACATION_TEMPERATURE: 17.0,
     CONF_PREHEAT: 30.0,
     CONF_SURPLUS_DELTA: 1.0,
+    CONF_WATCHDOG_MINUTES: 10.0,
     CONF_AWAY_DELAY: 0.0,
     CONF_WINDOW_DELAY: 1.0,
     CONF_WINDOW_TEMPERATURE: 12.0,
@@ -73,16 +75,20 @@ MODE_COOLING: Final = "cooling"
 SWITCH_ACTIVE: Final = "active"
 SWITCH_DISPLAY_ONLY: Final = "display_only"
 SWITCH_VACATION: Final = "vacation"
+SWITCH_WATCHDOG: Final = "watchdog"
 # Room switches
 SWITCH_AUTOMATIC: Final = "automatic"
 SWITCH_ABSENCE: Final = "absence"
 SWITCH_PANEL_SYNC: Final = "panel_sync"
+SWITCH_WRITE: Final = "write"
 
 # Nothing is written until the user allows it.
 SWITCH_DEFAULTS: Final = {
     SWITCH_ACTIVE: True,
     SWITCH_DISPLAY_ONLY: True,
     SWITCH_VACATION: False,
+    SWITCH_WATCHDOG: False,
+    SWITCH_WRITE: False,
     SWITCH_AUTOMATIC: True,
     SWITCH_ABSENCE: True,
     SWITCH_PANEL_SYNC: False,

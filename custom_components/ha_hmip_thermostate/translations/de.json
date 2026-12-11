@@ -35,6 +35,7 @@
           "vacation_temperature": "Feste Temperatur im Urlaub",
           "surplus_delta": "Anhebung, wenn das EMS „wärmer“ meldet",
           "day_start": "„Nur tagsüber“ beginnt um",
+          "watchdog_minutes": "Watchdog greift nach",
           "day_end": "„Nur tagsüber“ endet um",
           "preheat_minutes": "Vorheizen nach Verlassen von Arbeit/Schule"
         }
@@ -64,6 +65,7 @@
           "vacation_temperature": "Feste Temperatur im Urlaub",
           "surplus_delta": "Anhebung, wenn das EMS „wärmer“ meldet",
           "day_start": "„Nur tagsüber“ beginnt um",
+          "watchdog_minutes": "Watchdog greift nach",
           "day_end": "„Nur tagsüber“ endet um",
           "preheat_minutes": "Vorheizen nach Verlassen von Arbeit/Schule"
         },
@@ -185,6 +187,9 @@
     }
   },
   "exceptions": {
+    "not_loaded": {
+      "message": "HA HMIP Thermostate ist nicht geladen."
+    },
     "not_a_room": {
       "message": "Das ist kein Raum von HA HMIP Thermostate."
     }
@@ -241,6 +246,11 @@
           "description": "Gerät des Raums."
         }
       }
+    },
+    "export_watchdog_script": {
+      "name": "Watchdog-Programm erzeugen",
+      "description": "Gibt das Skript für das CCU-Programm mit allen Gruppen und Bedienteilen zurück.",
+      "fields": {}
     }
   },
   "entity": {
@@ -281,6 +291,12 @@
       },
       "vacation": {
         "name": "Urlaub"
+      },
+      "watchdog": {
+        "name": "Watchdog-Herzschlag"
+      },
+      "write": {
+        "name": "Auf Thermostate schreiben"
       },
       "absence": {
         "name": "Abwesenheit berücksichtigen"

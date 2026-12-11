@@ -26,6 +26,12 @@
       "display_only": {
         "default": "mdi:eye-outline"
       },
+      "watchdog": {
+        "default": "mdi:shield-check-outline"
+      },
+      "write": {
+        "default": "mdi:pencil-outline"
+      },
       "vacation": {
         "default": "mdi:beach"
       },
@@ -49,6 +55,9 @@
     },
     "start_party": {
       "service": "mdi:party-popper"
+    },
+    "export_watchdog_script": {
+      "service": "mdi:file-code-outline"
     },
     "stop_party": {
       "service": "mdi:stop-circle-outline"

@@ -2,7 +2,7 @@
 
 Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (CCU/OpenCCU). Sie zeigt pro Raum, welcher Sollwert nach dem Wochenprogramm der CCU gilt und **warum**. Spätere Stufen legen Abweichungen für Anwesenheit, Fenster, PV, Urlaub und Kühlen darüber.
 
-**Stand: Stufe 2, Anzeige.** Die Integration rechnet und zeigt an. Geschrieben wird nur, wenn du den Bedienteil-Abgleich ausdrücklich einschaltest.
+**Stand: Stufe 2b.** Die Integration rechnet, zeigt an und schreibt auf die Thermostate, aber nur in Räumen, in denen du „Auf Thermostate schreiben“ einschaltest. Anfangs ist das überall aus.
 
 ## Was sie kann
 
@@ -20,11 +20,11 @@ Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (
 - Karten für das ganze Haus und für einen Raum
 - Deutsch und Englisch
 
-Absenkung, Anhebung und Übersteuerung werden vorerst nur berechnet und angezeigt. Zonen, Werte und Uhrzeiten stehen unter **Konfigurieren**, Abweichungen je Raum unter „Raum ändern“.
+Zonen, Werte und Uhrzeiten stehen unter **Konfigurieren**, Abweichungen je Raum unter „Raum ändern“.
 
 ## Aktionen
 
-`set_override`, `clear_override`, `start_party` und `stop_party`, jeweils mit dem Gerät des Raums.
+`set_override`, `clear_override`, `start_party` und `stop_party`, jeweils mit dem Gerät des Raums. `export_watchdog_script` gibt das Programm für den Watchdog in der CCU zurück.
 
 ## Voraussetzungen
 
@@ -70,9 +70,33 @@ area: e_esszimmer
 | Urlaub | aus | Alle Räume bekommen die Urlaubstemperatur |
 | Automatik (je Raum) | ein | Der Raum macht mit |
 | Abwesenheit berücksichtigen (je Raum) | ein | Aus: Der Raum wird bei Abwesenheit nicht abgesenkt. Eine einzelne Absenkung schaltest du mit 0 K ab. |
+| Watchdog-Herzschlag | aus | Meldet der CCU alle 2 Minuten, dass Home Assistant läuft |
+| Auf Thermostate schreiben (je Raum) | aus | Profile, aktives Profil und Sollwerte des Raums schreiben |
 | Bedienteil-Abgleich (je Raum) | aus | Sollwert, Modus und Boost zwischen Gruppe und Bedienteilen angleichen |
 
 Der Abgleich schreibt nur, wenn „Nur anzeigen“ aus ist und Aktiv, Automatik und Bedienteil-Abgleich ein sind. Vorher eine eigene Automation mit derselben Aufgabe deaktivieren, sonst schreiben beide.
+
+## Was geschrieben wird
+
+Gilt nur für Räume mit „Auf Thermostate schreiben“, solange Aktiv und Automatik ein sind, „Nur anzeigen“ aus ist und geheizt wird.
+
+1. **Wochenprogramme.** P1 bleibt dein normales Programm und wird nur gelesen. P2 (Arbeit/Schule) und P3 (alle weg) werden daraus berechnet und in die Gruppe geschrieben, die Bedienteile bekommen dazu P1 der Gruppe. Geschrieben wird nur, wenn sich etwas geändert hat. P2 und P3 nicht in der CCU bearbeiten, sie werden überschrieben.
+2. **Aktives Profil.** Je nach Anwesenheit P1, P2 oder P3, in Gruppe und Bedienteilen.
+3. **Zurück auf Automatik**, wenn eine manuelle Änderung oder die Party vorbei ist.
+4. **Sollwerte auf Zeit** für alles, was kein Profil ist: Übersteuerung, Party, Fenster, Urlaub, weiter weg, Vorheizen und Anhebung. HmIP hält so einen Wert bis zum nächsten Schaltpunkt, danach setzt die Integration ihn erneut. Kurz vor einem Schaltpunkt wartet sie, damit sie der CCU nicht zuvorkommt.
+
+Jeder Wert wird höchstens einmal pro Minute geschrieben und erst ab 0,5 K Unterschied. Eigene Änderungen werden nicht als manuelle Übersteuerung gewertet. Beim Kühlen schreibt die Integration nichts.
+
+## Watchdog in der CCU
+
+Fällt Home Assistant aus, würden Absenkungen oder Sollwerte auf Zeit stehen bleiben. Der Watchdog stellt dann alle Gruppen und Bedienteile auf P1 und Automatik.
+
+1. In der CCU zwei Systemvariablen anlegen: `HMIP_Thermostate_Heartbeat` (Zahl) und `HMIP_Thermostate_Watchdog` (Logikwert).
+2. In Home Assistant unter Entwicklerwerkzeuge → Aktionen `ha_hmip_thermostate.export_watchdog_script` ausführen und das Skript kopieren.
+3. In der CCU ein Programm anlegen: Bedingung Zeitsteuerung jede Minute, Aktion „Skript“ mit dem kopierten Text.
+4. In Home Assistant den Schalter „Watchdog-Herzschlag“ einschalten.
+
+Ohne Herzschlag greift der Watchdog nach 10 Minuten (unter **Konfigurieren** änderbar, danach das Skript neu erzeugen). Ist Home Assistant zurück, kommt eine Meldung, und die Integration stellt den richtigen Zustand wieder her.
 
 ## Übersetzungen
 

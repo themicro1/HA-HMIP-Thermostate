@@ -23,6 +23,7 @@ from homeassistant.helpers import (
     entity_registry as er,
     floor_registry as fr,
 )
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.event import (
     async_track_state_change_event,
@@ -65,9 +66,13 @@ from .const import (
     SWITCH_DISPLAY_ONLY,
     SWITCH_PANEL_SYNC,
     SWITCH_VACATION,
+    SWITCH_WATCHDOG,
+    SWITCH_WRITE,
 )
 from .core import climate_math, engine, profiles, schedule
 from .situation import Situation
+from .watchdog import Watchdog
+from .writer import Writer
 from .values import is_usable, number
 
 _LOGGER = logging.getLogger(__name__)
@@ -116,6 +121,12 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         self._store: Store[dict[str, bool]] = Store(hass, 1, f"{DOMAIN}.switches")
         self._switches: dict[str, bool] = {}
         self.situation = Situation(hass, self)
+        self.writer = Writer(hass, self)
+        self.watchdog = Watchdog(hass, self)
+        # The normal plan P1 of every room, also while another profile is active
+        self._p1_store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.p1")
+        self._p1: dict[str, Any] = {}
+        self._fetching: set[str] = set()
         self._offset_samples: dict[str, deque[tuple[datetime, float]]] = {
             key: deque() for key in self.rooms
         }
@@ -145,6 +156,8 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         """Load the switches and start listening."""
         self._switches = await self._store.async_load() or {}
         await self.situation.async_load()
+        await self.writer.async_load()
+        self._p1 = await self._p1_store.async_load() or {}
         entry = self.config_entry
         if entities := self._watched_entities():
             entry.async_on_unload(
@@ -155,6 +168,8 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             async_track_time_change(self.hass, self._on_minute, second=1)
         )
         entry.async_on_unload(self._refresh.async_shutdown)
+        entry.async_on_unload(self.writer.async_start())
+        entry.async_on_unload(self.watchdog.async_start())
         self.recalculate()
         entry.async_on_unload(async_at_started(self.hass, self._on_started))
 
@@ -211,6 +226,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
                 "active": self.switch(SWITCH_ACTIVE),
                 "display_only": self.switch(SWITCH_DISPLAY_ONLY),
                 "vacation": self.switch(SWITCH_VACATION),
+                "watchdog": self.switch(SWITCH_WATCHDOG),
                 "externals": [
                     {"key": key, "state": self._state_text(options[conf])}
                     for key, conf in (
@@ -277,7 +293,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         low: float | None,
         high: float | None,
     ) -> list[dict[str, Any]]:
-        """Return the profiles made from the normal plan. Nothing is written yet."""
+        """Return the profiles made from the normal plan."""
         found = []
         for name, key in (("P2", CONF_WORK_DELTA), ("P3", CONF_AWAY_DELTA)):
             delta = self.situation.value(key, data)
@@ -290,9 +306,49 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
                     "kind": "work" if key == CONF_WORK_DELTA else "away",
                     "delta": delta,
                     "week": _week(week),
+                    "schedule": week,
                 }
             )
         return found
+
+    def _normal_plan(
+        self, room_id: str, data: Mapping[str, Any], attributes: Mapping[str, Any]
+    ) -> Any:
+        """Return P1, also while another profile is active."""
+        plan = attributes.get("schedule_data")
+        if attributes.get("current_schedule_profile", "P1") == "P1":
+            if plan and self._p1.get(room_id) != plan:
+                self._p1[room_id] = plan
+                self._p1_store.async_delay_save(lambda: self._p1, 1)
+            return plan
+        if room_id not in self._p1 and room_id not in self._fetching:
+            self._fetching.add(room_id)
+            self.config_entry.async_create_background_task(
+                self.hass, self._fetch_p1(room_id, data[CONF_CLIMATE]), "fetch P1"
+            )
+        return self._p1.get(room_id)
+
+    async def _fetch_p1(self, room_id: str, entity_id: str) -> None:
+        entity = er.async_get(self.hass).async_get(entity_id)
+        if entity is None or entity.device_id is None:
+            return
+        try:
+            plan = await self.hass.services.async_call(
+                "homematicip_local",
+                "get_schedule_profile",
+                {"device_id": entity.device_id, "profile": "P1"},
+                blocking=True,
+                return_response=True,
+            )
+        except HomeAssistantError as err:
+            _LOGGER.warning("Could not read P1 of %s: %s", entity_id, err)
+            return
+        finally:
+            self._fetching.discard(room_id)
+        if plan:
+            self._p1[room_id] = dict(plan)
+            self._p1_store.async_delay_save(lambda: self._p1, 1)
+            self.recalculate()
 
     def _sensors(self, data: Mapping[str, Any], quantity: str) -> dict[str, Any]:
         conf, conf_how = (
@@ -373,7 +429,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         state = self.hass.states.get(data[CONF_CLIMATE])
         usable = is_usable(state)
         attributes: Mapping[str, Any] = state.attributes if state else {}
-        plan_data = attributes.get("schedule_data")
+        plan_data = self._normal_plan(room_id, data, attributes) if usable else None
 
         low = max(
             _known((number(attributes.get("min_temp")), data.get(CONF_MIN))),
@@ -454,7 +510,11 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             "reason_params": params,
             "steps": [step.as_dict() for step in result.steps],
             "plan": plan,
-            "profile": attributes.get("current_schedule_profile"),
+            "profile": "P1",
+            "active_profile": attributes.get("current_schedule_profile"),
+            "write": self.switch(SWITCH_WRITE, room_id),
+            "writing": self.writer.allowed(room_id),
+            "p1": plan_data if schedule.day_blocks(plan_data, 0) else None,
             "next_switch": (
                 {"at": point.at.isoformat(), "temperature": point.temperature}
                 if point

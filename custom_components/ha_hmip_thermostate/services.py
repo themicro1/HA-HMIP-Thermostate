@@ -6,7 +6,13 @@ from datetime import time
 
 import voluptuous as vol
 
-from homeassistant.core import HomeAssistant, ServiceCall, callback
+from homeassistant.core import (
+    HomeAssistant,
+    ServiceCall,
+    ServiceResponse,
+    SupportsResponse,
+    callback,
+)
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.util import dt as dt_util
@@ -14,6 +20,7 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .core.override import party_end
 from .hub import Hub
+from .watchdog import script
 
 VALID_TEMPERATURE = vol.All(vol.Coerce(float), vol.Range(min=5, max=30))
 ROOM = {vol.Required("device_id"): vol.All(cv.ensure_list, [cv.string])}
@@ -84,3 +91,18 @@ def async_register_services(hass: HomeAssistant) -> None:
 
     for name, schema in SCHEMAS.items():
         hass.services.async_register(DOMAIN, name, handle, vol.Schema(schema))
+
+    async def export(call: ServiceCall) -> ServiceResponse:
+        entries = hass.config_entries.async_loaded_entries(DOMAIN)
+        if not entries:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="not_loaded"
+            )
+        return {"script": script(entries[0].runtime_data)}
+
+    hass.services.async_register(
+        DOMAIN,
+        "export_watchdog_script",
+        export,
+        supports_response=SupportsResponse.ONLY,
+    )

@@ -217,7 +217,7 @@ class Situation:
         if old is None or new is None or new.state == "off":
             return
         value = number(new.attributes.get("temperature"))
-        if value is None:
+        if value is None or self._hub.writer.is_own(new.entity_id, value):
             return
         changed = value != number(old.attributes.get("temperature"))
         to_manual = new.state != "auto" and old.state == "auto"
@@ -239,6 +239,11 @@ class Situation:
                     continue
             # The mode of a panel says nothing about the room.
             elif new.entity_id not in sub.data.get(CONF_PANELS, []) or not changed:
+                continue
+            elif (state := self.hass.states.get(group)) and number(
+                state.attributes.get("temperature")
+            ) == value:
+                # The panel only follows the group.
                 continue
             planned = self._planned(group, now)
             if not planned:
