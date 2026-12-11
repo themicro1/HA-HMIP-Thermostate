@@ -5,6 +5,17 @@
     "reason_manual": "Schedule {plan} · manual at the device {device}",
     "reason_off": "Switched off at the device",
     "reason_plan_missing": "No readable schedule",
+    "reason_override": "Manual {value} until {until}",
+    "reason_override_absence": "Manual {value} until absence",
+    "reason_override_open": "Manual {value} until revoked",
+    "reason_party": "Party {value} until {until}",
+    "reason_window": "Window open {value}",
+    "reason_vacation": "Vacation {value}",
+    "reason_presence_work": "Schedule {plan} · work/school {value}",
+    "reason_presence_away": "Schedule {plan} · everybody away {value}",
+    "reason_presence_preheat": "Schedule {plan} · preheating {value}",
+    "reason_presence_far": "Everybody far away {value}",
+    "reason_surplus": "Schedule {plan} · EMS warmer +{value}",
     "reason_no_data": "Group reports no values"
   },
   "config": {
@@ -15,7 +26,17 @@
         "data": {
           "persons": "Persons (please deselect dummy persons)",
           "mode_entity": "Heating/cooling comes from",
-          "surplus_entity": "Energy management signals “warmer” through"
+          "surplus_entity": "Energy management signals “warmer” through",
+          "work_zones": "Zones for work and school",
+          "work_delta": "Setback at work/school",
+          "away_delta": "Setback when everybody is away",
+          "far_distance": "“Far away” from",
+          "far_temperature": "Fixed temperature when far away",
+          "vacation_temperature": "Fixed temperature on vacation",
+          "surplus_delta": "Raise when the energy management reports “warmer”",
+          "day_start": "“Daytime only” starts at",
+          "day_end": "“Daytime only” ends at",
+          "preheat_minutes": "Preheat after leaving work/school"
         }
       },
       "groups": {
@@ -34,7 +55,17 @@
         "data": {
           "persons": "Persons (please deselect dummy persons)",
           "mode_entity": "Heating/cooling comes from",
-          "surplus_entity": "Energy management signals “warmer” through"
+          "surplus_entity": "Energy management signals “warmer” through",
+          "work_zones": "Zones for work and school",
+          "work_delta": "Setback at work/school",
+          "away_delta": "Setback when everybody is away",
+          "far_distance": "“Far away” from",
+          "far_temperature": "Fixed temperature when far away",
+          "vacation_temperature": "Fixed temperature on vacation",
+          "surplus_delta": "Raise when the energy management reports “warmer”",
+          "day_start": "“Daytime only” starts at",
+          "day_end": "“Daytime only” ends at",
+          "preheat_minutes": "Preheat after leaving work/school"
         }
       }
     }
@@ -64,13 +95,22 @@
             "panels": "Panels (thermostats outside the group)",
             "area": "Area (empty: as heating group)",
             "heating_type": "Heating type",
-            "room_persons": "Persons that count here",
+            "room_persons": "Persons that count here (empty: all)",
             "temperature_sensors": "Temperature sensors (empty: heating group)",
             "temperature_aggregation": "Combine temperature",
             "humidity_sensors": "Humidity sensors (empty: heating group)",
             "humidity_aggregation": "Combine humidity",
             "min_temperature": "Minimum temperature",
-            "max_temperature": "Maximum temperature"
+            "max_temperature": "Maximum temperature",
+            "work_delta": "Setback at work/school (empty: as global)",
+            "away_delta": "Setback when everybody is away (empty: as global)",
+            "far_temperature": "Temperature when far away (empty: as global)",
+            "vacation_temperature": "Temperature on vacation (empty: as global)",
+            "surplus_delta": "Raise by the energy management (empty: as global)",
+            "away_delay": "Set back only after an absence of (empty: at once)",
+            "windows": "Window contacts that are not in the CCU group",
+            "window_delay": "Window counts as open after (empty: 1 min)",
+            "window_temperature": "Temperature with an open window (empty: 12 °C)"
           }
         },
         "reconfigure": {
@@ -83,13 +123,22 @@
             "panels": "Panels (thermostats outside the group)",
             "area": "Area (empty: as heating group)",
             "heating_type": "Heating type",
-            "room_persons": "Persons that count here",
+            "room_persons": "Persons that count here (empty: all)",
             "temperature_sensors": "Temperature sensors (empty: heating group)",
             "temperature_aggregation": "Combine temperature",
             "humidity_sensors": "Humidity sensors (empty: heating group)",
             "humidity_aggregation": "Combine humidity",
             "min_temperature": "Minimum temperature",
-            "max_temperature": "Maximum temperature"
+            "max_temperature": "Maximum temperature",
+            "work_delta": "Setback at work/school (empty: as global)",
+            "away_delta": "Setback when everybody is away (empty: as global)",
+            "far_temperature": "Temperature when far away (empty: as global)",
+            "vacation_temperature": "Temperature on vacation (empty: as global)",
+            "surplus_delta": "Raise by the energy management (empty: as global)",
+            "away_delay": "Set back only after an absence of (empty: at once)",
+            "windows": "Window contacts that are not in the CCU group",
+            "window_delay": "Window counts as open after (empty: 1 min)",
+            "window_temperature": "Temperature with an open window (empty: 12 °C)"
           }
         }
       },
@@ -119,6 +168,65 @@
       }
     }
   },
+  "exceptions": {
+    "not_a_room": {
+      "message": "This is no room of HA HMIP Thermostate."
+    }
+  },
+  "services": {
+    "set_override": {
+      "name": "Override",
+      "description": "Sets the target of a room until one of the end conditions applies.",
+      "fields": {
+        "device_id": {
+          "name": "Room",
+          "description": "Device of the room."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "Target in degrees."
+        }
+      }
+    },
+    "clear_override": {
+      "name": "End override",
+      "description": "The room follows the schedule again.",
+      "fields": {
+        "device_id": {
+          "name": "Room",
+          "description": "Device of the room."
+        }
+      }
+    },
+    "start_party": {
+      "name": "Start party",
+      "description": "Keeps a temperature until a time of day.",
+      "fields": {
+        "device_id": {
+          "name": "Room",
+          "description": "Device of the room."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "Target in degrees."
+        },
+        "until": {
+          "name": "Until",
+          "description": "A time before now means the next day."
+        }
+      }
+    },
+    "stop_party": {
+      "name": "Stop party",
+      "description": "Ends the party mode.",
+      "fields": {
+        "device_id": {
+          "name": "Room",
+          "description": "Device of the room."
+        }
+      }
+    }
+  },
   "entity": {
     "sensor": {
       "mode": {
@@ -138,12 +246,25 @@
         "name": "Dew point"
       }
     },
+    "select": {
+      "raise": {
+        "name": "Temperature raise",
+        "state": {
+          "off": "Never",
+          "always": "Always",
+          "day": "Daytime only"
+        }
+      }
+    },
     "switch": {
       "active": {
         "name": "Active"
       },
       "display_only": {
         "name": "Display only"
+      },
+      "vacation": {
+        "name": "Vacation"
       },
       "automatic": {
         "name": "Automatic"

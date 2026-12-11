@@ -14,6 +14,7 @@ from .const import (
     SWITCH_AUTOMATIC,
     SWITCH_DISPLAY_ONLY,
     SWITCH_PANEL_SYNC,
+    SWITCH_VACATION,
 )
 from .entity import HubEntity
 from .hub import HubConfigEntry
@@ -27,7 +28,8 @@ async def async_setup_entry(
     """Set up the switches."""
     hub = entry.runtime_data
     async_add_entities(
-        [HubSwitch(hub, SWITCH_ACTIVE), HubSwitch(hub, SWITCH_DISPLAY_ONLY)]
+        HubSwitch(hub, key)
+        for key in (SWITCH_ACTIVE, SWITCH_DISPLAY_ONLY, SWITCH_VACATION)
     )
     for room_id, room in hub.rooms.items():
         keys = [SWITCH_AUTOMATIC]

@@ -27,9 +27,15 @@ from homeassistant.helpers import (
 
 from .const import (
     CONF_AREA,
+    CONF_AWAY_DELAY,
+    CONF_AWAY_DELTA,
     CONF_CLIMATE,
     CONF_CODE,
     CONF_CONTROL_THERMOSTAT,
+    CONF_DAY_END,
+    CONF_DAY_START,
+    CONF_FAR_DISTANCE,
+    CONF_FAR_TEMPERATURE,
     CONF_GROUPS,
     CONF_HEATING_TYPE,
     CONF_HUMIDITY_AGGREGATION,
@@ -40,10 +46,21 @@ from .const import (
     CONF_NAME,
     CONF_PANELS,
     CONF_PERSONS,
+    CONF_PREHEAT,
     CONF_ROOM_PERSONS,
+    CONF_SURPLUS_DELTA,
     CONF_SURPLUS_ENTITY,
     CONF_TEMPERATURE_AGGREGATION,
     CONF_TEMPERATURE_SENSORS,
+    CONF_VACATION_TEMPERATURE,
+    CONF_WINDOW_DELAY,
+    CONF_WINDOW_TEMPERATURE,
+    CONF_WINDOWS,
+    CONF_WORK_DELTA,
+    CONF_WORK_ZONES,
+    DEFAULT_DAY_END,
+    DEFAULT_DAY_START,
+    DEFAULTS,
     DOMAIN,
     HEATING_TYPES,
     MODEL_HEATING_GROUP,
@@ -94,6 +111,22 @@ def _temperature() -> sel.NumberSelector:
     )
 
 
+def _number(low: float, high: float, step: float, unit: str) -> sel.NumberSelector:
+    return sel.NumberSelector(
+        sel.NumberSelectorConfig(
+            min=low,
+            max=high,
+            step=step,
+            unit_of_measurement=unit,
+            mode=sel.NumberSelectorMode.BOX,
+        )
+    )
+
+
+def _default(key: str) -> vol.Required:
+    return vol.Required(key, default=DEFAULTS[key])
+
+
 def _persons(hass: HomeAssistant, selected: Iterable[str]) -> sel.SelectSelector:
     """Return the persons as check boxes."""
     # Saved persons stay visible, even if they are missing right now.
@@ -121,6 +154,24 @@ def global_schema(hass: HomeAssistant, selected: Iterable[str] = ()) -> vol.Sche
                 ["select", "sensor", "binary_sensor", "input_boolean", "input_select"]
             ),
             vol.Optional(CONF_SURPLUS_ENTITY): _entity(SWITCH_DOMAINS),
+        }
+    )
+
+
+def options_schema(hass: HomeAssistant, selected: Iterable[str] = ()) -> vol.Schema:
+    """Return all global settings."""
+    return global_schema(hass, selected).extend(
+        {
+            vol.Optional(CONF_WORK_ZONES): _entity("zone", multiple=True),
+            _default(CONF_WORK_DELTA): _number(-10, 0, 0.5, "K"),
+            _default(CONF_AWAY_DELTA): _number(-10, 0, 0.5, "K"),
+            _default(CONF_FAR_DISTANCE): _number(1, 2000, 1, "km"),
+            _default(CONF_FAR_TEMPERATURE): _temperature(),
+            _default(CONF_VACATION_TEMPERATURE): _temperature(),
+            _default(CONF_PREHEAT): _number(0, 240, 5, "min"),
+            _default(CONF_SURPLUS_DELTA): _number(0, 5, 0.5, "K"),
+            vol.Required(CONF_DAY_START, default=DEFAULT_DAY_START): sel.TimeSelector(),
+            vol.Required(CONF_DAY_END, default=DEFAULT_DAY_END): sel.TimeSelector(),
         }
     )
 
@@ -161,6 +212,15 @@ ROOM_SCHEMA = vol.Schema(
         ),
         vol.Optional(CONF_MIN): _temperature(),
         vol.Optional(CONF_MAX): _temperature(),
+        vol.Optional(CONF_WORK_DELTA): _number(-10, 0, 0.5, "K"),
+        vol.Optional(CONF_AWAY_DELTA): _number(-10, 0, 0.5, "K"),
+        vol.Optional(CONF_FAR_TEMPERATURE): _temperature(),
+        vol.Optional(CONF_VACATION_TEMPERATURE): _temperature(),
+        vol.Optional(CONF_SURPLUS_DELTA): _number(0, 5, 0.5, "K"),
+        vol.Optional(CONF_AWAY_DELAY): _number(0, 48, 0.5, "h"),
+        vol.Optional(CONF_WINDOWS): _entity("binary_sensor", multiple=True),
+        vol.Optional(CONF_WINDOW_DELAY): _number(0, 60, 1, "min"),
+        vol.Optional(CONF_WINDOW_TEMPERATURE): _temperature(),
     }
 )
 
@@ -354,7 +414,7 @@ class HmipThermostateOptionsFlow(OptionsFlow):
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                global_schema(
+                options_schema(
                     self.hass, self.config_entry.options.get(CONF_PERSONS, [])
                 ),
                 self.config_entry.options,

@@ -5,6 +5,17 @@
     "reason_manual": "Plan {plan} · am Gerät manuell {device}",
     "reason_off": "Am Gerät ausgeschaltet",
     "reason_plan_missing": "Kein Wochenprogramm lesbar",
+    "reason_override": "Manuell {value} bis {until}",
+    "reason_override_absence": "Manuell {value} bis zur Abwesenheit",
+    "reason_override_open": "Manuell {value} bis auf Widerruf",
+    "reason_party": "Party {value} bis {until}",
+    "reason_window": "Fenster offen {value}",
+    "reason_vacation": "Urlaub {value}",
+    "reason_presence_work": "Plan {plan} · Arbeit/Schule {value}",
+    "reason_presence_away": "Plan {plan} · alle weg {value}",
+    "reason_presence_preheat": "Plan {plan} · Vorheizen {value}",
+    "reason_presence_far": "Alle weiter weg {value}",
+    "reason_surplus": "Plan {plan} · EMS wärmer +{value}",
     "reason_no_data": "Gruppe meldet keine Werte"
   },
   "config": {
@@ -15,7 +26,17 @@
         "data": {
           "persons": "Personen (Dummy-Personen bitte abwählen)",
           "mode_entity": "Heizen/Kühlen kommt von",
-          "surplus_entity": "EMS meldet „wärmer machen“ über"
+          "surplus_entity": "EMS meldet „wärmer machen“ über",
+          "work_zones": "Zonen für Arbeit und Schule",
+          "work_delta": "Absenkung bei Arbeit/Schule",
+          "away_delta": "Absenkung, wenn alle weg sind",
+          "far_distance": "„Weiter weg“ ab",
+          "far_temperature": "Feste Temperatur bei „weiter weg“",
+          "vacation_temperature": "Feste Temperatur im Urlaub",
+          "surplus_delta": "Anhebung, wenn das EMS „wärmer“ meldet",
+          "day_start": "„Nur tagsüber“ beginnt um",
+          "day_end": "„Nur tagsüber“ endet um",
+          "preheat_minutes": "Vorheizen nach Verlassen von Arbeit/Schule"
         }
       },
       "groups": {
@@ -34,7 +55,17 @@
         "data": {
           "persons": "Personen (Dummy-Personen bitte abwählen)",
           "mode_entity": "Heizen/Kühlen kommt von",
-          "surplus_entity": "EMS meldet „wärmer machen“ über"
+          "surplus_entity": "EMS meldet „wärmer machen“ über",
+          "work_zones": "Zonen für Arbeit und Schule",
+          "work_delta": "Absenkung bei Arbeit/Schule",
+          "away_delta": "Absenkung, wenn alle weg sind",
+          "far_distance": "„Weiter weg“ ab",
+          "far_temperature": "Feste Temperatur bei „weiter weg“",
+          "vacation_temperature": "Feste Temperatur im Urlaub",
+          "surplus_delta": "Anhebung, wenn das EMS „wärmer“ meldet",
+          "day_start": "„Nur tagsüber“ beginnt um",
+          "day_end": "„Nur tagsüber“ endet um",
+          "preheat_minutes": "Vorheizen nach Verlassen von Arbeit/Schule"
         }
       }
     }
@@ -64,13 +95,22 @@
             "panels": "Bedienteile (Thermostate außerhalb der Gruppe)",
             "area": "Bereich (leer: wie Heizungsgruppe)",
             "heating_type": "Heizart",
-            "room_persons": "Personen, die hier zählen",
+            "room_persons": "Personen, die hier zählen (leer: alle)",
             "temperature_sensors": "Temperaturfühler (leer: Heizungsgruppe)",
             "temperature_aggregation": "Temperatur zusammenfassen",
             "humidity_sensors": "Feuchtefühler (leer: Heizungsgruppe)",
             "humidity_aggregation": "Feuchte zusammenfassen",
             "min_temperature": "Mindesttemperatur",
-            "max_temperature": "Höchsttemperatur"
+            "max_temperature": "Höchsttemperatur",
+            "work_delta": "Absenkung bei Arbeit/Schule (leer: wie global)",
+            "away_delta": "Absenkung, wenn alle weg sind (leer: wie global)",
+            "far_temperature": "Temperatur bei „weiter weg“ (leer: wie global)",
+            "vacation_temperature": "Temperatur im Urlaub (leer: wie global)",
+            "surplus_delta": "Anhebung durch das EMS (leer: wie global)",
+            "away_delay": "Erst absenken nach Abwesenheit von (leer: sofort)",
+            "windows": "Fensterkontakte, die nicht in der CCU-Gruppe sind",
+            "window_delay": "Fenster gilt als offen nach (leer: 1 min)",
+            "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)"
           }
         },
         "reconfigure": {
@@ -83,13 +123,22 @@
             "panels": "Bedienteile (Thermostate außerhalb der Gruppe)",
             "area": "Bereich (leer: wie Heizungsgruppe)",
             "heating_type": "Heizart",
-            "room_persons": "Personen, die hier zählen",
+            "room_persons": "Personen, die hier zählen (leer: alle)",
             "temperature_sensors": "Temperaturfühler (leer: Heizungsgruppe)",
             "temperature_aggregation": "Temperatur zusammenfassen",
             "humidity_sensors": "Feuchtefühler (leer: Heizungsgruppe)",
             "humidity_aggregation": "Feuchte zusammenfassen",
             "min_temperature": "Mindesttemperatur",
-            "max_temperature": "Höchsttemperatur"
+            "max_temperature": "Höchsttemperatur",
+            "work_delta": "Absenkung bei Arbeit/Schule (leer: wie global)",
+            "away_delta": "Absenkung, wenn alle weg sind (leer: wie global)",
+            "far_temperature": "Temperatur bei „weiter weg“ (leer: wie global)",
+            "vacation_temperature": "Temperatur im Urlaub (leer: wie global)",
+            "surplus_delta": "Anhebung durch das EMS (leer: wie global)",
+            "away_delay": "Erst absenken nach Abwesenheit von (leer: sofort)",
+            "windows": "Fensterkontakte, die nicht in der CCU-Gruppe sind",
+            "window_delay": "Fenster gilt als offen nach (leer: 1 min)",
+            "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)"
           }
         }
       },
@@ -119,6 +168,65 @@
       }
     }
   },
+  "exceptions": {
+    "not_a_room": {
+      "message": "Das ist kein Raum von HA HMIP Thermostate."
+    }
+  },
+  "services": {
+    "set_override": {
+      "name": "Manuell übersteuern",
+      "description": "Setzt den Sollwert eines Raums, bis eine der Endbedingungen eintritt.",
+      "fields": {
+        "device_id": {
+          "name": "Raum",
+          "description": "Gerät des Raums."
+        },
+        "temperature": {
+          "name": "Temperatur",
+          "description": "Sollwert in Grad."
+        }
+      }
+    },
+    "clear_override": {
+      "name": "Übersteuerung beenden",
+      "description": "Der Raum folgt wieder dem Plan.",
+      "fields": {
+        "device_id": {
+          "name": "Raum",
+          "description": "Gerät des Raums."
+        }
+      }
+    },
+    "start_party": {
+      "name": "Party starten",
+      "description": "Hält eine Temperatur bis zu einer Uhrzeit.",
+      "fields": {
+        "device_id": {
+          "name": "Raum",
+          "description": "Gerät des Raums."
+        },
+        "temperature": {
+          "name": "Temperatur",
+          "description": "Sollwert in Grad."
+        },
+        "until": {
+          "name": "Bis",
+          "description": "Liegt die Uhrzeit vor jetzt, gilt der nächste Tag."
+        }
+      }
+    },
+    "stop_party": {
+      "name": "Party beenden",
+      "description": "Beendet den Partymodus.",
+      "fields": {
+        "device_id": {
+          "name": "Raum",
+          "description": "Gerät des Raums."
+        }
+      }
+    }
+  },
   "entity": {
     "sensor": {
       "mode": {
@@ -138,12 +246,25 @@
         "name": "Taupunkt"
       }
     },
+    "select": {
+      "raise": {
+        "name": "Temperaturanhebung",
+        "state": {
+          "off": "Gar nicht",
+          "always": "Immer",
+          "day": "Nur tagsüber"
+        }
+      }
+    },
     "switch": {
       "active": {
         "name": "Aktiv"
       },
       "display_only": {
         "name": "Nur anzeigen"
+      },
+      "vacation": {
+        "name": "Urlaub"
       },
       "automatic": {
         "name": "Automatik"

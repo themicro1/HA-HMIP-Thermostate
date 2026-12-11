@@ -11,15 +11,17 @@ from .card import async_register_card
 from .const import CONF_CLIMATE, CONF_PANELS, DOMAIN, SUBENTRY_ROOM
 from .hub import Hub, HubConfigEntry, room_area
 from .panel_sync import PanelSync
+from .services import async_register_services
 from .websocket import async_register_commands
 
-PLATFORMS = [Platform.SENSOR, Platform.SWITCH]
+PLATFORMS = [Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register the card and its commands."""
     async_register_commands(hass)
+    async_register_services(hass)
     await async_register_card(hass)
     return True
 
@@ -59,6 +61,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: HubConfigEntry) -> boo
 
 async def async_unload_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool:
     """Unload the config entry."""
+    await entry.runtime_data.situation.async_save()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 

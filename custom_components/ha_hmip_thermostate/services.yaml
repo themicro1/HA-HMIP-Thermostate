@@ -1,0 +1,48 @@
+set_override:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: ha_hmip_thermostate
+    temperature:
+      required: true
+      selector:
+        number:
+          min: 5
+          max: 30
+          step: 0.5
+          unit_of_measurement: "°C"
+clear_override:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: ha_hmip_thermostate
+start_party:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: ha_hmip_thermostate
+    temperature:
+      required: true
+      selector:
+        number:
+          min: 5
+          max: 30
+          step: 0.5
+          unit_of_measurement: "°C"
+    until:
+      required: true
+      selector:
+        time:
+stop_party:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: ha_hmip_thermostate

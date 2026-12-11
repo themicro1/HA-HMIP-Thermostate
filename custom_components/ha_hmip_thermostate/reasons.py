@@ -7,6 +7,7 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.translation import async_get_translations
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 
@@ -19,7 +20,11 @@ async def async_load(hass: HomeAssistant) -> dict[str, str]:
 
 
 def _temperature(value: float | None, separator: str) -> str:
-    return "–" if value is None else f"{value:.1f}".replace(".", separator)
+    return (
+        "–"
+        if value is None
+        else f"{value:.1f}".replace(".", separator).replace("-", "−")
+    )
 
 
 def room_reason(texts: Mapping[str, str], room: Mapping[str, Any]) -> str:
@@ -27,6 +32,14 @@ def room_reason(texts: Mapping[str, str], room: Mapping[str, Any]) -> str:
     key = f"reason_{room['reason']}"
     separator = texts.get("decimal_separator", ".")
     text = texts.get(key, key)
-    for name, value in (("plan", room["plan"]), ("device", room["device_target"])):
-        text = text.replace(f"{{{name}}}", _temperature(value, separator))
+    params = room["reason_params"]
+    value = params.get("value")
+    until = dt_util.parse_datetime(params.get("until") or "")
+    for name, shown in (
+        ("plan", _temperature(room["plan"], separator)),
+        ("device", _temperature(room["device_target"], separator)),
+        ("value", _temperature(value, separator)),
+        ("until", f"{until:%H:%M}" if until else ""),
+    ):
+        text = text.replace(f"{{{name}}}", shown)
     return text

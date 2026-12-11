@@ -13,6 +13,13 @@ from custom_components.ha_hmip_thermostate.core.climate_math import (
     worst_dew_point,
 )
 from custom_components.ha_hmip_thermostate.core.engine import Request, calculate
+from custom_components.ha_hmip_thermostate.core.override import (
+    Conditions,
+    override_end,
+    party_end,
+)
+from custom_components.ha_hmip_thermostate.core.presence import person_level, room_level
+from custom_components.ha_hmip_thermostate.core.profiles import shifted
 from custom_components.ha_hmip_thermostate.core.schedule import (
     WEEKDAYS,
     day_blocks,
@@ -170,3 +177,39 @@ def test_limits():
     result = calculate(22.0, {"override": Request(4.5)}, minimum=7, maximum=23)
     assert result.target == 7
     assert step(result, "limits").reason == "limits_min"
+
+
+def test_first_condition_ends_the_override():
+    start, switch = at(11, 13), at(11, 17)
+    assert override_end(start, switch, Conditions(hours=3)) == at(11, 16)
+    assert override_end(start, switch, Conditions(hours=5)) == switch
+    assert override_end(start, switch, Conditions(None, switch_point=False)) is None
+
+
+def test_party_over_midnight():
+    assert party_end(at(11, 20), 1, 0) == at(12, 1)
+    assert party_end(at(11, 20), 23, 30) == at(11, 23, 30)
+
+
+def test_presence():
+    assert person_level(None, 500, {"EFAG"}, 30) == 0
+    assert person_level("EFAG", 10, {"EFAG"}, 30) == 1
+    assert person_level("not_home", None, {"EFAG"}, 30) == 2
+    assert person_level("EFAG", 40, {"EFAG"}, 30) == 3
+    assert room_level([3, 1, 2]) == 1
+    assert room_level([]) == 0
+
+
+def test_shifted_profile():
+    work = shifted(PLAN, -1.0, 5, 23)
+    assert work["MONDAY"] == {
+        "base_temperature": 16.0,
+        "periods": [
+            {"starttime": "06:00", "endtime": "09:00", "temperature": 20.0},
+            {"starttime": "17:00", "endtime": "22:00", "temperature": 20.0},
+        ],
+    }
+    assert work["SATURDAY"]["periods"][-1]["endtime"] == "24:00"
+    assert day_blocks(shifted(PLAN, 0, None, None), 5) == day_blocks(PLAN, 5)
+    assert shifted(PLAN, -1.5, 18, None)["MONDAY"]["base_temperature"] == 18
+    assert shifted({"MONDAY": WORKDAY}, -1, None, None) is None
