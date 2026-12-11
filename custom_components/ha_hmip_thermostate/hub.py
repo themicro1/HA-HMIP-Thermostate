@@ -30,7 +30,6 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_AREA,
-    CONF_CHEAP_ENTITY,
     CONF_CLIMATE,
     CONF_CODE,
     CONF_CONTROL_THERMOSTAT,
@@ -168,7 +167,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
     def _watched_entities(self) -> list[str]:
         options = self.config_entry.options
         found: set[str] = set(options.get(CONF_PERSONS, []))
-        for key in (CONF_MODE_ENTITY, CONF_SURPLUS_ENTITY, CONF_CHEAP_ENTITY):
+        for key in (CONF_MODE_ENTITY, CONF_SURPLUS_ENTITY):
             if options.get(key):
                 found.add(options[key])
         for sub in self.rooms.values():
@@ -203,7 +202,6 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
                     for key, conf in (
                         ("mode", CONF_MODE_ENTITY),
                         ("surplus", CONF_SURPLUS_ENTITY),
-                        ("cheap", CONF_CHEAP_ENTITY),
                     )
                     if options.get(conf)
                 ],

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
+import re
 from typing import Any
 
 import voluptuous as vol
@@ -26,7 +27,6 @@ from homeassistant.helpers import (
 
 from .const import (
     CONF_AREA,
-    CONF_CHEAP_ENTITY,
     CONF_CLIMATE,
     CONF_CODE,
     CONF_CONTROL_THERMOSTAT,
@@ -94,16 +94,46 @@ def _temperature() -> sel.NumberSelector:
     )
 
 
-GLOBAL_SCHEMA = vol.Schema(
-    {
-        vol.Optional(CONF_PERSONS): _entity("person", multiple=True),
-        vol.Optional(CONF_MODE_ENTITY): _entity(
-            ["select", "sensor", "binary_sensor", "input_boolean", "input_select"]
-        ),
-        vol.Optional(CONF_SURPLUS_ENTITY): _entity(SWITCH_DOMAINS),
-        vol.Optional(CONF_CHEAP_ENTITY): _entity(SWITCH_DOMAINS),
-    }
-)
+def _persons(hass: HomeAssistant, selected: Iterable[str]) -> sel.SelectSelector:
+    """Return the persons as check boxes."""
+    # Saved persons stay visible, even if they are missing right now.
+    entity_ids = sorted({*hass.states.async_entity_ids("person"), *selected})
+    return sel.SelectSelector(
+        sel.SelectSelectorConfig(
+            options=[
+                sel.SelectOptionDict(
+                    value=e, label=state.name if (state := hass.states.get(e)) else e
+                )
+                for e in entity_ids
+            ],
+            multiple=True,
+            mode=sel.SelectSelectorMode.LIST,
+        )
+    )
+
+
+def global_schema(hass: HomeAssistant, selected: Iterable[str] = ()) -> vol.Schema:
+    """Return the form of the global settings."""
+    return vol.Schema(
+        {
+            vol.Optional(CONF_PERSONS): _persons(hass, selected),
+            vol.Optional(CONF_MODE_ENTITY): _entity(
+                ["select", "sensor", "binary_sensor", "input_boolean", "input_select"]
+            ),
+            vol.Optional(CONF_SURPLUS_ENTITY): _entity(SWITCH_DOMAINS),
+        }
+    )
+
+
+def room_schema(hass: HomeAssistant, selected: Iterable[str] = ()) -> vol.Schema:
+    """Return the form of a room."""
+    return vol.Schema(
+        {
+            **ROOM_SCHEMA.schema,
+            vol.Optional(CONF_ROOM_PERSONS): _persons(hass, selected),
+        }
+    )
+
 
 ROOM_SCHEMA = vol.Schema(
     {
@@ -116,7 +146,7 @@ ROOM_SCHEMA = vol.Schema(
         vol.Required(CONF_HEATING_TYPE, default=HEATING_TYPES[0]): _choice(
             HEATING_TYPES, "heating_type"
         ),
-        vol.Optional(CONF_ROOM_PERSONS): _entity("person", multiple=True),
+        vol.Optional(CONF_ROOM_PERSONS): object,
         vol.Optional(CONF_TEMPERATURE_SENSORS): _entity(
             "sensor", multiple=True, device_class="temperature"
         ),
@@ -154,32 +184,91 @@ def find_groups(hass: HomeAssistant) -> list[str]:
     )
 
 
-def room_from_group(hass: HomeAssistant, group: str) -> ConfigSubentryData:
-    """Prepare a room from a heating group as far as it can be told."""
-    state = hass.states.get(group)
-    label = state.name if state else group
-    for word in ("Heizungsgruppe", "Heating group"):
+def _label(hass: HomeAssistant, entity_id: str) -> str:
+    """Return the name without the words every device has in it."""
+    state = hass.states.get(entity_id)
+    label = state.name if state else entity_id
+    for word in ("Heizungsgruppe", "Heating group", "Thermostat"):
         label = label.replace(word, "")
-    label = label.strip() or group
+    return label.strip() or entity_id
+
+
+def _codes(label: str) -> set[str]:
+    """Return the room codes of a name: "E 2,3,4" is E 2, E 3 and E 4."""
+    match = re.match(r"([A-Z]+) ?(\d+(?:, ?\d+)*)\b", label)
+    if not match:
+        return set()
+    return {f"{match[1]} {n.strip()}" for n in match[2].split(",")}
+
+
+def find_members(hass: HomeAssistant, group: str) -> list[str]:
+    """Return the thermostats in the room of a heating group."""
+    if _model(hass, group) != MODEL_HEATING_GROUP:
+        return []
+    area = area_of(hass, group)
+    codes = _codes(_label(hass, group))
+    return sorted(
+        e
+        for e in hass.states.async_entity_ids("climate")
+        if e != group
+        and _model(hass, e) != MODEL_HEATING_GROUP
+        and (
+            (area is not None and area_of(hass, e) == area)
+            or codes & _codes(_label(hass, e))
+        )
+    )
+
+
+def _control_of(hass: HomeAssistant, group: str, members: list[str]) -> str | None:
+    """Return the member whose measured values the group has taken over."""
+    if len(members) == 1:
+        return members[0]
+    keys = ("current_temperature", "current_humidity", "min_temp", "max_temp")
+    state = hass.states.get(group)
+    if state is None or state.attributes.get("current_temperature") is None:
+        return None
+    equal = [
+        e
+        for e in members
+        if (s := hass.states.get(e))
+        and all(s.attributes.get(k) == state.attributes.get(k) for k in keys)
+    ]
+    return equal[0] if len(equal) == 1 else None
+
+
+def suggest_room(hass: HomeAssistant, climate: str) -> tuple[str, dict[str, Any]]:
+    """Derive name, area, control sensor and panels from a thermostat."""
+    label = _label(hass, climate)
+    members = find_members(hass, climate)
+    control = _control_of(hass, climate, members)
     data: dict[str, Any] = {
-        CONF_CLIMATE: group,
+        CONF_CLIMATE: climate,
         CONF_CODE: label,
         CONF_HEATING_TYPE: HEATING_TYPES[0],
         CONF_TEMPERATURE_AGGREGATION: MEAN,
         CONF_HUMIDITY_AGGREGATION: MEAN,
     }
-    title = label
-    if area_id := area_of(hass, group):
-        if area := ar.async_get(hass).async_get_area(area_id):
-            title = area.name
-        # Only if there is no doubt which thermostat belongs to the group.
-        others = [
-            e
-            for e in hass.states.async_entity_ids("climate")
-            if area_of(hass, e) == area_id and e != group
-        ]
-        if len(others) == 1 and _model(hass, others[0]) != MODEL_HEATING_GROUP:
-            data[CONF_CONTROL_THERMOSTAT] = others[0]
+    if control:
+        data[CONF_CONTROL_THERMOSTAT] = control
+        if panels := [e for e in members if e != control]:
+            data[CONF_PANELS] = panels
+
+    registry = ar.async_get(hass)
+    own = area_of(hass, climate)
+    area_ids = [own] if own else [area_of(hass, e) for e in members]
+    areas = [
+        a for i in dict.fromkeys(area_ids) if i and (a := registry.async_get_area(i))
+    ]
+    if areas and own is None:
+        # A group without an area: take the one of its control sensor.
+        main = area_of(hass, control) if control else None
+        data[CONF_AREA] = main or areas[0].id
+    return " · ".join(a.name for a in areas) or label, data
+
+
+def room_from_group(hass: HomeAssistant, group: str) -> ConfigSubentryData:
+    """Prepare a room from a heating group."""
+    title, data = suggest_room(hass, group)
     return ConfigSubentryData(
         data=data, subentry_type=SUBENTRY_ROOM, title=title, unique_id=group
     )
@@ -217,7 +306,13 @@ class HmipThermostateConfigFlow(ConfigFlow, domain=DOMAIN):
             if find_groups(self.hass):
                 return await self.async_step_groups()
             return self._create([])
-        return self.async_show_form(step_id="user", data_schema=GLOBAL_SCHEMA)
+        return self.async_show_form(
+            step_id="user",
+            data_schema=self.add_suggested_values_to_schema(
+                global_schema(self.hass),
+                {CONF_PERSONS: sorted(self.hass.states.async_entity_ids("person"))},
+            ),
+        )
 
     async def async_step_groups(
         self, user_input: dict[str, Any] | None = None
@@ -258,7 +353,10 @@ class HmipThermostateOptionsFlow(OptionsFlow):
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                GLOBAL_SCHEMA, self.config_entry.options
+                global_schema(
+                    self.hass, self.config_entry.options.get(CONF_PERSONS, [])
+                ),
+                self.config_entry.options,
             ),
         )
 
@@ -269,7 +367,41 @@ class RoomFlow(ConfigSubentryFlow):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """Add a room."""
+        """Choose the thermostat, everything else is derived from it."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = self._check(user_input, None)
+            if not errors:
+                title, data = suggest_room(self.hass, user_input[CONF_CLIMATE])
+                return self._form("room", {CONF_NAME: title, **data}, {})
+        used = [
+            e
+            for s in self._get_entry().subentries.values()
+            for e in (
+                s.data.get(CONF_CLIMATE),
+                s.data.get(CONF_CONTROL_THERMOSTAT),
+                *s.data.get(CONF_PANELS, []),
+            )
+            if e
+        ]
+        return self.async_show_form(
+            step_id="user",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_CLIMATE): sel.EntitySelector(
+                        sel.EntitySelectorConfig(
+                            domain="climate", exclude_entities=used
+                        )
+                    )
+                }
+            ),
+            errors=errors,
+        )
+
+    async def async_step_room(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Check the derived settings."""
         errors: dict[str, str] = {}
         if user_input is not None:
             errors = self._check(user_input, None)
@@ -278,7 +410,7 @@ class RoomFlow(ConfigSubentryFlow):
                 return self.async_create_entry(
                     title=title, data=data, unique_id=data[CONF_CLIMATE]
                 )
-        return self._form("user", user_input or {}, errors)
+        return self._form("room", user_input or {}, errors)
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
@@ -306,7 +438,16 @@ class RoomFlow(ConfigSubentryFlow):
     ) -> SubentryFlowResult:
         return self.async_show_form(
             step_id=step,
-            data_schema=self.add_suggested_values_to_schema(ROOM_SCHEMA, values),
+            data_schema=self.add_suggested_values_to_schema(
+                room_schema(
+                    self.hass,
+                    [
+                        *self._get_entry().options.get(CONF_PERSONS, []),
+                        *values.get(CONF_ROOM_PERSONS, []),
+                    ],
+                ),
+                values,
+            ),
             errors=errors,
         )
 

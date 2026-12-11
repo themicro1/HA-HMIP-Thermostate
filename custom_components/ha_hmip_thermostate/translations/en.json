@@ -13,15 +13,14 @@
         "title": "HA HMIP Thermostate",
         "description": "Global settings. Everything is optional and can be changed later.",
         "data": {
-          "persons": "Persons (without dummy persons)",
+          "persons": "Persons (please deselect dummy persons)",
           "mode_entity": "Heating/cooling comes from",
-          "surplus_entity": "Solar surplus comes from",
-          "cheap_entity": "Cheap electricity comes from"
+          "surplus_entity": "Energy management signals “warmer” through"
         }
       },
       "groups": {
         "title": "Create rooms",
-        "description": "Every selected heating group becomes a room. Set the details per room afterwards.",
+        "description": "Every selected heating group becomes a room. Name, control sensor and panels are assigned automatically. You can change them per room afterwards.",
         "data": {
           "groups": "Heating groups"
         }
@@ -33,10 +32,9 @@
       "init": {
         "title": "Global settings",
         "data": {
-          "persons": "Persons (without dummy persons)",
+          "persons": "Persons (please deselect dummy persons)",
           "mode_entity": "Heating/cooling comes from",
-          "surplus_entity": "Solar surplus comes from",
-          "cheap_entity": "Cheap electricity comes from"
+          "surplus_entity": "Energy management signals “warmer” through"
         }
       }
     }
@@ -51,6 +49,13 @@
       "step": {
         "user": {
           "title": "Add room",
+          "description": "Name, area, control sensor and panels are suggested from it.",
+          "data": {
+            "climate": "Heating group or thermostat"
+          }
+        },
+        "room": {
+          "title": "Check the suggestion",
           "data": {
             "name": "Name",
             "code": "Code (e.g. D 1)",

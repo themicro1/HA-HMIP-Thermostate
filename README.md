@@ -22,10 +22,10 @@ Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (
 ## Installation
 
 1. Vorher ein Backup von Home Assistant machen.
-2. Über HACS als benutzerdefiniertes Repository vom Typ „Integration“ hinzufügen, oder den Ordner `custom_components/ha_hmip_thermostate` nach `/config/custom_components/` kopieren.
+2. Im Marketplace (früher HACS) als eigenes Repository hinzufügen und herunterladen, oder den Ordner `custom_components/ha_hmip_thermostate` nach `/config/custom_components/` kopieren.
 3. Home Assistant neu starten.
-4. **Einstellungen → Geräte & Dienste → Integration hinzufügen → HA HMIP Thermostate.** Die Heizungsgruppen werden gefunden und als Räume vorgeschlagen.
-5. Je Raum über „Raum ändern“ Fühler, Bedienteile und Personen ergänzen.
+4. **Einstellungen → Geräte & Dienste → Integration hinzufügen → HA HMIP Thermostate.** Personen ankreuzen, Heizungsgruppen auswählen. Jede Gruppe wird ein Raum, Name, Regelfühler und Bedienteile werden automatisch zugeordnet.
+5. Die Zuordnung je Raum über „Raum ändern“ prüfen, Fühler und Personen ergänzen.
 6. Karte auf ein Dashboard legen:
 
 ```yaml

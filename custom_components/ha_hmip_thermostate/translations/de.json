@@ -13,15 +13,14 @@
         "title": "HA HMIP Thermostate",
         "description": "Globale Einstellungen. Alles ist freiwillig und später änderbar.",
         "data": {
-          "persons": "Personen (ohne Dummy-Personen)",
+          "persons": "Personen (Dummy-Personen bitte abwählen)",
           "mode_entity": "Heizen/Kühlen kommt von",
-          "surplus_entity": "PV-Überschuss kommt von",
-          "cheap_entity": "Günstiger Strom kommt von"
+          "surplus_entity": "EMS meldet „wärmer machen“ über"
         }
       },
       "groups": {
         "title": "Räume anlegen",
-        "description": "Für jede ausgewählte Heizungsgruppe entsteht ein Raum. Einzelheiten stellst du danach je Raum ein.",
+        "description": "Für jede ausgewählte Heizungsgruppe entsteht ein Raum. Name, Regelfühler und Bedienteile werden automatisch zugeordnet. Ändern kannst du sie danach je Raum.",
         "data": {
           "groups": "Heizungsgruppen"
         }
@@ -33,10 +32,9 @@
       "init": {
         "title": "Globale Einstellungen",
         "data": {
-          "persons": "Personen (ohne Dummy-Personen)",
+          "persons": "Personen (Dummy-Personen bitte abwählen)",
           "mode_entity": "Heizen/Kühlen kommt von",
-          "surplus_entity": "PV-Überschuss kommt von",
-          "cheap_entity": "Günstiger Strom kommt von"
+          "surplus_entity": "EMS meldet „wärmer machen“ über"
         }
       }
     }
@@ -51,6 +49,13 @@
       "step": {
         "user": {
           "title": "Raum hinzufügen",
+          "description": "Name, Bereich, Regelfühler und Bedienteile werden daraus vorgeschlagen.",
+          "data": {
+            "climate": "Heizungsgruppe oder Thermostat"
+          }
+        },
+        "room": {
+          "title": "Vorschlag prüfen",
           "data": {
             "name": "Name",
             "code": "Kürzel (z. B. D 1)",
