@@ -260,6 +260,90 @@ async def test_rooms_are_derived_from_thermostats(hass):
     assert "control_thermostat" not in data
 
 
+def room_device(hass, room_id):
+    """Return the device of a room."""
+    return next(
+        d
+        for e in hass.config_entries.async_entries(DOMAIN)
+        for d in dr.async_entries_for_config_entry(dr.async_get(hass), e.entry_id)
+        if (DOMAIN, room_id) in d.identifiers
+    )
+
+
+def area_name(hass, room_id):
+    """Return the area name of a room's device."""
+    area_id = room_device(hass, room_id).area_id
+    return ar.async_get(hass).async_get_area(area_id).name if area_id else None
+
+
+async def test_devices_get_the_area_of_the_room(hass):
+    owner = MockConfigEntry(domain="homematicip_local")
+    owner.add_to_hass(hass)
+    group = {"model": "HmIP-HEATING"}
+    add_thermostat(
+        hass, owner, "E 2,3 Heizungsgruppe", current_temperature=22.0, **group
+    )
+    add_thermostat(hass, owner, "E 2 Thermostat", "Küche", current_temperature=20.1)
+    add_thermostat(hass, owner, "E 3 Thermostat", "Essen", current_temperature=22.0)
+    add_thermostat(hass, owner, "D 4 Heizungsgruppe", "Bad", **group)
+    flow = hass.config_entries.flow
+    result = await flow.async_init(DOMAIN, context={"source": "user"})
+    result = await flow.async_configure(result["flow_id"], {})
+    assert result["step_id"] == "groups"
+    result = await flow.async_configure(
+        result["flow_id"], {"groups": config_flow.find_groups(hass)}
+    )
+    await hass.async_block_till_done()
+    entry = result["result"]
+    assert {s.title: area_name(hass, i) for i, s in entry.subentries.items()} == {
+        "Bad": "Bad",
+        "Küche · Essen": "Essen",
+    }
+    assert len(ar.async_get(hass).areas) == 3
+
+    # An area removed or chosen by the user stays as it is.
+    registry = dr.async_get(hass)
+    bath = next(i for i, s in entry.subentries.items() if s.title == "Bad")
+    device = room_device(hass, bath)
+    registry.async_update_device(device.id, area_id=None)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert area_name(hass, bath) is None
+
+
+async def test_migration_sets_missing_areas(hass):
+    owner = MockConfigEntry(domain="homematicip_local")
+    owner.add_to_hass(hass)
+    group = {"model": "HmIP-HEATING"}
+    climates = [
+        add_thermostat(hass, owner, "D 1 Heizungsgruppe", "Pia", **group),
+        add_thermostat(hass, owner, "D 4 Heizungsgruppe", "Bad", **group),
+    ]
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        minor_version=1,
+        subentries_data=[config_flow.room_from_group(hass, c) for c in climates],
+    )
+    entry.add_to_hass(hass)
+    pia, bath = entry.subentries
+    registry = dr.async_get(hass)
+    for room_id in (pia, bath):
+        registry.async_get_or_create(
+            config_entry_id=entry.entry_id,
+            config_subentry_id=room_id,
+            identifiers={(DOMAIN, room_id)},
+        )
+    chosen = room_device(hass, bath)
+    other = ar.async_get(hass).async_get_or_create("Anders")
+    registry.async_update_device(chosen.id, area_id=other.id)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.minor_version == 2
+    assert area_name(hass, pia) == "Pia"
+    assert area_name(hass, bath) == "Anders"
+
+
 async def test_no_guess_without_clear_control_sensor(hass):
     owner = MockConfigEntry(domain="homematicip_local")
     owner.add_to_hass(hass)

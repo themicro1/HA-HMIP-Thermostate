@@ -238,8 +238,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         }
 
     def _floor(self, data: Mapping[str, Any]) -> dict[str, Any] | None:
-        area_id = data.get(CONF_AREA) or area_of(self.hass, data[CONF_CLIMATE])
-        area = ar.async_get(self.hass).async_get_area(area_id) if area_id else None
+        area = room_area(self.hass, data)
         if area is None or area.floor_id is None:
             return None
         floor = fr.async_get(self.hass).async_get_floor(area.floor_id)
@@ -410,6 +409,12 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
                 for e in data.get(CONF_PANELS, [])
             ],
         }
+
+
+def room_area(hass: HomeAssistant, data: Mapping[str, Any]) -> ar.AreaEntry | None:
+    """Return the area of a room: the chosen one or that of its thermostat."""
+    area_id = data.get(CONF_AREA) or area_of(hass, data[CONF_CLIMATE])
+    return ar.async_get(hass).async_get_area(area_id) if area_id else None
 
 
 def area_of(hass: HomeAssistant, entity_id: str) -> str | None:

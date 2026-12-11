@@ -8,7 +8,7 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
-from .hub import Hub
+from .hub import Hub, room_area
 
 
 class HubEntity(CoordinatorEntity[Hub]):
@@ -31,9 +31,13 @@ class HubEntity(CoordinatorEntity[Hub]):
                 entry_type=DeviceEntryType.SERVICE,
             )
         else:
+            room = hub.rooms[room_id]
+            area = room_area(hub.hass, room.data)
             self._attr_device_info = DeviceInfo(
                 identifiers={(DOMAIN, room_id)},
-                name=f"HMIP {hub.rooms[room_id].title}",
+                name=f"HMIP {room.title}",
+                # only used when the device is created
+                suggested_area=area.name if area else None,
                 entry_type=DeviceEntryType.SERVICE,
             )
 
