@@ -3,7 +3,7 @@
 from typing import Final
 
 DOMAIN: Final = "ha_hmip_thermostate"
-VERSION: Final = "0.1.1"
+VERSION: Final = "0.1.2"
 SUBENTRY_ROOM: Final = "room"
 
 # Global options

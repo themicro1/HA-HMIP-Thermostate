@@ -278,6 +278,7 @@ class HmipThermostateConfigFlow(ConfigFlow, domain=DOMAIN):
     """Set up the integration."""
 
     VERSION = 1
+    MINOR_VERSION = 2
 
     def __init__(self) -> None:
         """Initialize."""

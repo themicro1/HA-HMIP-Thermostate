@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.typing import ConfigType
 
 from .card import async_register_card
-from .const import CONF_CLIMATE, CONF_PANELS, DOMAIN
-from .hub import Hub, HubConfigEntry
+from .const import CONF_CLIMATE, CONF_PANELS, DOMAIN, SUBENTRY_ROOM
+from .hub import Hub, HubConfigEntry, room_area
 from .panel_sync import PanelSync
 from .websocket import async_register_commands
 
@@ -35,6 +35,25 @@ async def async_setup_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool:
             sync = PanelSync(hass, hub, room_id, [room.data[CONF_CLIMATE], *panels])
             entry.async_on_unload(sync.async_start())
     entry.async_on_unload(entry.add_update_listener(_async_reload))
+    return True
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool:
+    """Migrate older config entries."""
+    if entry.version > 1:
+        return False
+    if entry.minor_version < 2:
+        # Rooms created before 0.1.2 have devices without an area.
+        registry = dr.async_get(hass)
+        for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
+            for _, room_id in device.identifiers:
+                room = entry.subentries.get(room_id)
+                if room is None or room.subentry_type != SUBENTRY_ROOM:
+                    continue
+                area = room_area(hass, room.data)
+                if area and device.area_id is None:
+                    registry.async_update_device(device.id, area_id=area.id)
+        hass.config_entries.async_update_entry(entry, minor_version=2)
     return True
 
 
