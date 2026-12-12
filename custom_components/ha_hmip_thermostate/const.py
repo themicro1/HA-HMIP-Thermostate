@@ -4,7 +4,7 @@ from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "ha_hmip_thermostate"
-VERSION: Final = "0.10.0"
+VERSION: Final = "0.10.1"
 SUBENTRY_ROOM: Final = "room"
 
 # Global options
@@ -82,6 +82,8 @@ CONF_WINDOW_DELAY: Final = "window_delay"
 # Cooling per room: off, or heating/cooling from the actuator of the room, the
 # global entity or an own one
 CONF_COOLING: Final = "cooling"
+# Fill in sensors and contacts of the area, and report new ones, only on wish
+CONF_AUTO_FILL: Final = "auto_fill"
 CONF_COOLING_MODE: Final = "cooling_mode"
 CONF_ROOM_MODE_ENTITY: Final = "room_mode_entity"
 COOLING_GROUP: Final = "group"

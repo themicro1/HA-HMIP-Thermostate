@@ -103,6 +103,15 @@ async def test_edit_windows(hass, freezer, entry):
         result["flow_id"], {"next_step_id": "windows_done"}
     )
     assert result["step_id"] == "reconfigure"
+    # Opening the window page again keeps the removal.
+    result = await flow.async_configure(
+        result["flow_id"], {"next_step_id": "window_sensors"}
+    )
+    result = await flow.async_configure(result["flow_id"], {})
+    assert "270°" not in result["description_placeholders"]["windows"]
+    result = await flow.async_configure(
+        result["flow_id"], {"next_step_id": "windows_done"}
+    )
     result = await flow.async_configure(
         result["flow_id"], {"next_step_id": "room_save"}
     )

@@ -1,8 +1,9 @@
-"""Heating or cooling from the floor heating actuators (FALMOT).
+"""Direct links of the CCU: floor heating actuators and window contacts.
 
 A FALMOT switches between heating and cooling for the thermostats linked to
-it. The CCU names these links, so the actuator of a room is found from the
-addresses of its thermostats. Only read: nothing is written to the CCU.
+it. Window contacts linked to a thermostat lower it by themselves. The CCU
+names these links, so both are found from the addresses of the thermostats
+of a room. Only read: nothing is written to the CCU.
 """
 
 from __future__ import annotations
@@ -37,6 +38,8 @@ class Falmot:
         self._on_change = on_change
         # Serial of a thermostat -> select entity of its actuator
         self._by_serial: dict[str, str] = {}
+        # Serial of a thermostat -> serials of the devices linked to it
+        self._peers: dict[str, set[str]] = {}
 
     @property
     def entities(self) -> list[str]:
@@ -73,29 +76,71 @@ class Falmot:
                     break
         return found
 
+    def _thermostat_devices(self) -> set[str]:
+        """Return the devices of the thermostats, without the groups."""
+        entities = er.async_get(self.hass)
+        found = set()
+        for entry in entities.entities.values():
+            if (
+                entry.domain != "climate"
+                or entry.platform != HMIP
+                or not entry.device_id
+            ):
+                continue
+            state = self.hass.states.get(entry.entity_id)
+            address = str(state.attributes.get("address") or "") if state else ""
+            if address and not address.upper().startswith("INT"):
+                found.add(entry.device_id)
+        return found
+
+    async def _peers_of(self, device_id: str) -> dict[str, list[str]]:
+        try:
+            response = await self.hass.services.async_call(
+                HMIP,
+                "get_link_peers",
+                {"device_id": device_id},
+                blocking=True,
+                return_response=True,
+            )
+        except (HomeAssistantError, ValueError) as err:
+            _LOGGER.debug("Links of %s not readable: %s", device_id, err)
+            return {}
+        return {str(k): list(v or []) for k, v in (response or {}).items()}
+
     async def async_refresh(self) -> None:
-        """Ask the CCU which thermostats belong to which actuator."""
+        """Ask the CCU which devices are linked to which."""
         if not self.hass.services.has_service(HMIP, "get_link_peers"):
             return
         found: dict[str, str] = {}
         for device_id, mode in self._actuators():
-            try:
-                response = await self.hass.services.async_call(
-                    HMIP,
-                    "get_link_peers",
-                    {"device_id": device_id},
-                    blocking=True,
-                    return_response=True,
-                )
-            except (HomeAssistantError, ValueError) as err:
-                _LOGGER.debug("Links of %s not readable: %s", mode, err)
-                continue
-            for peers in (response or {}).values():
-                for peer in peers or []:
+            for peers in (await self._peers_of(device_id)).values():
+                for peer in peers:
                     found.setdefault(_serial(str(peer)), mode)
-        if found != self._by_serial:
+        links: dict[str, set[str]] = {}
+        for device_id in self._thermostat_devices():
+            for own, peers in (await self._peers_of(device_id)).items():
+                links.setdefault(_serial(own), set()).update(_serial(p) for p in peers)
+        if found != self._by_serial or links != self._peers:
             self._by_serial = found
+            self._peers = links
             self._on_change()
+
+    def contacts(self, entity_ids: Iterable[str]) -> list[str]:
+        """Return the window contacts linked to these thermostats in the CCU."""
+        linked: set[str] = set()
+        for entity_id in entity_ids:
+            state = self.hass.states.get(entity_id)
+            address = state.attributes.get("address") if state else None
+            if address:
+                linked |= self._peers.get(_serial(str(address)), set())
+        if not linked:
+            return []
+        return sorted(
+            state.entity_id
+            for state in self.hass.states.async_all("binary_sensor")
+            if state.attributes.get("device_class") in ("window", "opening")
+            and _serial(str(state.attributes.get("address") or "")) in linked
+        )
 
     def of(self, entity_ids: Iterable[str]) -> str | None:
         """Return the mode entity of the actuator of these thermostats."""

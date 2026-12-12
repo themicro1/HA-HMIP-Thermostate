@@ -140,7 +140,7 @@ async def test_sources_are_prefilled_and_changes_offered(hass):
 
     # A room set up before: what is there now counts as known, nothing offered.
     old = _old_room(group)
-    old["data"] = {"climate": group, "temperature_sensors": [wall]}
+    old["data"] = {"climate": group, "temperature_sensors": [wall], "auto_fill": True}
     entry = await _setup(hass, [old])
     room_id = next(iter(entry.subentries))
     assert not [i for d, i in ir.async_get(hass).issues if i.startswith("sources_")]
@@ -177,3 +177,27 @@ async def test_sources_are_prefilled_and_changes_offered(hass):
     await hass.async_block_till_done()
     await repairs.async_check_sources(hass, entry)
     assert not [i for d, i in ir.async_get(hass).issues if i.startswith("sources_")]
+
+
+async def test_nothing_offered_without_auto_fill(hass):
+    group, wall, _trv = _thermostats(hass)
+    old = _old_room(group)
+    old["data"] = {"climate": group, "temperature_sensors": [wall]}
+    entry = await _setup(hass, [old])
+    _sensor(hass, "sensor", "new", "Kind Neu", "temperature", "Kind", "°C")
+    await repairs.async_check_sources(hass, entry)
+    assert not [i for d, i in ir.async_get(hass).issues if i.startswith("sources_")]
+    # Changing the room does not fill in what the user left empty.
+    flow = hass.config_entries.subentries
+    room_id = next(iter(entry.subentries))
+    result = await flow.async_init(
+        (entry.entry_id, "room"),
+        context={"source": "reconfigure", "subentry_id": room_id},
+    )
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "sensors"})
+    suggested = {
+        str(k): k.description["suggested_value"]
+        for k in result["data_schema"].schema
+        if k.description and "suggested_value" in k.description
+    }
+    assert "humidity_sensors" not in suggested
