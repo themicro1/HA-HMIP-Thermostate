@@ -2,7 +2,7 @@
 
 Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (CCU/OpenCCU). Sie zeigt pro Raum, welcher Sollwert nach dem Wochenprogramm der CCU gilt und **warum**. Spätere Stufen legen Abweichungen für Anwesenheit, Fenster, PV, Urlaub und Kühlen darüber.
 
-**Stand: Stufe 5.** Die Integration rechnet, zeigt an und schreibt auf die Thermostate, aber nur in Räumen, in denen du „Auf Thermostate schreiben“ einschaltest. Anfangs ist das überall aus.
+**Stand: Stufe 6.** Die Integration rechnet, zeigt an und schreibt auf die Thermostate, aber nur in Räumen, in denen du „Auf Thermostate schreiben“ einschaltest. Anfangs ist das überall aus.
 
 ## Was sie kann
 
@@ -17,6 +17,7 @@ Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (
 - Kühlen mit eigenem Wochenprogramm P4, nie unter Taupunkt + 3 K, je Raum abschaltbar (**noch nicht am Gerät getestet**, siehe [Kühlen](#kühlen))
 - Feuchteschutz: zu feuchte, kühle Räume bleiben mindestens 18 °C warm, wenn die Luft draußen trockener ist, Lüftung, Entfeuchter und automatische Fenster laufen bei zu hoher Feuchte
 - Offset des Regel-Thermostats schreiben, wenn du es je Raum einschaltest
+- Rollo-Empfehlung je Raum: auf, zu oder schattieren, mit Grund (nur Empfehlung)
 - Binärsensor „Wärmepumpe: Anhebung erwünscht“, solange ein angehobener Raum sein Ziel noch nicht erreicht hat
 - Profile P2 (Arbeit/Schule) und P3 (alle weg) aus P1 berechnen
 - Raumtemperatur, Feuchte und ungünstigster Taupunkt aus mehreren Fühlern
@@ -68,6 +69,39 @@ Der Offset-Vorschlag (Raumfühler gegen Regel-Thermostat, Median über 30 Minute
 - Am Anschlag kommt eine Meldung: Der Fühler sitzt dann vermutlich ungünstig.
 
 Der Schalter ist anfangs aus, damit bestehende Offsets (z. B. E 2 +1,5 K) nicht ungefragt überschrieben werden.
+
+## Rollo-Empfehlung
+
+Für Räume, bei denen du die **Himmelsrichtung der Fenster** einträgst, gibt es den Sensor „Rollo-Empfehlung“ mit `open`, `closed` oder `shade` und einem Grund. Es wird nur empfohlen, deine Rolloautomatik entscheidet selbst.
+
+- Eingabe in Grad, Nord = 0, Ost = 90, Süd = 180, West = 270. Mehrere Fenster mit Komma, Dachfenster mit Neigung gegen die Waagerechte: `180, 225/35`.
+- Ob die Sonne auf ein Fenster scheint, folgt aus Sonnenhöhe und -richtung (`sun.sun`) und der Ausrichtung des Fensters.
+- Unter **Konfigurieren** kannst du einen Strahlungssensor wählen (z. B. `sensor.aktuelles_wetter_solarstrahlung`). Unter 200 W/m² (einstellbar) zählt die Sonne nicht.
+
+| Lage | Empfehlung |
+|---|---|
+| Raum braucht Wärme, Sonne bringt mehr, als das Fenster verliert | auf |
+| Raum braucht Wärme, Fenster verliert mehr, als Sonne oder Himmelslicht bringen | zu |
+| Sonne auf dem Fenster, Raum mindestens 0,5 K über Soll oder Kühlen | schattieren |
+| keine Sonne, Raum warm genug | auf |
+| Nacht beim Heizen | zu (hält die Wärme drin) |
+| Nacht beim Kühlen | auf |
+
+**Wärmebilanz je m² Fenster:** Die Fläche kürzt sich heraus, der Rahmen wird vernachlässigt. Gewinn = Sonne auf dem Fenster × g-Wert, Verlust = U-Wert × (innen − außen). Die direkte Sonne wird aus der waagerecht gemessenen Strahlung, der Sonnenhöhe und dem Einfallswinkel geschätzt (höchstens 900 W/m²). Bei Bewölkung oder ohne Sonne auf dem Fenster zählt nur das Himmelslicht (senkrechte Fenster sehen den halben Himmel). Die Art der Fenster wählst du unter **Konfigurieren**, je Raum abweichend:
+
+| Fenster | U-Wert | g-Wert |
+|---|---|---|
+| Einfachglas | 5,8 | 0,85 |
+| Kasten- oder Verbundfenster | 2,5 | 0,75 |
+| Altes Isolierglas (vor etwa 1995) | 2,8 | 0,75 |
+| Zweifach-Wärmeschutzglas (Vorgabe) | 1,1 | 0,60 |
+| Dreifach-Wärmeschutzglas | 0,6 | 0,50 |
+| Sonnenschutzglas zweifach | 1,1 | 0,35 |
+| Sonnenschutzglas dreifach | 0,6 | 0,30 |
+
+Bei klarem Himmel strahlt das Glas zusätzlich Wärme gegen den kalten Himmel ab, bei Wolken oder Nebel kaum. Dafür kommen bis zu 0,5 W/m²K auf den U-Wert, gewichtet mit dem Anteil des Himmels, den das Fenster sieht (flach liegend ganz, senkrecht die Hälfte, Dachfenster dazwischen) und mit dem klaren Anteil des Himmels. Die Bewölkung kommt aus der Wetter-Entität (`cloud_coverage`, z. B. Met.no), ohne sie wird 50 % angenommen. Eine warme Kante wirkt nur am Glasrand und ändert die Bilanz um etwa 0,1 W/m²K, sie wird nicht eigens berücksichtigt.
+
+Die Außentemperatur kommt aus einem Sensor oder einer Wetter-Entität, ohne Auswahl aus der ersten Wetter-Entität (z. B. Met.no). Ohne Strahlung oder Außentemperatur gilt die einfache Regel: Sonne auf dem Fenster heißt auf. Tageslicht wird nicht bewertet, nur Wärme. Gewinn und Verlust stehen als Attribute am Sensor.
 
 ## Aktionen
 

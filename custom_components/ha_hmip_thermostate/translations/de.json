@@ -49,6 +49,11 @@
           "ventilation": "Lüftung bei zu hoher Feuchte",
           "dehumidifier": "Entfeuchter bei zu hoher Feuchte",
           "auto_windows": "Automatische Fenster (nur bei trockenerer Außenluft und ohne Regen)",
+          "window_directions": "Rollo: Himmelsrichtung der Fenster in Grad (Süd = 180), mehrere mit Komma, Dachfenster mit /Neigung, z. B. 180, 225/35",
+          "solar_radiation": "Rollo: Sensor für die Sonnenstrahlung",
+          "min_radiation": "Rollo: Sonne zählt ab dieser Strahlung",
+          "outdoor_temperature": "Rollo: Temperatur draußen, Sensor oder Wetter-Entität (leer = erste Wetter-Entität, z. B. Met.no)",
+          "glazing": "Rollo: Art der Fenster (für die Wärmebilanz)",
           "dew_margin": "Kühlen: Abstand zum Taupunkt",
           "vacation_calendar": "Urlaubskalender (optional)",
           "guest_calendar": "Gästekalender (optional)",
@@ -90,6 +95,11 @@
           "ventilation": "Lüftung bei zu hoher Feuchte",
           "dehumidifier": "Entfeuchter bei zu hoher Feuchte",
           "auto_windows": "Automatische Fenster (nur bei trockenerer Außenluft und ohne Regen)",
+          "window_directions": "Rollo: Himmelsrichtung der Fenster in Grad (Süd = 180), mehrere mit Komma, Dachfenster mit /Neigung, z. B. 180, 225/35",
+          "solar_radiation": "Rollo: Sensor für die Sonnenstrahlung",
+          "min_radiation": "Rollo: Sonne zählt ab dieser Strahlung",
+          "outdoor_temperature": "Rollo: Temperatur draußen, Sensor oder Wetter-Entität (leer = erste Wetter-Entität, z. B. Met.no)",
+          "glazing": "Rollo: Art der Fenster (für die Wärmebilanz)",
           "dew_margin": "Kühlen: Abstand zum Taupunkt",
           "vacation_calendar": "Urlaubskalender (optional)",
           "guest_calendar": "Gästekalender (optional)",
@@ -195,6 +205,7 @@
       "error": {
         "already_used": "Diese Gruppe gehört schon zu einem anderen Raum.",
         "panel_is_group": "Die Heizungsgruppe selbst kann kein Bedienteil sein.",
+        "window_directions": "Die Fensterrichtungen sind nicht lesbar. Beispiel: 180, 225/35",
         "max_below_min": "Die Höchsttemperatur liegt unter der Mindesttemperatur."
       },
       "abort": {
@@ -203,6 +214,17 @@
     }
   },
   "selector": {
+    "glazing": {
+      "options": {
+        "single": "Einfachglas (U 5,8, g 0,85)",
+        "box_window": "Kasten- oder Verbundfenster (U 2,5, g 0,75)",
+        "old_double": "Altes Isolierglas, vor etwa 1995 (U 2,8, g 0,75)",
+        "double": "Zweifach-Wärmeschutzglas (U 1,1, g 0,6)",
+        "triple": "Dreifach-Wärmeschutzglas (U 0,6, g 0,5)",
+        "solar_double": "Sonnenschutzglas zweifach (U 1,1, g 0,35)",
+        "solar_triple": "Sonnenschutzglas dreifach (U 0,6, g 0,3)"
+      }
+    },
     "heating_type": {
       "options": {
         "underfloor": "Fußbodenheizung (träge Fläche)",
@@ -315,6 +337,40 @@
       },
       "dew_point": {
         "name": "Taupunkt"
+      },
+      "shading": {
+        "name": "Rollo-Empfehlung",
+        "state": {
+          "open": "Auf",
+          "closed": "Zu",
+          "shade": "Schattieren"
+        },
+        "state_attributes": {
+          "reason": {
+            "name": "Grund",
+            "state": {
+              "night_insulate": "Nacht: zu hält die Wärme drin",
+              "night": "Nacht",
+              "no_sun": "Keine Sonne auf den Fenstern",
+              "cloudy": "Zu wenig Sonne",
+              "sun_too_warm": "Sonne, Raum warm genug",
+              "sun_heats": "Sonne bringt mehr, als das Fenster verliert",
+              "loss_exceeds_gain": "Fenster verliert mehr, als die Sonne bringt"
+            }
+          },
+          "sunny_windows": {
+            "name": "Fenster in der Sonne"
+          },
+          "gain": {
+            "name": "Sonnengewinn (W/m²)"
+          },
+          "loss": {
+            "name": "Wärmeverlust (W/m²)"
+          },
+          "clouds": {
+            "name": "Bewölkung (%)"
+          }
+        }
       }
     },
     "binary_sensor": {

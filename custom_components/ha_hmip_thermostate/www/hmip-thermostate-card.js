@@ -151,6 +151,9 @@ const TEXTS = {
     tag_vacation_cooling: "vacation",
     tag_presence_far_cooling: "far away",
     cooling_room: "Cooling",
+    shading_open: "Blinds: open",
+    shading_closed: "Blinds: closed",
+    shading_shade: "Blinds: shade",
     step_humidity: "Humidity",
     reason_humidity: "Too damp, at least {value}",
     tag_humidity: "damp",
@@ -331,6 +334,9 @@ const TEXTS = {
     tag_vacation_cooling: "Urlaub",
     tag_presence_far_cooling: "weiter weg",
     cooling_room: "Kühlen",
+    shading_open: "Rollo: auf",
+    shading_closed: "Rollo: zu",
+    shading_shade: "Rollo: schattieren",
     step_humidity: "Feuchte",
     reason_humidity: "Zu feucht, mindestens {value}",
     tag_humidity: "feucht",
@@ -758,6 +764,7 @@ class HmipThermostateCard extends HTMLElement {
       `<span class="pill ${room.automatic ? "ok" : ""}">${this._t(room.automatic ? "automatic_on" : "automatic_off")}</span>`,
     ];
     if (room.cooling) status.push(`<span class="pill">${this._t("cooling_room")}</span>`);
+    if (room.shading) status.push(`<span class="pill">${this._t(`shading_${room.shading.state}`)}</span>`);
     status.push(`<span class="pill ${room.writing ? "up" : ""}">${this._t(room.writing ? "writing_on" : "writing_off")}</span>`);
     if (room.active_profile && room.active_profile !== "P1")
       status.push(`<span class="pill down">${this._t("active_profile", { p: room.active_profile })}</span>`);

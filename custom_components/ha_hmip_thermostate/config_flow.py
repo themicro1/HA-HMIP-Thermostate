@@ -39,6 +39,7 @@ from .const import (
     CONF_DEW_MARGIN,
     CONF_FAR_DISTANCE,
     CONF_FAR_TEMPERATURE,
+    CONF_GLAZING,
     CONF_GROUPS,
     CONF_GUEST_CALENDAR,
     CONF_GUEST_ROOM,
@@ -50,14 +51,17 @@ from .const import (
     CONF_HUMIDITY_SENSORS,
     CONF_MAX,
     CONF_MIN,
+    CONF_MIN_RADIATION,
     CONF_MODE_ENTITY,
     CONF_NAME,
     CONF_OUTDOOR_DEW_POINT,
+    CONF_OUTDOOR_TEMPERATURE,
     CONF_PANELS,
     CONF_PERSONS,
     CONF_PREHEAT,
     CONF_RAIN_SENSOR,
     CONF_ROOM_PERSONS,
+    CONF_SOLAR_RADIATION,
     CONF_SURPLUS_DELTA,
     CONF_SURPLUS_ENTITY,
     CONF_SURPLUS_MAX,
@@ -68,18 +72,22 @@ from .const import (
     CONF_VENTILATION,
     CONF_WATCHDOG_MINUTES,
     CONF_WINDOW_DELAY,
+    CONF_WINDOW_DIRECTIONS,
     CONF_WINDOW_TEMPERATURE,
     CONF_WINDOWS,
     CONF_WORK_DELTA,
     CONF_WORK_ZONES,
     DEFAULT_DAY_END,
     DEFAULT_DAY_START,
+    DEFAULT_GLAZING,
     DEFAULTS,
     DOMAIN,
+    GLAZING,
     HEATING_TYPES,
     MODEL_HEATING_GROUP,
     SUBENTRY_ROOM,
 )
+from .core import shading
 from .core.climate_math import AGGREGATIONS, MEAN
 from .hub import area_of
 
@@ -195,6 +203,12 @@ def options_schema(hass: HomeAssistant, selected: Iterable[str] = ()) -> vol.Sch
             vol.Required(CONF_DAY_START, default=DEFAULT_DAY_START): sel.TimeSelector(),
             vol.Required(CONF_DAY_END, default=DEFAULT_DAY_END): sel.TimeSelector(),
             _default(CONF_WATCHDOG_MINUTES): _number(5, 1440, 1, "min"),
+            vol.Optional(CONF_SOLAR_RADIATION): _entity("sensor"),
+            _default(CONF_MIN_RADIATION): _number(0, 1000, 10, "W/m²"),
+            vol.Optional(CONF_OUTDOOR_TEMPERATURE): _entity(["sensor", "weather"]),
+            vol.Required(CONF_GLAZING, default=DEFAULT_GLAZING): _choice(
+                list(GLAZING), "glazing"
+            ),
         }
     )
 
@@ -255,6 +269,8 @@ ROOM_SCHEMA = vol.Schema(
             ["humidifier", "switch", "fan"], multiple=True
         ),
         vol.Optional(CONF_AUTO_WINDOWS): _entity("cover", multiple=True),
+        vol.Optional(CONF_WINDOW_DIRECTIONS): sel.TextSelector(),
+        vol.Optional(CONF_GLAZING): _choice(list(GLAZING), "glazing"),
     }
 )
 
@@ -558,6 +574,10 @@ class RoomFlow(ConfigSubentryFlow):
         low, high = data.get(CONF_MIN), data.get(CONF_MAX)
         if low is not None and high is not None and low > high:
             return {CONF_MAX: "max_below_min"}
+        try:
+            shading.parse_windows(data.get(CONF_WINDOW_DIRECTIONS))
+        except ValueError:
+            return {CONF_WINDOW_DIRECTIONS: "window_directions"}
         return {}
 
 

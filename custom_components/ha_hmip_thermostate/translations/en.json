@@ -49,6 +49,11 @@
           "ventilation": "Ventilation when too damp",
           "dehumidifier": "Dehumidifier when too damp",
           "auto_windows": "Automatic windows (only with drier air outside and no rain)",
+          "window_directions": "Blinds: compass direction of the windows in degrees (south = 180), several with commas, roof windows with /tilt, e.g. 180, 225/35",
+          "solar_radiation": "Blinds: solar radiation sensor",
+          "min_radiation": "Blinds: the sun counts from this radiation",
+          "outdoor_temperature": "Blinds: temperature outside, sensor or weather entity (empty = first weather entity, e.g. Met.no)",
+          "glazing": "Blinds: kind of windows (for the heat balance)",
           "dew_margin": "Cooling: distance to the dew point",
           "vacation_calendar": "Vacation calendar (optional)",
           "guest_calendar": "Guest calendar (optional)",
@@ -90,6 +95,11 @@
           "ventilation": "Ventilation when too damp",
           "dehumidifier": "Dehumidifier when too damp",
           "auto_windows": "Automatic windows (only with drier air outside and no rain)",
+          "window_directions": "Blinds: compass direction of the windows in degrees (south = 180), several with commas, roof windows with /tilt, e.g. 180, 225/35",
+          "solar_radiation": "Blinds: solar radiation sensor",
+          "min_radiation": "Blinds: the sun counts from this radiation",
+          "outdoor_temperature": "Blinds: temperature outside, sensor or weather entity (empty = first weather entity, e.g. Met.no)",
+          "glazing": "Blinds: kind of windows (for the heat balance)",
           "dew_margin": "Cooling: distance to the dew point",
           "vacation_calendar": "Vacation calendar (optional)",
           "guest_calendar": "Guest calendar (optional)",
@@ -195,6 +205,7 @@
       "error": {
         "already_used": "This group already belongs to another room.",
         "panel_is_group": "The heating group itself cannot be a panel.",
+        "window_directions": "The window directions cannot be read. Example: 180, 225/35",
         "max_below_min": "The maximum temperature is below the minimum."
       },
       "abort": {
@@ -203,6 +214,17 @@
     }
   },
   "selector": {
+    "glazing": {
+      "options": {
+        "single": "Single glazing (U 5.8, g 0.85)",
+        "box_window": "Box or coupled window (U 2.5, g 0.75)",
+        "old_double": "Old double glazing, before about 1995 (U 2.8, g 0.75)",
+        "double": "Double low-e glazing (U 1.1, g 0.6)",
+        "triple": "Triple low-e glazing (U 0.6, g 0.5)",
+        "solar_double": "Double solar control glazing (U 1.1, g 0.35)",
+        "solar_triple": "Triple solar control glazing (U 0.6, g 0.3)"
+      }
+    },
     "heating_type": {
       "options": {
         "underfloor": "Underfloor heating (slow)",
@@ -315,6 +337,40 @@
       },
       "dew_point": {
         "name": "Dew point"
+      },
+      "shading": {
+        "name": "Blinds recommendation",
+        "state": {
+          "open": "Open",
+          "closed": "Closed",
+          "shade": "Shade"
+        },
+        "state_attributes": {
+          "reason": {
+            "name": "Reason",
+            "state": {
+              "night_insulate": "Night: closed keeps the heat in",
+              "night": "Night",
+              "no_sun": "No sun on the windows",
+              "cloudy": "Too little sun",
+              "sun_too_warm": "Sun, room warm enough",
+              "sun_heats": "The sun brings more than the window loses",
+              "loss_exceeds_gain": "The window loses more than the sun brings"
+            }
+          },
+          "sunny_windows": {
+            "name": "Windows in the sun"
+          },
+          "gain": {
+            "name": "Solar gain (W/m²)"
+          },
+          "loss": {
+            "name": "Heat loss (W/m²)"
+          },
+          "clouds": {
+            "name": "Cloud cover (%)"
+          }
+        }
       }
     },
     "binary_sensor": {
