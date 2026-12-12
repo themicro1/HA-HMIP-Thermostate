@@ -712,6 +712,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
                     "window": index + 1,
                     "azimuth": window.azimuth,
                     "tilt": window.tilt,
+                    "name": window.name,
                     "glazing": glazing or DEFAULT_GLAZING,
                     "state": result.state,
                     "reason": result.reason,

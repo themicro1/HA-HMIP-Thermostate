@@ -58,6 +58,7 @@ from .const import (
     CONF_MIN_RADIATION,
     CONF_MODE_ENTITY,
     CONF_NAME,
+    CONF_NAME_WORDS,
     CONF_OUTDOOR_DEW_POINT,
     CONF_OUTDOOR_TEMPERATURE,
     CONF_PANELS,
@@ -66,6 +67,7 @@ from .const import (
     CONF_REMOVE,
     CONF_ROOM_PERSONS,
     CONF_SOLAR_RADIATION,
+    CONF_SUGGESTIONS,
     CONF_SURPLUS_DELTA,
     CONF_SURPLUS_ENTITY,
     CONF_SURPLUS_MAX,
@@ -78,6 +80,7 @@ from .const import (
     CONF_WINDOW_DELAY,
     CONF_WINDOW_DIRECTIONS,
     CONF_WINDOW_LIST,
+    CONF_WINDOW_NAME,
     CONF_WINDOW_TEMPERATURE,
     CONF_WINDOWS,
     CONF_WORK_DELTA,
@@ -92,9 +95,9 @@ from .const import (
     MODEL_HEATING_GROUP,
     SUBENTRY_ROOM,
 )
-from .core import shading
+from .core import shading, window_names
 from .core.climate_math import AGGREGATIONS, MEAN
-from .hub import area_of
+from .hub import area_of, room_area
 from .values import number
 
 SWITCH_DOMAINS = ["binary_sensor", "input_boolean", "switch", "person"]
@@ -257,6 +260,7 @@ def options_schema(hass: HomeAssistant, selected: Iterable[str] = ()) -> vol.Sch
             vol.Optional(CONF_BRIGHTNESS): _sensor(["illuminance", "irradiance"]),
             _default(CONF_DARK_BELOW): _number(0, 100000, 1, ""),
             _default(CONF_BRIGHT_ABOVE): _number(0, 100000, 1, ""),
+            vol.Optional(CONF_NAME_WORDS): sel.TextSelector(),
             vol.Required(CONF_GLAZING, default=DEFAULT_GLAZING): _choice(
                 list(GLAZING), "glazing"
             ),
@@ -552,6 +556,9 @@ class RoomFlow(ConfigSubentryFlow):
         self._pending: tuple[str, dict[str, Any]] | None = None
         self._windows: list[shading.Window] | None = None
         self._last_glazing: str | None = None
+        self._suggestions: list[window_names.Suggestion] | None = None
+        # Suggested windows still to be entered
+        self._queue: list[window_names.Suggestion] = []
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -692,6 +699,10 @@ class RoomFlow(ConfigSubentryFlow):
         """Show the windows of the room, add or remove one."""
         assert self._windows is not None
         options = ["window_add"]
+        if self._suggestions is None:
+            self._suggestions = self._suggest()
+        if self._suggestions:
+            options.insert(0, "window_suggest")
         if self._windows:
             options.append("window_remove")
         options.append("windows_done")
@@ -708,18 +719,33 @@ class RoomFlow(ConfigSubentryFlow):
         assert self._windows is not None
         if user_input is not None:
             self._last_glazing = user_input[CONF_GLAZING]
+            current = self._queue.pop(0) if self._queue else None
             self._windows.append(
                 shading.Window(
                     float(user_input[CONF_AZIMUTH]) % 360,
                     float(user_input[CONF_TILT]),
                     user_input[CONF_GLAZING],
+                    (user_input.get(CONF_WINDOW_NAME) or "").strip() or None,
+                    tuple(current.entity_ids) if current else (),
                 )
             )
+            if current is not None and self._suggestions:
+                self._suggestions = [s for s in self._suggestions if s is not current]
+            if self._queue:
+                return await self.async_step_window_add()
             return await self.async_step_windows()
+        current = self._queue[0] if self._queue else None
+        name = (
+            vol.Required(CONF_WINDOW_NAME, default=current.name)
+            if current
+            else vol.Optional(CONF_WINDOW_NAME)
+        )
         return self.async_show_form(
             step_id="window_add",
+            description_placeholders={"source": self._source(current)},
             data_schema=vol.Schema(
                 {
+                    name: sel.TextSelector(),
                     vol.Required(CONF_AZIMUTH, default=180): _number(0, 359, 1, "°"),
                     vol.Required(CONF_TILT, default=90): _number(0, 90, 1, "°"),
                     vol.Required(CONF_GLAZING, default=self._glazing()): _choice(
@@ -757,6 +783,88 @@ class RoomFlow(ConfigSubentryFlow):
             ),
         )
 
+    async def async_step_window_suggest(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Choose windows suggested from contacts and blinds of the room."""
+        suggestions = self._suggestions or []
+        if user_input is not None:
+            chosen = {int(i) for i in user_input.get(CONF_SUGGESTIONS, [])}
+            self._queue = [s for i, s in enumerate(suggestions) if i in chosen]
+            if self._queue:
+                return await self.async_step_window_add()
+            return await self.async_step_windows()
+        options = [
+            sel.SelectOptionDict(
+                value=str(i),
+                label=f"{s.name} ({', '.join(self._entity_name(e) for e in s.entity_ids)})",
+            )
+            for i, s in enumerate(suggestions)
+        ]
+        return self.async_show_form(
+            step_id="window_suggest",
+            data_schema=vol.Schema(
+                {
+                    vol.Optional(
+                        CONF_SUGGESTIONS, default=[o["value"] for o in options]
+                    ): sel.SelectSelector(
+                        sel.SelectSelectorConfig(
+                            options=options,
+                            multiple=True,
+                            mode=sel.SelectSelectorMode.LIST,
+                        )
+                    )
+                }
+            ),
+        )
+
+    def _source(self, current: window_names.Suggestion | None) -> str:
+        """Return where a suggested window comes from, empty for an own one."""
+        if current is None:
+            return ""
+        names = ", ".join(self._entity_name(e) for e in current.entity_ids)
+        german = self.hass.config.language.startswith("de")
+        return f"{'Vorschlag aus' if german else 'Suggested from'}: {names}"
+
+    def _entity_name(self, entity_id: str) -> str:
+        state = self.hass.states.get(entity_id)
+        return state.name if state else entity_id
+
+    def _suggest(self) -> list[window_names.Suggestion]:
+        """Suggest windows from the contacts and blinds of the room."""
+        assert self._pending is not None
+        title, data = self._pending
+        entity_ids = [
+            *window_entities(self.hass, data),
+            *(
+                e
+                for e in data.get(CONF_WINDOWS, [])
+                if e.split(".", 1)[0] in WINDOW_DOMAINS
+            ),
+        ]
+        used = {e for w in self._windows or [] for e in w.entities}
+        entity_ids = [
+            e
+            for i, e in enumerate(entity_ids)
+            if e not in used and e not in entity_ids[:i]
+        ]
+        area = room_area(self.hass, data)
+        remove = [title, *(data.get(CONF_CODE) or "").split(",")]
+        if area:
+            remove += [area.name, *area.name.split(" - ")]
+        words = [
+            w.strip()
+            for w in self._get_entry().options.get(CONF_NAME_WORDS, "").split(",")
+        ]
+        fallback = "Fenster" if self.hass.config.language.startswith("de") else "Window"
+        return window_names.suggest(
+            [(e, self._entity_name(e)) for e in entity_ids],
+            remove=[r.strip() for r in remove if r and r.strip()],
+            extra_words=[w for w in words if w],
+            known=[w.name for w in self._windows or [] if w.name],
+            fallback=fallback,
+        )
+
     async def async_step_windows_done(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
@@ -792,12 +900,49 @@ class RoomFlow(ConfigSubentryFlow):
                 f"component.{DOMAIN}.selector.glazing.options.{glazing}", glazing
             )
             tilt = f", {roof} {w.tilt:.0f}°" if w.tilt < 90 else ""
-            lines.append(f"{i + 1}: {w.azimuth:.0f}°{tilt}, {name}")
+            title = f"{w.name}: " if w.name else ""
+            lines.append(f"{i + 1}: {title}{w.azimuth:.0f}°{tilt}, {name}")
         return lines
 
     async def _list(self) -> str:
         lines = await self._labels()
         return "\n".join(f"- {line}" for line in lines) if lines else "–"
+
+
+WINDOW_DOMAINS = ("cover", "binary_sensor")
+COVER_CLASSES = (None, "window", "shutter", "blind", "awning", "curtain", "shade")
+CONTACT_CLASSES = ("window", "opening")
+
+
+def window_entities(hass: HomeAssistant, data: Mapping[str, Any]) -> list[str]:
+    """Return the contacts and blinds in the area of a room."""
+    area = room_area(hass, data)
+    if area is None:
+        return []
+    entities = er.async_get(hass)
+    devices = dr.async_get(hass)
+    found: list[str] = []
+    for entry in entities.entities.values():
+        if entry.domain not in WINDOW_DOMAINS or entry.disabled_by:
+            continue
+        area_id = entry.area_id
+        if area_id is None and entry.device_id:
+            device = devices.async_get(entry.device_id)
+            area_id = device.area_id if device else None
+        if area_id != area.id:
+            continue
+        state = hass.states.get(entry.entity_id)
+        device_class = (
+            (state.attributes.get("device_class") if state else None)
+            or entry.device_class
+            or entry.original_device_class
+        )
+        if entry.domain == "cover" and device_class not in COVER_CLASSES:
+            continue
+        if entry.domain == "binary_sensor" and device_class not in CONTACT_CLASSES:
+            continue
+        found.append(entry.entity_id)
+    return sorted(found)
 
 
 def _split(user_input: dict[str, Any]) -> tuple[str, dict[str, Any]]:

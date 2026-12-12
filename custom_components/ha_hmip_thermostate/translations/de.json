@@ -53,6 +53,7 @@
           "brightness": "Rollo: Helligkeitssensor (leer = Strahlungssensor)",
           "dark_below": "Rollo: dunkel unter (eher zu), in der Einheit des Sensors, Vorgabe 10 W/m²",
           "bright_above": "Rollo: hell über (eher auf), Vorgabe 60 W/m²",
+          "window_name_words": "Rollo: eigene Begriffe, die aus Namen von Kontakten und Rollläden entfernt werden (mit Komma getrennt)",
           "dew_margin": "Kühlen: Abstand zum Taupunkt",
           "vacation_calendar": "Urlaubskalender (optional)",
           "guest_calendar": "Gästekalender (optional)",
@@ -98,6 +99,7 @@
           "brightness": "Rollo: Helligkeitssensor (leer = Strahlungssensor)",
           "dark_below": "Rollo: dunkel unter (eher zu), in der Einheit des Sensors, Vorgabe 10 W/m²",
           "bright_above": "Rollo: hell über (eher auf), Vorgabe 60 W/m²",
+          "window_name_words": "Rollo: eigene Begriffe, die aus Namen von Kontakten und Rollläden entfernt werden (mit Komma getrennt)",
           "dew_margin": "Kühlen: Abstand zum Taupunkt",
           "vacation_calendar": "Urlaubskalender (optional)",
           "guest_calendar": "Gästekalender (optional)",
@@ -212,6 +214,7 @@
           "title": "Fenster für die Rollo-Empfehlung",
           "description": "Eingetragene Fenster:\n{windows}",
           "menu_options": {
+            "window_suggest": "Fenster aus Kontakten und Rollläden des Raums vorschlagen",
             "window_add": "Fenster hinzufügen",
             "window_remove": "Fenster entfernen",
             "windows_done": "Fertig, Raum speichern"
@@ -219,7 +222,9 @@
         },
         "window_add": {
           "title": "Fenster hinzufügen",
+          "description": "{source}",
           "data": {
+            "window_name": "Name",
             "azimuth": "Himmelsrichtung",
             "tilt": "Neigung",
             "glazing": "Verglasung"
@@ -228,6 +233,13 @@
             "azimuth": "Wohin das Fenster schaut: Nord 0°, Ost 90°, Süd 180°, West 270°.",
             "tilt": "90° für ein senkrechtes Fenster, kleiner für ein Dachfenster (z. B. 35°), 0° für ein Flachdachfenster.",
             "glazing": "Vorbelegt mit der zuletzt gewählten Verglasung."
+          }
+        },
+        "window_suggest": {
+          "title": "Fenster vorschlagen",
+          "description": "Gefunden in den Fensterkontakten und Rollläden des Raums (gleicher Bereich). Typische Wörter wie Rollladen, Kontakt oder gekippt sind aus den Namen entfernt, Kontakt und Rollladen desselben Fensters sind zusammengefasst. Für jedes ausgewählte Fenster fragt der nächste Schritt Richtung, Neigung und Verglasung ab.",
+          "data": {
+            "suggestions": "Diese Fenster anlegen"
           }
         },
         "window_remove": {
@@ -412,6 +424,39 @@
       },
       "shading_window": {
         "name": "Rollo-Empfehlung Fenster {number} ({direction})",
+        "state": {
+          "open": "Auf",
+          "closed": "Zu",
+          "shade": "Schattieren"
+        },
+        "state_attributes": {
+          "reason": {
+            "name": "Grund",
+            "state": {
+              "dark": "Nacht oder dunkel",
+              "no_sun": "Keine Sonne auf den Fenstern",
+              "cloudy": "Zu wenig Sonne",
+              "sun_too_warm": "Sonne, Raum warm genug",
+              "sun_heats": "Sonne bringt mehr, als das Fenster verliert",
+              "loss_exceeds_gain": "Fenster verliert mehr, als die Sonne bringt"
+            }
+          },
+          "sunny_windows": {
+            "name": "Fenster in der Sonne"
+          },
+          "gain": {
+            "name": "Sonnengewinn (W/m²)"
+          },
+          "loss": {
+            "name": "Wärmeverlust (W/m²)"
+          },
+          "pending": {
+            "name": "Wechselt bald zu"
+          }
+        }
+      },
+      "shading_window_named": {
+        "name": "Rollo-Empfehlung {name}",
         "state": {
           "open": "Auf",
           "closed": "Zu",

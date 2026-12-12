@@ -151,13 +151,16 @@ class WindowShadingSensor(HubEntity, SensorEntity):
         self, hub: Hub, room_id: str, index: int, window: shading.Window
     ) -> None:
         """Initialize."""
-        super().__init__(hub, "shading_window", room_id)
+        super().__init__(
+            hub, "shading_window_named" if window.name else "shading_window", room_id
+        )
         self._index = index
         self._attr_unique_id = f"{room_id}_shading_window_{index}"
         self._attr_translation_placeholders = {
             "number": str(index + 1),
             "direction": f"{window.azimuth:.0f}"
             + (f"/{window.tilt:.0f}" if window.tilt < 90 else ""),
+            "name": window.name or "",
         }
 
     def _window(self) -> dict[str, Any]:
