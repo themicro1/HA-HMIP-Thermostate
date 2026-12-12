@@ -62,7 +62,7 @@ async def test_edit_windows(hass, freezer, entry):
     await hass.async_block_till_done()
     flow, result, room = await _reconfigure(hass, entry, {"edit_windows": True})
     assert result["type"] is FlowResultType.MENU
-    assert result["menu_options"] == ["window_add", "windows_done"]
+    assert result["menu_options"] == ["window_suggest", "window_add", "windows_done"]
     result = await flow.async_configure(
         result["flow_id"], {"next_step_id": "window_add"}
     )
@@ -89,7 +89,12 @@ async def test_edit_windows(hass, freezer, entry):
     result = await flow.async_configure(
         result["flow_id"], {"azimuth": 270, "tilt": 90, "glazing": "double"}
     )
-    assert result["menu_options"] == ["window_add", "window_remove", "windows_done"]
+    assert result["menu_options"] == [
+        "window_suggest",
+        "window_add",
+        "window_remove",
+        "windows_done",
+    ]
     result = await flow.async_configure(
         result["flow_id"], {"next_step_id": "window_remove"}
     )
@@ -180,6 +185,9 @@ def test_window_names():
     # Windows entered already are not suggested again.
     found = window_names.suggest(entities[:3], known=["Fenster re"])
     assert [s.name for s in found] == ["Tür"]
+    # A bare "Fenster" entered by hand hides no named window.
+    found = window_names.suggest(entities[:3], known=["Fenster"])
+    assert sorted(s.name for s in found) == ["Fenster re", "Tür"]
     # Own words
     assert (
         window_names.clean("Wohnen Markise Süd Antrieb", ["Wohnen"], ["Antrieb"])
@@ -230,8 +238,13 @@ async def test_suggest_windows(hass, freezer, entry):
         result["flow_id"],
         {"window_name": "Süd", "azimuth": 180, "tilt": 90, "glazing": "double"},
     )
-    # Nothing left to suggest
-    assert "window_suggest" not in result["menu_options"]
+    # Nothing left to suggest: the step says why.
+    result = await flow.async_configure(
+        result["flow_id"], {"next_step_id": "window_suggest"}
+    )
+    assert result["step_id"] == "window_suggest_none"
+    assert result["description_placeholders"]["area"] == "1 - Wohnen"
+    result = await flow.async_configure(result["flow_id"], {})
     assert "Süd" in result["description_placeholders"]["windows"]
     result = await flow.async_configure(
         result["flow_id"], {"next_step_id": "windows_done"}

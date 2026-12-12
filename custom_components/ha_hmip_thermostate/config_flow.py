@@ -36,6 +36,8 @@ from .const import (
     CONF_CLIMATE,
     CONF_CODE,
     CONF_CONTROL_THERMOSTAT,
+    CONF_COOLING,
+    CONF_COOLING_MODE,
     CONF_DARK_BELOW,
     CONF_DAY_END,
     CONF_DAY_START,
@@ -65,6 +67,7 @@ from .const import (
     CONF_PERSONS,
     CONF_PREHEAT,
     CONF_REMOVE,
+    CONF_ROOM_MODE_ENTITY,
     CONF_ROOM_PERSONS,
     CONF_SOLAR_RADIATION,
     CONF_SUGGESTIONS,
@@ -86,6 +89,8 @@ from .const import (
     CONF_WINDOWS,
     CONF_WORK_DELTA,
     CONF_WORK_ZONES,
+    COOLING_GROUP,
+    COOLING_MODES,
     DEFAULT_DAY_END,
     DEFAULT_DAY_START,
     DEFAULT_GLAZING,
@@ -318,6 +323,21 @@ ROOM_SCHEMA = vol.Schema(
         vol.Optional(CONF_WINDOWS): _entity(["binary_sensor", "cover"], multiple=True),
         vol.Optional(CONF_WINDOW_DELAY): _number(0, 60, 1, "min"),
         vol.Optional(CONF_WINDOW_TEMPERATURE): _temperature(),
+        vol.Optional(CONF_COOLING, default=True): bool,
+        vol.Required(CONF_COOLING_MODE, default=COOLING_GROUP): _choice(
+            list(COOLING_MODES), "cooling_mode"
+        ),
+        vol.Optional(CONF_ROOM_MODE_ENTITY): _entity(
+            [
+                "select",
+                "input_select",
+                "switch",
+                "input_boolean",
+                "binary_sensor",
+                "sensor",
+            ]
+        ),
+        vol.Optional(CONF_DEW_MARGIN): _number(1, 6, 0.5, "K"),
         vol.Optional(CONF_HUMIDITY_LIMIT): _number(40, 90, 1, "%"),
         vol.Optional(CONF_HUMIDITY_FLOOR): _temperature(),
     }
@@ -616,7 +636,7 @@ class RoomFlow(ConfigSubentryFlow):
             self._own_id = subentry.subentry_id
         return self.async_show_menu(
             step_id="reconfigure",
-            menu_options=[ALL_PAGES, *PAGES, SAVE],
+            menu_options=[ALL_PAGES, *self._pages(), SAVE],
             description_placeholders={"room": self._values[CONF_NAME]},
         )
 
@@ -624,8 +644,20 @@ class RoomFlow(ConfigSubentryFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Go through every page."""
-        self._sequence = list(PAGES)
+        self._sequence = self._pages()
         return await self._next()
+
+    def _pages(self) -> list[str]:
+        """Return the pages, cooling only if the room may cool."""
+        cooling = (self._values or {}).get(CONF_COOLING, True)
+        return [p for p in PAGES if p != "cooling" or cooling]
+
+    def _falmot(self) -> str | None:
+        """Return the mode entity of the actuator of the room, if one is found."""
+        hub = getattr(self._get_entry(), "runtime_data", None)
+        if hub is None or self._values is None or CONF_CLIMATE not in self._values:
+            return None
+        return hub.falmot.of(hub._thermostats(self._values))  # noqa: SLF001
 
     async def _next(self) -> SubentryFlowResult:
         """Show the next page of "everything", or the menu, or save."""
@@ -659,6 +691,12 @@ class RoomFlow(ConfigSubentryFlow):
         """Raises and humidity."""
         return await self._page("comfort", user_input)
 
+    async def async_step_cooling(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Where heating or cooling comes from, dew point margin."""
+        return await self._page("cooling", user_input)
+
     async def async_step_window_sensors(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
@@ -680,6 +718,21 @@ class RoomFlow(ConfigSubentryFlow):
             errors = self._check(values, self._own_id)
             if not errors:
                 self._values = values
+                if (
+                    page == "general"
+                    and self._sequence
+                    and not values.get(CONF_COOLING, True)
+                ):
+                    self._sequence = [p for p in self._sequence if p != "cooling"]
+                if page == "general" and values.get(CONF_COOLING, True):
+                    # Switched on: the cooling page comes along with "everything".
+                    if self._sequence and "cooling" not in self._sequence:
+                        self._sequence.insert(
+                            self._sequence.index("window_sensors")
+                            if "window_sensors" in self._sequence
+                            else len(self._sequence),
+                            "cooling",
+                        )
                 if page == "window_sensors":
                     self._windows = shading.windows_of(values)
                     self._suggestions = None
@@ -695,11 +748,33 @@ class RoomFlow(ConfigSubentryFlow):
                 *self._values.get(CONF_ROOM_PERSONS, []),
             ],
         )
+        falmot = self._falmot() if page == "cooling" else None
+        if falmot:
+            # The actuator decides, nothing to choose.
+            keys = (CONF_DEW_MARGIN,)
         schema = vol.Schema({k: v for k, v in schema.schema.items() if k in keys})
+        source = ""
+        if page == "cooling":
+            german = self.hass.config.language.startswith("de")
+            if falmot:
+                source = (
+                    f"Heizen oder Kühlen kommt vom FALMOT {self._entity_name(falmot)}."
+                    if german
+                    else f"Heating or cooling comes from the actuator {self._entity_name(falmot)}."
+                )
+            else:
+                source = (
+                    "Kein FALMOT gefunden. „Gruppe“ folgt dem globalen Heizen/Kühlen, „Allein“ einer eigenen Entität."
+                    if german
+                    else "No actuator found. “Group” follows the global heating/cooling, “Alone” an own entity."
+                )
         return self.async_show_form(
             step_id=page,
             data_schema=self.add_suggested_values_to_schema(schema, shown),
-            description_placeholders={"room": self._values[CONF_NAME]},
+            description_placeholders={
+                "room": self._values[CONF_NAME],
+                "source": source,
+            },
             errors=errors,
         )
 
@@ -765,11 +840,10 @@ class RoomFlow(ConfigSubentryFlow):
     ) -> SubentryFlowResult:
         """Show the windows of the room, add or remove one."""
         assert self._windows is not None
-        options = ["window_add"]
+        # Always offered: without suggestions it says why.
+        options = ["window_suggest", "window_add"]
         if self._suggestions is None:
             self._suggestions = self._suggest()
-        if self._suggestions:
-            options.insert(0, "window_suggest")
         if self._windows:
             options.append("window_remove")
         options.append("windows_done")
@@ -867,6 +941,11 @@ class RoomFlow(ConfigSubentryFlow):
             if self._queue:
                 return await self.async_step_window_add()
             return await self.async_step_windows()
+        if not suggestions:
+            return self.async_show_form(
+                step_id="window_suggest_none",
+                description_placeholders={"area": self._area_name()},
+            )
         options = [
             sel.SelectOptionDict(
                 value=str(i),
@@ -898,6 +977,16 @@ class RoomFlow(ConfigSubentryFlow):
         names = ", ".join(self._entity_name(e) for e in current.entity_ids)
         german = self.hass.config.language.startswith("de")
         return f"{'Vorschlag aus' if german else 'Suggested from'}: {names}"
+
+    async def async_step_window_suggest_none(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Nothing to suggest: back to the windows."""
+        return await self.async_step_windows()
+
+    def _area_name(self) -> str:
+        area = room_area(self.hass, self._values or {})
+        return area.name if area else "–"
 
     def _entity_name(self, entity_id: str) -> str:
         state = self.hass.states.get(entity_id)
@@ -975,8 +1064,32 @@ class RoomFlow(ConfigSubentryFlow):
                 f"component.{DOMAIN}.selector.glazing.options.{glazing}", glazing
             )
             tilt = f", {roof} {w.tilt:.0f}°" if w.tilt < 90 else ""
-            title = f"{w.name}: " if w.name else ""
-            lines.append(f"{i + 1}: {title}{w.azimuth:.0f}°{tilt}, {name}")
+            title = f"{w.name} – " if w.name else ""
+            points = (
+                (
+                    "Nord",
+                    "Nordost",
+                    "Ost",
+                    "Südost",
+                    "Süd",
+                    "Südwest",
+                    "West",
+                    "Nordwest",
+                )
+                if language.startswith("de")
+                else (
+                    "north",
+                    "northeast",
+                    "east",
+                    "southeast",
+                    "south",
+                    "southwest",
+                    "west",
+                    "northwest",
+                )
+            )
+            point = points[round(w.azimuth / 45) % 8]
+            lines.append(f"{i + 1}: {title}{point} ({w.azimuth:.0f}°){tilt}, {name}")
         return lines
 
     async def _list(self) -> str:
@@ -1180,6 +1293,7 @@ PAGES: dict[str, tuple[str, ...]] = {
         CONF_AREA,
         CONF_MIN,
         CONF_MAX,
+        CONF_COOLING,
     ),
     "sensors": (
         CONF_CONTROL_THERMOSTAT,
@@ -1205,6 +1319,9 @@ PAGES: dict[str, tuple[str, ...]] = {
         CONF_HUMIDITY_LIMIT,
         CONF_HUMIDITY_FLOOR,
     ),
+    # Only with cooling on; without an actuator found, also where heating or
+    # cooling comes from
+    "cooling": (CONF_COOLING_MODE, CONF_ROOM_MODE_ENTITY, CONF_DEW_MARGIN),
     "window_sensors": (CONF_WINDOWS, CONF_WINDOW_DELAY),
 }
 ALL_PAGES = "room_all"

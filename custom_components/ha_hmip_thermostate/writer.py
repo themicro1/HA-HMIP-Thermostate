@@ -124,8 +124,8 @@ class Writer:
             and hub.switch(SWITCH_AUTOMATIC, room_id)
             and hub.switch(SWITCH_WRITE, room_id)
             and (
-                hub.mode == MODE_HEATING
-                or (hub.mode == MODE_COOLING and hub.switch(SWITCH_COOLING, room_id))
+                (mode := hub.room_mode(room_id)[0]) == MODE_HEATING
+                or (mode == MODE_COOLING and hub.switch(SWITCH_COOLING, room_id))
             )
         )
 
@@ -163,9 +163,11 @@ class Writer:
             return
         entities = [group, *data.get(CONF_PANELS, [])]
         cooling = bool(room["cooling"])
+        # A floor heating actuator switches its thermostats and P4 itself.
+        by_actuator = room.get("mode_source") == "falmot"
 
         # 0. Heating or cooling
-        if await self._heating_cooling(entities, cooling):
+        if not by_actuator and await self._heating_cooling(entities, cooling):
             self._again()
             return
         if room["p1" if not cooling else "p4"] is None:
@@ -191,6 +193,8 @@ class Writer:
             profile = "P1"
         switched = False
         for entity_id in entities:
+            if cooling and by_actuator:
+                continue
             if cooling:
                 current = self.hass.states.get(entity_id)
                 if (

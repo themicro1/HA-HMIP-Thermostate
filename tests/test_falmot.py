@@ -1,0 +1,121 @@
+"""Heating or cooling per room from the floor heating actuator."""
+
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from homeassistant.core import SupportsResponse
+from homeassistant.helpers import device_registry as dr, entity_registry as er
+
+from .conftest import PANEL, set_climate
+
+
+def _actuator(hass, mode="heating"):
+    owner = MockConfigEntry(domain="homematicip_local")
+    owner.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=owner.entry_id,
+        identifiers={("homematicip_local", "002CA4099D5839")},
+        model="HmIPW-FALMOT-C12",
+    )
+    entity = er.async_get(hass).async_get_or_create(
+        "select",
+        "homematicip_local",
+        "falmot_mode",
+        device_id=device.id,
+        suggested_object_id="falmot_mode",
+    )
+    hass.states.async_set(entity.entity_id, mode, {"options": ["heating", "cooling"]})
+    calls = []
+
+    async def peers(call):
+        calls.append(call.data["device_id"])
+        return {"002CA4099D5839": ["001CE4099DBF2A:7", "001CE4099DBF2A:7"]}
+
+    hass.services.async_register(
+        "homematicip_local",
+        "get_link_peers",
+        peers,
+        supports_response=SupportsResponse.ONLY,
+    )
+    return entity.entity_id, calls
+
+
+async def test_room_follows_its_actuator(hass, entry):
+    hub = entry.runtime_data
+    room_id = next(iter(entry.subentries))
+    assert hub.room_mode(room_id) == ("heating", "global", None)
+
+    mode, calls = _actuator(hass)
+    # The panel is linked to the actuator.
+    set_climate(hass, PANEL, 21.5, max_temp=22.0, address="001CE4099DBF2A:1")
+    await hub.falmot.async_refresh()
+    await hass.async_block_till_done()
+    assert calls
+    assert hub.room_mode(room_id) == ("heating", "falmot", mode)
+
+    hass.states.async_set(mode, "cooling", {"options": ["heating", "cooling"]})
+    await hass.async_block_till_done()
+    assert hub.room_mode(room_id)[0] == "cooling"
+    hub.recalculate()
+    room = hub.data["rooms"][room_id]
+    assert (room["mode"], room["mode_source"]) == ("cooling", "falmot")
+    # The actuator switches the thermostats itself: nothing to write.
+    assert not [
+        c
+        for c in hass.services.async_services().get("homematicip_local", {})
+        if c == "set_device_value"
+    ]
+    # The global mode stays heating.
+    assert hub.mode == "heating"
+
+    # Cooling off for the room: it never cools.
+    room = entry.subentries[room_id]
+    hass.config_entries.async_update_subentry(
+        entry, room, data={**room.data, "cooling": False}
+    )
+    await hass.async_block_till_done()
+    hub = entry.runtime_data
+    assert hub.room_mode(room_id) == ("heating", "off", None)
+
+
+async def test_room_alone_has_its_own_entity(hass, entry):
+    room_id = next(iter(entry.subentries))
+    room = entry.subentries[room_id]
+    hass.states.async_set("input_boolean.ac", "on")
+    hass.config_entries.async_update_subentry(
+        entry,
+        room,
+        data={
+            **room.data,
+            "cooling_mode": "alone",
+            "room_mode_entity": "input_boolean.ac",
+        },
+    )
+    await hass.async_block_till_done()
+    hub = entry.runtime_data
+    assert hub.room_mode(room_id) == ("cooling", "alone", "input_boolean.ac")
+
+
+async def test_cooling_page_only_when_on(hass, entry):
+    flow = hass.config_entries.subentries
+    room_id = next(iter(entry.subentries))
+    result = await flow.async_init(
+        (entry.entry_id, "room"),
+        context={"source": "reconfigure", "subentry_id": room_id},
+    )
+    assert "cooling" in result["menu_options"]
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "cooling"})
+    keys = [str(k) for k in result["data_schema"].schema]
+    assert keys == ["cooling_mode", "room_mode_entity", "dew_margin"]
+    assert "Kein FALMOT" in result["description_placeholders"]["source"]
+    result = await flow.async_configure(result["flow_id"], {"cooling_mode": "group"})
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "general"})
+    result = await flow.async_configure(
+        result["flow_id"],
+        {
+            "name": "Wohnen",
+            "climate": "climate.group",
+            "heating_type": "underfloor",
+            "cooling": False,
+        },
+    )
+    assert "cooling" not in result["menu_options"]

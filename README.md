@@ -42,10 +42,17 @@ Unter „Raum ändern“ bei „Anhebung in 1-K-Stufen bis“ ein Maximum eintra
 
 > ⚠️ **Noch nicht getestet:** Das Umschalten auf Kühlen und das Kühlen selbst sind bisher nur in den automatischen Tests geprüft, nicht an echten Thermostaten. Ob die Geräte HEATING_COOLING und ACTIVE_PROFILE wie erwartet übernehmen, zeigt erst die nächste Kühlsaison. Bis dahin bitte beim ersten Kühlen genau hinschauen oder den Schalter „Kühlen“ in den Räumen ausschalten.
 
-Ob geheizt oder gekühlt wird, entscheidet die Entität unter **Konfigurieren** („Heizen / Kühlen“). Beim Kühlen gilt:
+Ob ein Raum heizt oder kühlt, entscheidet je Raum (Raum ändern → Kühlen):
+
+- **FALMOT:** Hängen die Thermostate des Raums an einem Fußbodenheizungsaktor (HmIPW-FALMOT), folgt der Raum dessen „Betriebsmodus“. Die Zuordnung liest die Integration aus den Verknüpfungen der CCU (beim Start und alle 6 Stunden, nur lesend). Zwei FALMOTs können verschieden stehen. Auf Kühlen und P4 schaltet hier die CCU selbst, die Integration schreibt dafür nichts.
+- **Ohne FALMOT, „Gruppe“:** wie bisher die Entität unter **Konfigurieren** („Heizen / Kühlen“).
+- **Ohne FALMOT, „Allein“:** eine eigene Entität des Raums (Zustand cooling, cool, kühlen oder on bedeutet Kühlen).
+- **Kühlen aus** (unter Allgemeines): Der Raum kühlt nie, die Seite „Kühlen“ verschwindet.
+
+Beim Kühlen gilt:
 
 - **Grundwert ist P4.** Du pflegst P4 in der CCU wie P1. Zum Start füllt die Aktion `ha_hmip_thermostate.fill_cooling_profile` P4 einmalig mit P1 + 2 K, in der Gruppe und in den Bedienteilen. Danach bleibt P4 unberührt, nur die Bedienteile bekommen Änderungen der Gruppe.
-- **Umschalten:** In Räumen mit „Auf Thermostate schreiben“ stellt die Integration Gruppe und Bedienteile auf Kühlen (Parameter HEATING_COOLING) und aktiviert P4. Zurück beim Heizen entsprechend.
+- **Umschalten (ohne FALMOT):** In Räumen mit „Auf Thermostate schreiben“ stellt die Integration Gruppe und Bedienteile auf Kühlen (Parameter HEATING_COOLING) und aktiviert P4. Zurück beim Heizen entsprechend.
 - **Untergrenze:** Taupunkt im Raum + 3 K (unter **Konfigurieren** änderbar).
 - **Spiegelbildlich:** Abwesenheit hebt um die Absenkwerte an, das EMS-Signal senkt ab (fest oder in Stufen, bis zur Taupunktgrenze). Fenster offen, Urlaub und „weiter weg“ schalten das Kühlen praktisch ab (so warm wie erlaubt).
 - Räume mit ausgeschaltetem Schalter „Kühlen“ bleiben auf Heizen und zeigen „Kühlen aus“.

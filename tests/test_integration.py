@@ -424,7 +424,14 @@ async def test_room_flow(hass, entry):
             result = await flow.async_configure(
                 result["flow_id"], {"next_step_id": "windows_done"}
             )
-    assert pages == ["general", "sensors", "presence", "comfort", "window_sensors"]
+    assert pages == [
+        "general",
+        "sensors",
+        "presence",
+        "comfort",
+        "cooling",
+        "window_sensors",
+    ]
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert hass.states.get("sensor.hmip_bad_soll") is not None
@@ -458,6 +465,7 @@ async def test_room_flow_rejects_used_group(hass, entry):
         "sensors",
         "presence",
         "comfort",
+        "cooling",
         "window_sensors",
         "room_save",
     ]
