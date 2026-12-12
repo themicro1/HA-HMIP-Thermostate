@@ -14,7 +14,7 @@ Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (
 - Fenster aus anderen Quellen
 - Manuelle Änderungen am Thermostat erkennen, mit wählbarem Ende, sowie Partymodus
 - Temperaturanhebung, wenn das EMS „wärmer“ meldet (PV-Überschuss oder günstiger Strom, ein gemeinsames Signal): je Raum gar nicht, immer oder nur tagsüber, als feste Anhebung oder in 1-K-Stufen bis zu einem Maximum. Die nächste Stufe kommt erst, wenn die Hälfte der angehobenen Räume ihr Ziel erreicht hat.
-- Kühlen mit eigenem Wochenprogramm P4, nie unter Taupunkt + 3 K, je Raum abschaltbar
+- Kühlen mit eigenem Wochenprogramm P4, nie unter Taupunkt + 3 K, je Raum abschaltbar (**noch nicht am Gerät getestet**, siehe [Kühlen](#kühlen))
 - Binärsensor „Wärmepumpe: Anhebung erwünscht“, solange ein angehobener Raum sein Ziel noch nicht erreicht hat
 - Profile P2 (Arbeit/Schule) und P3 (alle weg) aus P1 berechnen
 - Raumtemperatur, Feuchte und ungünstigster Taupunkt aus mehreren Fühlern
@@ -30,6 +30,8 @@ Zonen, Werte und Uhrzeiten stehen unter **Konfigurieren**, Abweichungen je Raum 
 Unter „Raum ändern“ bei „Anhebung in 1-K-Stufen bis“ ein Maximum eintragen, zum Beispiel 23 °C. Ohne Eintrag bleibt es bei der festen Anhebung. Meldet das EMS „wärmer“, beginnen alle Räume mit Stufen bei +1 K. Haben mindestens die Hälfte dieser Räume ihr Ziel erreicht, folgt +2 K und so weiter, bis jeder Raum sein Maximum hat. Meldet das EMS nicht mehr „wärmer“, geht es zurück auf 0. Die Stufe übersteht einen Neustart.
 
 ## Kühlen
+
+> ⚠️ **Noch nicht getestet:** Das Umschalten auf Kühlen und das Kühlen selbst sind bisher nur in den automatischen Tests geprüft, nicht an echten Thermostaten. Ob die Geräte HEATING_COOLING und ACTIVE_PROFILE wie erwartet übernehmen, zeigt erst die nächste Kühlsaison. Bis dahin bitte beim ersten Kühlen genau hinschauen oder den Schalter „Kühlen“ in den Räumen ausschalten.
 
 Ob geheizt oder gekühlt wird, entscheidet die Entität unter **Konfigurieren** („Heizen / Kühlen“). Beim Kühlen gilt:
 
