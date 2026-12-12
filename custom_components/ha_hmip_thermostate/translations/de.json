@@ -53,7 +53,7 @@
           "solar_radiation": "Rollo: Sensor für die Sonnenstrahlung",
           "min_radiation": "Rollo: Sonne zählt ab dieser Strahlung",
           "outdoor_temperature": "Rollo: Temperatur draußen, Sensor oder Wetter-Entität (leer = erste Wetter-Entität, z. B. Met.no)",
-          "glazing": "Rollo: Art der Fenster (für die Wärmebilanz)",
+          "glazing": "Rollo: Verglasung, Vorgabe für Fenster ohne eigene Angabe (für die Wärmebilanz)",
           "brightness": "Rollo: Helligkeitssensor (leer = Strahlungssensor)",
           "dark_below": "Rollo: dunkel unter (eher zu), in der Einheit des Sensors, Vorgabe 10 W/m²",
           "bright_above": "Rollo: hell über (eher auf), Vorgabe 60 W/m²",
@@ -102,7 +102,7 @@
           "solar_radiation": "Rollo: Sensor für die Sonnenstrahlung",
           "min_radiation": "Rollo: Sonne zählt ab dieser Strahlung",
           "outdoor_temperature": "Rollo: Temperatur draußen, Sensor oder Wetter-Entität (leer = erste Wetter-Entität, z. B. Met.no)",
-          "glazing": "Rollo: Art der Fenster (für die Wärmebilanz)",
+          "glazing": "Rollo: Verglasung, Vorgabe für Fenster ohne eigene Angabe (für die Wärmebilanz)",
           "brightness": "Rollo: Helligkeitssensor (leer = Strahlungssensor)",
           "dark_below": "Rollo: dunkel unter (eher zu), in der Einheit des Sensors, Vorgabe 10 W/m²",
           "bright_above": "Rollo: hell über (eher auf), Vorgabe 60 W/m²",
@@ -158,11 +158,17 @@
             "vacation_temperature": "Temperatur im Urlaub (leer: wie global)",
             "surplus_delta": "Anhebung durch das EMS (leer: wie global)",
             "away_delay": "Erst absenken nach Abwesenheit von (leer: sofort)",
-            "windows": "Fensterkontakte, die nicht in der CCU-Gruppe sind",
+            "windows": "Fensterkontakte oder motorische Fenster, die nicht in der CCU-Gruppe sind",
             "window_delay": "Fenster gilt als offen nach (leer: 1 min)",
             "surplus_max": "Anhebung in 1-K-Stufen bis (leer: feste Anhebung)",
             "guests": "Gäste aus dem Gästekalender zählen hier als anwesend",
-            "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)"
+            "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)",
+            "humidity_limit": "Feuchte: zu feucht ab (leer: wie global)",
+            "humidity_floor": "Feuchte: dann mindestens (leer: wie global)",
+            "ventilation": "Lüftung bei zu hoher Feuchte",
+            "dehumidifier": "Entfeuchter bei zu hoher Feuchte",
+            "auto_windows": "Automatische Fenster (nur bei trockenerer Außenluft und ohne Regen)",
+            "edit_windows": "Rollo: Fenster und Verglasung bearbeiten (nächster Schritt)"
           },
           "data_description": {
             "work_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
@@ -194,17 +200,51 @@
             "vacation_temperature": "Temperatur im Urlaub (leer: wie global)",
             "surplus_delta": "Anhebung durch das EMS (leer: wie global)",
             "away_delay": "Erst absenken nach Abwesenheit von (leer: sofort)",
-            "windows": "Fensterkontakte, die nicht in der CCU-Gruppe sind",
+            "windows": "Fensterkontakte oder motorische Fenster, die nicht in der CCU-Gruppe sind",
             "window_delay": "Fenster gilt als offen nach (leer: 1 min)",
             "surplus_max": "Anhebung in 1-K-Stufen bis (leer: feste Anhebung)",
             "guests": "Gäste aus dem Gästekalender zählen hier als anwesend",
-            "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)"
+            "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)",
+            "humidity_limit": "Feuchte: zu feucht ab (leer: wie global)",
+            "humidity_floor": "Feuchte: dann mindestens (leer: wie global)",
+            "ventilation": "Lüftung bei zu hoher Feuchte",
+            "dehumidifier": "Entfeuchter bei zu hoher Feuchte",
+            "auto_windows": "Automatische Fenster (nur bei trockenerer Außenluft und ohne Regen)",
+            "edit_windows": "Rollo: Fenster und Verglasung bearbeiten (nächster Schritt)"
           },
           "data_description": {
             "work_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
             "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
             "temperature_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Hat die Gruppe mehrere Thermostate (z. B. mehrere Heizkörperthermostate oder Wandthermostat und Heizkörperthermostat), sind beim Anlegen alle vorausgewählt und werden gemittelt. Einzelne kannst du hier abwählen.",
             "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst."
+          }
+        },
+        "windows": {
+          "title": "Fenster für die Rollo-Empfehlung",
+          "description": "Eingetragene Fenster:\n{windows}",
+          "menu_options": {
+            "window_add": "Fenster hinzufügen",
+            "window_remove": "Fenster entfernen",
+            "windows_done": "Fertig, Raum speichern"
+          }
+        },
+        "window_add": {
+          "title": "Fenster hinzufügen",
+          "data": {
+            "azimuth": "Himmelsrichtung",
+            "tilt": "Neigung",
+            "glazing": "Verglasung"
+          },
+          "data_description": {
+            "azimuth": "Wohin das Fenster schaut: Nord 0°, Ost 90°, Süd 180°, West 270°.",
+            "tilt": "90° für ein senkrechtes Fenster, kleiner für ein Dachfenster (z. B. 35°), 0° für ein Flachdachfenster.",
+            "glazing": "Vorbelegt mit der zuletzt gewählten Verglasung."
+          }
+        },
+        "window_remove": {
+          "title": "Fenster entfernen",
+          "data": {
+            "remove": "Diese Fenster entfernen"
           }
         }
       },

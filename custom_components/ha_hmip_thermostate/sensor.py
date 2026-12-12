@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import reasons
-from .const import CONF_WINDOW_DIRECTIONS, MODE_COOLING, MODE_HEATING
+from .const import MODE_COOLING, MODE_HEATING
 from .core import shading
 from .entity import HubEntity
 from .hub import Hub, HubConfigEntry
@@ -35,12 +35,8 @@ async def async_setup_entry(
             ReasonSensor(hub, room_id, texts),
             DewPointSensor(hub, "dew_point", room_id),
         ]
-        if directions := hub.rooms[room_id].data.get(CONF_WINDOW_DIRECTIONS):
+        if windows := shading.windows_of(hub.rooms[room_id].data):
             entities.append(ShadingSensor(hub, "shading", room_id))
-            try:
-                windows = shading.parse_windows(directions)
-            except ValueError:
-                windows = []
             if len(windows) > 1:
                 entities.extend(
                     WindowShadingSensor(hub, room_id, index, window)
@@ -178,4 +174,7 @@ class WindowShadingSensor(HubEntity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return why."""
         item = self._window()
-        return {key: item.get(key) for key in ("reason", "gain", "loss", "pending")}
+        return {
+            key: item.get(key)
+            for key in ("reason", "gain", "loss", "pending", "glazing")
+        }

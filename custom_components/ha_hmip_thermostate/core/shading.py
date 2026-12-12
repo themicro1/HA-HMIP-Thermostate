@@ -5,8 +5,10 @@ Only a recommendation: the automation of the blinds decides itself.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 import math
+from typing import Any
 
 OPEN = "open"
 CLOSED = "closed"
@@ -40,6 +42,8 @@ class Window:
 
     azimuth: float
     tilt: float = 90.0
+    # Kind of glazing, None: as the room or the global setting
+    glazing: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +73,36 @@ def parse_windows(text: str | None) -> list[Window]:
         except ValueError as err:
             raise ValueError(part) from err
     return windows
+
+
+def windows_of(data: Mapping[str, Any]) -> list[Window]:
+    """Return the windows of a room.
+
+    Stored as a list with the glazing of each window; rooms from before have
+    the directions as text and one glazing for all.
+    """
+    if (items := data.get("window_list")) is not None:
+        return [
+            Window(
+                float(item["azimuth"]) % 360,
+                float(item.get("tilt", 90.0)),
+                item.get("glazing"),
+            )
+            for item in items
+        ]
+    try:
+        windows = parse_windows(data.get("window_directions"))
+    except ValueError:
+        return []
+    glazing = data.get("glazing")
+    return [Window(w.azimuth, w.tilt, glazing) for w in windows]
+
+
+def window_items(windows: list[Window]) -> list[dict[str, Any]]:
+    """Return the windows as they are stored."""
+    return [
+        {"azimuth": w.azimuth, "tilt": w.tilt, "glazing": w.glazing} for w in windows
+    ]
 
 
 def incidence(window: Window, elevation: float, azimuth: float) -> float:

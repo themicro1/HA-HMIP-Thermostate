@@ -76,7 +76,6 @@ from .const import (
     CONF_TEMPERATURE_SENSORS,
     CONF_VACATION_CALENDAR,
     CONF_VENTILATION,
-    CONF_WINDOW_DIRECTIONS,
     CONF_WINDOWS,
     CONF_WORK_DELTA,
     CONF_WORK_ZONES,
@@ -107,7 +106,7 @@ from .const import (
 from .core import climate_math, engine, profiles, schedule, shading
 from .humidity import Humidity
 from .situation import Situation
-from .values import is_usable, number
+from .values import is_usable, number, window_open
 from .watchdog import Watchdog
 from .writer import Writer
 
@@ -658,14 +657,11 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         target: float | None,
     ) -> dict[str, Any] | None:
         """Recommend what the blinds of a room should do."""
-        try:
-            windows = shading.parse_windows(data.get(CONF_WINDOW_DIRECTIONS))
-        except ValueError:
+        windows = shading.windows_of(data)
+        if not windows:
             return None
         sun = self.hass.states.get("sun.sun")
         options = self.config_entry.options
-        glazing = data.get(CONF_GLAZING) or options.get(CONF_GLAZING)
-        u_value, g_value = GLAZING.get(glazing or "", GLAZING[DEFAULT_GLAZING])
         radiation_id = options.get(CONF_SOLAR_RADIATION)
         radiation_state = self.hass.states.get(radiation_id) if radiation_id else None
         radiation = number(radiation_state.state) if radiation_state else None
@@ -682,6 +678,8 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         for index, window in enumerate(windows):
             key = f"{room_id}:{index}"
             shown = self._shades.get(key)
+            glazing = window.glazing or options.get(CONF_GLAZING)
+            u_value, g_value = GLAZING.get(glazing or "", GLAZING[DEFAULT_GLAZING])
             found = shading.recommend(
                 [window],
                 number(sun.attributes.get("elevation")) if sun else None,
@@ -723,6 +721,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
                     "window": index + 1,
                     "azimuth": window.azimuth,
                     "tilt": window.tilt,
+                    "glazing": glazing or DEFAULT_GLAZING,
                     "state": result.state,
                     "reason": result.reason,
                     "sunny": bool(result.sunny_windows),
@@ -997,7 +996,11 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
                 {
                     "entity_id": e,
                     "name": self._name(e),
-                    "state": self._state_text(e),
+                    "state": (
+                        ("on" if window_open(state) else "off")
+                        if is_usable(state := self.hass.states.get(e))
+                        else None
+                    ),
                 }
                 for e in data.get(CONF_WINDOWS, [])
             ],

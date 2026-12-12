@@ -23,6 +23,7 @@ from homeassistant.helpers import (
     device_registry as dr,
     entity_registry as er,
     selector as sel,
+    translation,
 )
 
 from .const import (
@@ -30,6 +31,7 @@ from .const import (
     CONF_AUTO_WINDOWS,
     CONF_AWAY_DELAY,
     CONF_AWAY_DELTA,
+    CONF_AZIMUTH,
     CONF_BRIGHT_ABOVE,
     CONF_BRIGHTNESS,
     CONF_CLIMATE,
@@ -40,6 +42,7 @@ from .const import (
     CONF_DAY_START,
     CONF_DEHUMIDIFIER,
     CONF_DEW_MARGIN,
+    CONF_EDIT_WINDOWS,
     CONF_FAR_DISTANCE,
     CONF_FAR_TEMPERATURE,
     CONF_GLAZING,
@@ -63,6 +66,7 @@ from .const import (
     CONF_PERSONS,
     CONF_PREHEAT,
     CONF_RAIN_SENSOR,
+    CONF_REMOVE,
     CONF_ROOM_PERSONS,
     CONF_SOLAR_RADIATION,
     CONF_SURPLUS_DELTA,
@@ -70,12 +74,14 @@ from .const import (
     CONF_SURPLUS_MAX,
     CONF_TEMPERATURE_AGGREGATION,
     CONF_TEMPERATURE_SENSORS,
+    CONF_TILT,
     CONF_VACATION_CALENDAR,
     CONF_VACATION_TEMPERATURE,
     CONF_VENTILATION,
     CONF_WATCHDOG_MINUTES,
     CONF_WINDOW_DELAY,
     CONF_WINDOW_DIRECTIONS,
+    CONF_WINDOW_LIST,
     CONF_WINDOW_TEMPERATURE,
     CONF_WINDOWS,
     CONF_WORK_DELTA,
@@ -264,7 +270,7 @@ ROOM_SCHEMA = vol.Schema(
         vol.Optional(CONF_SURPLUS_MAX): _temperature(),
         vol.Optional(CONF_GUEST_ROOM, default=False): bool,
         vol.Optional(CONF_AWAY_DELAY): _number(0, 48, 0.5, "h"),
-        vol.Optional(CONF_WINDOWS): _entity("binary_sensor", multiple=True),
+        vol.Optional(CONF_WINDOWS): _entity(["binary_sensor", "cover"], multiple=True),
         vol.Optional(CONF_WINDOW_DELAY): _number(0, 60, 1, "min"),
         vol.Optional(CONF_WINDOW_TEMPERATURE): _temperature(),
         vol.Optional(CONF_HUMIDITY_LIMIT): _number(40, 90, 1, "%"),
@@ -276,8 +282,7 @@ ROOM_SCHEMA = vol.Schema(
             ["humidifier", "switch", "fan"], multiple=True
         ),
         vol.Optional(CONF_AUTO_WINDOWS): _entity("cover", multiple=True),
-        vol.Optional(CONF_WINDOW_DIRECTIONS): sel.TextSelector(),
-        vol.Optional(CONF_GLAZING): _choice(list(GLAZING), "glazing"),
+        vol.Optional(CONF_EDIT_WINDOWS, default=False): bool,
     }
 )
 
@@ -499,6 +504,13 @@ class HmipThermostateOptionsFlow(OptionsFlow):
 class RoomFlow(ConfigSubentryFlow):
     """Add or change a room."""
 
+    def __init__(self) -> None:
+        """Initialize."""
+        # Room waiting while its windows are edited
+        self._pending: tuple[str, dict[str, Any]] | None = None
+        self._windows: list[shading.Window] | None = None
+        self._last_glazing: str | None = None
+
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
@@ -541,11 +553,23 @@ class RoomFlow(ConfigSubentryFlow):
         if user_input is not None:
             errors = self._check(user_input, None)
             if not errors:
-                title, data = _split(user_input)
-                return self.async_create_entry(
-                    title=title, data=data, unique_id=data[CONF_CLIMATE]
-                )
+                return await self._done(user_input, {})
         return self._form("room", user_input or {}, errors)
+
+    async def _done(
+        self, user_input: dict[str, Any], old: Mapping[str, Any]
+    ) -> SubentryFlowResult:
+        """Save, or edit the windows first."""
+        title, data = _split(user_input)
+        # Keep the windows, the form does not show them.
+        for key in (CONF_WINDOW_LIST, CONF_WINDOW_DIRECTIONS, CONF_GLAZING):
+            if key in old:
+                data[key] = old[key]
+        if not user_input.get(CONF_EDIT_WINDOWS):
+            return self._store(title, data)
+        self._pending = (title, data)
+        self._windows = shading.windows_of(data)
+        return await self.async_step_windows()
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
@@ -556,15 +580,7 @@ class RoomFlow(ConfigSubentryFlow):
         if user_input is not None:
             errors = self._check(user_input, subentry.subentry_id)
             if not errors:
-                title, data = _split(user_input)
-                # The update listener reloads the entry.
-                return self.async_update_and_abort(
-                    self._get_entry(),
-                    subentry,
-                    title=title,
-                    data=data,
-                    unique_id=data[CONF_CLIMATE],
-                )
+                return await self._done(user_input, subentry.data)
         values = user_input or {CONF_NAME: subentry.title, **subentry.data}
         return self._form("reconfigure", values, errors)
 
@@ -598,13 +614,142 @@ class RoomFlow(ConfigSubentryFlow):
         low, high = data.get(CONF_MIN), data.get(CONF_MAX)
         if low is not None and high is not None and low > high:
             return {CONF_MAX: "max_below_min"}
-        try:
-            shading.parse_windows(data.get(CONF_WINDOW_DIRECTIONS))
-        except ValueError:
-            return {CONF_WINDOW_DIRECTIONS: "window_directions"}
         return {}
+
+    def _store(self, title: str, data: dict[str, Any]) -> SubentryFlowResult:
+        """Create or change the room."""
+        if self._windows is not None:
+            data[CONF_WINDOW_LIST] = shading.window_items(self._windows)
+            for key in (CONF_WINDOW_DIRECTIONS, CONF_GLAZING):
+                data.pop(key, None)
+        if self.source == "reconfigure":
+            # The update listener reloads the entry.
+            return self.async_update_and_abort(
+                self._get_entry(),
+                self._get_reconfigure_subentry(),
+                title=title,
+                data=data,
+                unique_id=data[CONF_CLIMATE],
+            )
+        return self.async_create_entry(
+            title=title, data=data, unique_id=data[CONF_CLIMATE]
+        )
+
+    async def async_step_windows(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Show the windows of the room, add or remove one."""
+        assert self._windows is not None
+        options = ["window_add"]
+        if self._windows:
+            options.append("window_remove")
+        options.append("windows_done")
+        return self.async_show_menu(
+            step_id="windows",
+            menu_options=options,
+            description_placeholders={"windows": await self._list()},
+        )
+
+    async def async_step_window_add(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Add a window."""
+        assert self._windows is not None
+        if user_input is not None:
+            self._last_glazing = user_input[CONF_GLAZING]
+            self._windows.append(
+                shading.Window(
+                    float(user_input[CONF_AZIMUTH]) % 360,
+                    float(user_input[CONF_TILT]),
+                    user_input[CONF_GLAZING],
+                )
+            )
+            return await self.async_step_windows()
+        return self.async_show_form(
+            step_id="window_add",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_AZIMUTH, default=180): _number(0, 359, 1, "°"),
+                    vol.Required(CONF_TILT, default=90): _number(0, 90, 1, "°"),
+                    vol.Required(CONF_GLAZING, default=self._glazing()): _choice(
+                        list(GLAZING), "glazing"
+                    ),
+                }
+            ),
+        )
+
+    async def async_step_window_remove(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Remove windows."""
+        assert self._windows is not None
+        if user_input is not None:
+            remove = {int(i) for i in user_input.get(CONF_REMOVE, [])}
+            self._windows = [w for i, w in enumerate(self._windows) if i not in remove]
+            return await self.async_step_windows()
+        labels = await self._labels()
+        return self.async_show_form(
+            step_id="window_remove",
+            data_schema=vol.Schema(
+                {
+                    vol.Optional(CONF_REMOVE): sel.SelectSelector(
+                        sel.SelectSelectorConfig(
+                            options=[
+                                sel.SelectOptionDict(value=str(i), label=label)
+                                for i, label in enumerate(labels)
+                            ],
+                            multiple=True,
+                            mode=sel.SelectSelectorMode.LIST,
+                        )
+                    )
+                }
+            ),
+        )
+
+    async def async_step_windows_done(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Save the room with its windows."""
+        assert self._pending is not None
+        return self._store(*self._pending)
+
+    def _glazing(self) -> str:
+        """Return the glazing chosen last, for a new window."""
+        if self._last_glazing:
+            return self._last_glazing
+        for window in reversed(self._windows or []):
+            if window.glazing:
+                return window.glazing
+        for sub in reversed(list(self._get_entry().subentries.values())):
+            for window in reversed(shading.windows_of(sub.data)):
+                if window.glazing:
+                    return window.glazing
+        return self._get_entry().options.get(CONF_GLAZING, DEFAULT_GLAZING)
+
+    async def _labels(self) -> list[str]:
+        """Return a line per window in the language of the user."""
+        language = self.hass.config.language
+        texts = await translation.async_get_translations(
+            self.hass, language, "selector", [DOMAIN]
+        )
+        default = self._get_entry().options.get(CONF_GLAZING, DEFAULT_GLAZING)
+        roof = "Dachfenster" if language.startswith("de") else "roof window"
+        lines = []
+        for i, w in enumerate(self._windows or []):
+            glazing = w.glazing or default
+            name = texts.get(
+                f"component.{DOMAIN}.selector.glazing.options.{glazing}", glazing
+            )
+            tilt = f", {roof} {w.tilt:.0f}°" if w.tilt < 90 else ""
+            lines.append(f"{i + 1}: {w.azimuth:.0f}°{tilt}, {name}")
+        return lines
+
+    async def _list(self) -> str:
+        lines = await self._labels()
+        return "\n".join(f"- {line}" for line in lines) if lines else "–"
 
 
 def _split(user_input: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     data = dict(user_input)
+    data.pop(CONF_EDIT_WINDOWS, None)
     return data.pop(CONF_NAME), data
