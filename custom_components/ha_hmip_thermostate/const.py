@@ -84,6 +84,8 @@ CONF_WINDOW_DELAY: Final = "window_delay"
 CONF_COOLING: Final = "cooling"
 # Fill in sensors and contacts of the area, and report new ones, only on wish
 CONF_AUTO_FILL: Final = "auto_fill"
+# Per window: does the sun reach it
+CONF_SUN: Final = "sun"
 CONF_COOLING_MODE: Final = "cooling_mode"
 CONF_ROOM_MODE_ENTITY: Final = "room_mode_entity"
 COOLING_GROUP: Final = "group"

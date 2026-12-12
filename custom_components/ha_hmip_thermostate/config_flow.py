@@ -72,6 +72,7 @@ from .const import (
     CONF_ROOM_PERSONS,
     CONF_SOLAR_RADIATION,
     CONF_SUGGESTIONS,
+    CONF_SUN,
     CONF_SURPLUS_DELTA,
     CONF_SURPLUS_ENTITY,
     CONF_SURPLUS_MAX,
@@ -894,6 +895,7 @@ class RoomFlow(ConfigSubentryFlow):
                     user_input[CONF_GLAZING],
                     (user_input.get(CONF_WINDOW_NAME) or "").strip() or None,
                     tuple(user_input.get(CONF_WINDOW_ENTITIES) or ()),
+                    bool(user_input.get(CONF_SUN, True)),
                 )
             )
             if current is not None and self._suggestions:
@@ -919,6 +921,7 @@ class RoomFlow(ConfigSubentryFlow):
                         CONF_WINDOW_ENTITIES,
                         default=list(current.entity_ids) if current else [],
                     ): _entity(["binary_sensor", "cover"], multiple=True),
+                    vol.Optional(CONF_SUN, default=True): bool,
                     vol.Required(CONF_AZIMUTH, default=180): _number(0, 359, 1, "°"),
                     vol.Required(CONF_TILT, default=90): _number(0, 90, 1, "°"),
                     vol.Required(CONF_GLAZING, default=self._glazing()): _choice(
@@ -1091,6 +1094,8 @@ class RoomFlow(ConfigSubentryFlow):
                 f"component.{DOMAIN}.selector.glazing.options.{glazing}", glazing
             )
             tilt = f", {roof} {w.tilt:.0f}°" if w.tilt < 90 else ""
+            if not w.sun:
+                tilt += ", ohne Sonne" if language.startswith("de") else ", no sun"
             title = f"{w.name} – " if w.name else ""
             points = (
                 (

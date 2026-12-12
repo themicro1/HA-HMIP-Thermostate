@@ -434,7 +434,7 @@
         },
         "windows": {
           "title": "Fenster für die Rollo-Empfehlung",
-          "description": "Nur Fenster mit Rollladen oder Kontakt eintragen. Die Fenster dienen nur der Rollo-Empfehlung, für die Heizung wird damit nicht gerechnet.\n\nEingetragene Fenster:\n{windows}",
+          "description": "Nur Fenster mit Rollladen eintragen. Die Fenster dienen nur der Rollo-Empfehlung, für die Heizung wird damit nicht gerechnet. Fenster ohne Rollladen müssen nicht angelegt werden: Für das Absenken bei offenem Fenster reicht ihr Kontakt im Schritt davor.\n\nEingetragene Fenster:\n{windows}",
           "menu_options": {
             "window_suggest": "Fenster aus Kontakten und Rollläden des Raums vorschlagen",
             "window_add": "Fenster hinzufügen",
@@ -447,12 +447,14 @@
           "description": "{source}",
           "data": {
             "window_name": "Name",
+            "sun": "Sonne erreicht das Fenster",
             "window_entities": "Kontakte und Rollläden dieses Fensters",
             "azimuth": "Himmelsrichtung",
             "tilt": "Neigung",
             "glazing": "Verglasung"
           },
           "data_description": {
+            "sun": "Aus bei Keller-, verbauten oder dauerhaft verschatteten Fenstern: Dann zählt nur der Wärmeverlust, und die Empfehlung ist „Rollladen bei Kälte zu“. Richtung und Neigung spielen dann keine Rolle.",
             "window_entities": "Mehrere Kontakte je Fenster sind möglich (z. B. gekippt und offen), und ein Rollladen kann zu mehreren Fenstern gehören.",
             "azimuth": "Wohin das Fenster schaut: Nord 0°, Ost 90°, Süd 180°, West 270°.",
             "tilt": "90° für ein senkrechtes Fenster, kleiner für ein Dachfenster (z. B. 35°), 0° für ein Flachdachfenster.",

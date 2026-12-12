@@ -47,6 +47,8 @@ class Window:
     name: str | None = None
     # Contacts and blinds the window was suggested from
     entities: tuple[str, ...] = ()
+    # False: no sun reaches it (basement, built over, shaded), only its loss counts
+    sun: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,6 +94,7 @@ def windows_of(data: Mapping[str, Any]) -> list[Window]:
                 item.get("glazing"),
                 item.get("name"),
                 tuple(item.get("entities", ())),
+                bool(item.get("sun", True)),
             )
             for item in items
         ]
@@ -116,6 +119,8 @@ def window_items(windows: list[Window]) -> list[dict[str, Any]]:
             item["name"] = w.name
         if w.entities:
             item["entities"] = list(w.entities)
+        if not w.sun:
+            item["sun"] = False
         items.append(item)
     return items
 
@@ -177,10 +182,18 @@ def recommend(
     sunny = tuple(
         i
         for i, window in enumerate(windows)
-        if incidence(window, elevation, azimuth) >= MIN_INCIDENCE
+        if window.sun and incidence(window, elevation, azimuth) >= MIN_INCIDENCE
     )
     known = radiation is not None and outdoor is not None and room is not None
     warm = room is not None and target is not None and room >= target + WARM_MARGIN
+    if not any(w.sun for w in windows):
+        # No sun at all: the blind only keeps the heat in when it is cold.
+        if cooling or warm or outdoor is None or room is None:
+            return Recommendation(OPEN, "no_sun")
+        loss = round(_loss(windows, u_value, room - outdoor, clouds))
+        if bias > loss:
+            return Recommendation(OPEN, "no_sun", (), 0, loss)
+        return Recommendation(CLOSED, "loss_exceeds_gain", (), 0, loss)
     weak = radiation is not None and radiation < min_radiation
     if not sunny or weak:
         reason = "cloudy" if sunny else "no_sun"

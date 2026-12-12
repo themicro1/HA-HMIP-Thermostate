@@ -266,3 +266,30 @@ async def test_suggest_windows(hass, freezer, entry):
     item = entry.subentries[room.subentry_id].data["window_list"][0]
     assert item["name"] == "Süd"
     assert sorted(item["entities"]) == ["binary_sensor.contact", "cover.shutter"]
+
+
+def test_window_without_sun_only_loses():
+    basement = shading.Window(180, 90, "double", "Keller", (), sun=False)
+    stored = shading.window_items([basement])
+    assert stored[0]["sun"] is False
+    assert shading.windows_of({"window_list": stored}) == [basement]
+    args = {"cooling": False, "target": 21.0, "radiation": 600.0, "clouds": 0}
+    # Sun from the south at noon: no gain, cold outside, so closed
+    found = shading.recommend(
+        [basement], 30, 180, room=20.0, outdoor=-5.0, brightness=80, **args
+    )
+    assert found.state == shading.CLOSED
+    assert found.reason == "loss_exceeds_gain"
+    assert found.gain == 0
+    assert found.sunny_windows == ()
+    # Mild outside: the loss is small, it stays open.
+    found = shading.recommend(
+        [basement], 30, 180, room=20.0, outdoor=19.0, brightness=80, **args
+    )
+    assert found.state == shading.OPEN
+    # The same window with sun stays open for the gain.
+    south = shading.Window(180, 90, "double")
+    found = shading.recommend(
+        [south], 30, 180, room=20.0, outdoor=-5.0, brightness=80, **args
+    )
+    assert found.state == shading.OPEN

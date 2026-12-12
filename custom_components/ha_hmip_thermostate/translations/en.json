@@ -434,7 +434,7 @@
         },
         "windows": {
           "title": "Windows for the blinds recommendation",
-          "description": "Enter only windows with a blind or a contact. The windows only serve the blinds recommendation, the heating does not use them.\n\nWindows entered:\n{windows}",
+          "description": "Enter only windows with a blind. The windows only serve the blinds recommendation, the heating does not use them. Windows without a blind need not be entered: for the setback with an open window their contact in the step before is enough.\n\nWindows entered:\n{windows}",
           "menu_options": {
             "window_suggest": "Suggest windows from contacts and blinds of the room",
             "window_add": "Add a window",
@@ -447,12 +447,14 @@
           "description": "{source}",
           "data": {
             "window_name": "Name",
+            "sun": "The sun reaches the window",
             "window_entities": "Contacts and blinds of this window",
             "azimuth": "Direction",
             "tilt": "Tilt",
             "glazing": "Glazing"
           },
           "data_description": {
+            "sun": "Off for basement, built-over or permanently shaded windows: then only the heat loss counts, and the recommendation is “close the blind when cold”. Direction and tilt then do not matter.",
             "window_entities": "Several contacts per window are possible (e.g. tilted and open), and one blind may belong to several windows.",
             "azimuth": "Where the window faces: north 0°, east 90°, south 180°, west 270°.",
             "tilt": "90° for an upright window, less for a roof window (e.g. 35°), 0° for a flat roof window.",
