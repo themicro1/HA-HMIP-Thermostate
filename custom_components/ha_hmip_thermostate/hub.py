@@ -57,18 +57,21 @@ from .const import (
     CONF_HUMIDITY_SENSORS,
     CONF_MAX,
     CONF_MIN,
+    CONF_MIN_RADIATION,
     CONF_MODE_ENTITY,
     CONF_OUTDOOR_DEW_POINT,
     CONF_PANELS,
     CONF_PERSONS,
     CONF_RAIN_SENSOR,
     CONF_ROOM_PERSONS,
+    CONF_SOLAR_RADIATION,
     CONF_SURPLUS_ENTITY,
     CONF_SURPLUS_MAX,
     CONF_TEMPERATURE_AGGREGATION,
     CONF_TEMPERATURE_SENSORS,
     CONF_VACATION_CALENDAR,
     CONF_VENTILATION,
+    CONF_WINDOW_DIRECTIONS,
     CONF_WINDOWS,
     CONF_WORK_DELTA,
     CONF_WORK_ZONES,
@@ -93,7 +96,7 @@ from .const import (
     SWITCH_WRITE,
     WEATHER_DOMAIN,
 )
-from .core import climate_math, engine, profiles, schedule
+from .core import climate_math, engine, profiles, schedule, shading
 from .humidity import Humidity
 from .situation import Situation
 from .values import is_usable, number
@@ -636,6 +639,40 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
                 return state.entity_id
         return None
 
+    def _shading(
+        self,
+        data: Mapping[str, Any],
+        cooling: bool,
+        room: float | None,
+        target: float | None,
+    ) -> dict[str, Any] | None:
+        """Recommend what the blinds of a room should do."""
+        try:
+            windows = shading.parse_windows(data.get(CONF_WINDOW_DIRECTIONS))
+        except ValueError:
+            return None
+        sun = self.hass.states.get("sun.sun")
+        options = self.config_entry.options
+        radiation_id = options.get(CONF_SOLAR_RADIATION)
+        radiation = self.hass.states.get(radiation_id) if radiation_id else None
+        result = shading.recommend(
+            windows,
+            number(sun.attributes.get("elevation")) if sun else None,
+            number(sun.attributes.get("azimuth")) if sun else None,
+            cooling=cooling,
+            room=room,
+            target=target,
+            radiation=number(radiation.state) if radiation else None,
+            min_radiation=self.situation.value(CONF_MIN_RADIATION, data),
+        )
+        if result is None:
+            return None
+        return {
+            "state": result.state,
+            "reason": result.reason,
+            "sunny_windows": list(result.sunny_windows),
+        }
+
     def outdoor_dew_point(self) -> float | None:
         """Return the dew point outside from a sensor or a weather entity."""
         entity_id = self.outdoor_dew_point_entity()
@@ -813,6 +850,9 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             "write": self.switch(SWITCH_WRITE, room_id),
             "writing": self.writer.allowed(room_id),
             "humidity_devices": self.humidity.state(room_id, data),
+            "shading": self._shading(
+                data, cooling_mode, temperature["result"], result.target
+            ),
             "humidity_switch": self.switch(SWITCH_HUMIDITY, room_id),
             "offset_switch": self.switch(SWITCH_OFFSET, room_id),
             "p1": p1 if schedule.day_blocks(p1 := self._p1.get(room_id), 0) else None,

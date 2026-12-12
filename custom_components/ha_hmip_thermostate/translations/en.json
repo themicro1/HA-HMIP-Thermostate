@@ -49,6 +49,9 @@
           "ventilation": "Ventilation when too damp",
           "dehumidifier": "Dehumidifier when too damp",
           "auto_windows": "Automatic windows (only with drier air outside and no rain)",
+          "window_directions": "Blinds: compass direction of the windows in degrees (south = 180), several with commas, roof windows with /tilt, e.g. 180, 225/35",
+          "solar_radiation": "Blinds: solar radiation sensor",
+          "min_radiation": "Blinds: the sun counts from this radiation",
           "dew_margin": "Cooling: distance to the dew point",
           "vacation_calendar": "Vacation calendar (optional)",
           "guest_calendar": "Guest calendar (optional)",
@@ -90,6 +93,9 @@
           "ventilation": "Ventilation when too damp",
           "dehumidifier": "Dehumidifier when too damp",
           "auto_windows": "Automatic windows (only with drier air outside and no rain)",
+          "window_directions": "Blinds: compass direction of the windows in degrees (south = 180), several with commas, roof windows with /tilt, e.g. 180, 225/35",
+          "solar_radiation": "Blinds: solar radiation sensor",
+          "min_radiation": "Blinds: the sun counts from this radiation",
           "dew_margin": "Cooling: distance to the dew point",
           "vacation_calendar": "Vacation calendar (optional)",
           "guest_calendar": "Guest calendar (optional)",
@@ -195,6 +201,7 @@
       "error": {
         "already_used": "This group already belongs to another room.",
         "panel_is_group": "The heating group itself cannot be a panel.",
+        "window_directions": "The window directions cannot be read. Example: 180, 225/35",
         "max_below_min": "The maximum temperature is below the minimum."
       },
       "abort": {
@@ -315,6 +322,30 @@
       },
       "dew_point": {
         "name": "Dew point"
+      },
+      "shading": {
+        "name": "Blinds recommendation",
+        "state": {
+          "open": "Open",
+          "closed": "Closed",
+          "shade": "Shade"
+        },
+        "state_attributes": {
+          "reason": {
+            "name": "Reason",
+            "state": {
+              "night_insulate": "Night: closed keeps the heat in",
+              "night": "Night",
+              "no_sun": "No sun on the windows",
+              "cloudy": "Too little sun",
+              "sun_too_warm": "Sun, room warm enough",
+              "sun_heats": "Sun helps heating"
+            }
+          },
+          "sunny_windows": {
+            "name": "Windows in the sun"
+          }
+        }
       }
     },
     "binary_sensor": {

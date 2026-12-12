@@ -2,7 +2,7 @@
 
 Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (CCU/OpenCCU). Sie zeigt pro Raum, welcher Sollwert nach dem Wochenprogramm der CCU gilt und **warum**. Spätere Stufen legen Abweichungen für Anwesenheit, Fenster, PV, Urlaub und Kühlen darüber.
 
-**Stand: Stufe 5.** Die Integration rechnet, zeigt an und schreibt auf die Thermostate, aber nur in Räumen, in denen du „Auf Thermostate schreiben“ einschaltest. Anfangs ist das überall aus.
+**Stand: Stufe 6.** Die Integration rechnet, zeigt an und schreibt auf die Thermostate, aber nur in Räumen, in denen du „Auf Thermostate schreiben“ einschaltest. Anfangs ist das überall aus.
 
 ## Was sie kann
 
@@ -17,6 +17,7 @@ Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (
 - Kühlen mit eigenem Wochenprogramm P4, nie unter Taupunkt + 3 K, je Raum abschaltbar (**noch nicht am Gerät getestet**, siehe [Kühlen](#kühlen))
 - Feuchteschutz: zu feuchte, kühle Räume bleiben mindestens 18 °C warm, wenn die Luft draußen trockener ist, Lüftung, Entfeuchter und automatische Fenster laufen bei zu hoher Feuchte
 - Offset des Regel-Thermostats schreiben, wenn du es je Raum einschaltest
+- Rollo-Empfehlung je Raum: auf, zu oder schattieren, mit Grund (nur Empfehlung)
 - Binärsensor „Wärmepumpe: Anhebung erwünscht“, solange ein angehobener Raum sein Ziel noch nicht erreicht hat
 - Profile P2 (Arbeit/Schule) und P3 (alle weg) aus P1 berechnen
 - Raumtemperatur, Feuchte und ungünstigster Taupunkt aus mehreren Fühlern
@@ -68,6 +69,22 @@ Der Offset-Vorschlag (Raumfühler gegen Regel-Thermostat, Median über 30 Minute
 - Am Anschlag kommt eine Meldung: Der Fühler sitzt dann vermutlich ungünstig.
 
 Der Schalter ist anfangs aus, damit bestehende Offsets (z. B. E 2 +1,5 K) nicht ungefragt überschrieben werden.
+
+## Rollo-Empfehlung
+
+Für Räume, bei denen du die **Himmelsrichtung der Fenster** einträgst, gibt es den Sensor „Rollo-Empfehlung“ mit `open`, `closed` oder `shade` und einem Grund. Es wird nur empfohlen, deine Rolloautomatik entscheidet selbst.
+
+- Eingabe in Grad, Nord = 0, Ost = 90, Süd = 180, West = 270. Mehrere Fenster mit Komma, Dachfenster mit Neigung gegen die Waagerechte: `180, 225/35`.
+- Ob die Sonne auf ein Fenster scheint, folgt aus Sonnenhöhe und -richtung (`sun.sun`) und der Ausrichtung des Fensters.
+- Unter **Konfigurieren** kannst du einen Strahlungssensor wählen (z. B. `sensor.aktuelles_wetter_solarstrahlung`). Unter 200 W/m² (einstellbar) zählt die Sonne nicht.
+
+| Lage | Empfehlung |
+|---|---|
+| Sonne auf dem Fenster, Raum braucht Wärme | auf (Sonne heizt mit) |
+| Sonne auf dem Fenster, Raum mindestens 0,5 K über Soll oder Kühlen | schattieren |
+| keine Sonne auf den Fenstern oder bewölkt | auf |
+| Nacht beim Heizen | zu (hält die Wärme drin) |
+| Nacht beim Kühlen | auf |
 
 ## Aktionen
 

@@ -15,6 +15,14 @@
       "reason": {
         "default": "mdi:comment-question-outline"
       },
+      "shading": {
+        "default": "mdi:blinds",
+        "state": {
+          "open": "mdi:blinds-open",
+          "closed": "mdi:blinds",
+          "shade": "mdi:blinds-horizontal"
+        }
+      },
       "dew_point": {
         "default": "mdi:water-thermometer-outline"
       }

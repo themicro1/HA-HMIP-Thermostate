@@ -4,7 +4,7 @@ from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "ha_hmip_thermostate"
-VERSION: Final = "0.6.1"
+VERSION: Final = "0.7.0"
 SUBENTRY_ROOM: Final = "room"
 
 # Global options
@@ -30,6 +30,8 @@ CONF_HUMIDITY_FLOOR: Final = "humidity_floor"
 CONF_HUMIDITY_BELOW: Final = "humidity_below"
 CONF_OUTDOOR_DEW_POINT: Final = "outdoor_dew_point"
 CONF_RAIN_SENSOR: Final = "rain_sensor"
+CONF_SOLAR_RADIATION: Final = "solar_radiation"
+CONF_MIN_RADIATION: Final = "min_radiation"
 CONF_WATCHDOG_MINUTES: Final = "watchdog_minutes"
 WEATHER_DOMAIN: Final = "weather"
 DEFAULT_DAY_START: Final = "06:00:00"
@@ -57,6 +59,7 @@ CONF_WINDOWS: Final = "windows"
 CONF_VENTILATION: Final = "ventilation"
 CONF_DEHUMIDIFIER: Final = "dehumidifier"
 CONF_AUTO_WINDOWS: Final = "auto_windows"
+CONF_WINDOW_DIRECTIONS: Final = "window_directions"
 CONF_WINDOW_DELAY: Final = "window_delay"
 CONF_WINDOW_TEMPERATURE: Final = "window_temperature"
 
@@ -72,6 +75,7 @@ DEFAULTS: Final = {
     CONF_HUMIDITY_LIMIT: 65.0,
     CONF_HUMIDITY_FLOOR: 18.0,
     CONF_HUMIDITY_BELOW: 20.0,
+    CONF_MIN_RADIATION: 200.0,
     CONF_WATCHDOG_MINUTES: 10.0,
     CONF_AWAY_DELAY: 0.0,
     CONF_WINDOW_DELAY: 1.0,

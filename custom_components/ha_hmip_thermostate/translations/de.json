@@ -49,6 +49,9 @@
           "ventilation": "Lüftung bei zu hoher Feuchte",
           "dehumidifier": "Entfeuchter bei zu hoher Feuchte",
           "auto_windows": "Automatische Fenster (nur bei trockenerer Außenluft und ohne Regen)",
+          "window_directions": "Rollo: Himmelsrichtung der Fenster in Grad (Süd = 180), mehrere mit Komma, Dachfenster mit /Neigung, z. B. 180, 225/35",
+          "solar_radiation": "Rollo: Sensor für die Sonnenstrahlung",
+          "min_radiation": "Rollo: Sonne zählt ab dieser Strahlung",
           "dew_margin": "Kühlen: Abstand zum Taupunkt",
           "vacation_calendar": "Urlaubskalender (optional)",
           "guest_calendar": "Gästekalender (optional)",
@@ -90,6 +93,9 @@
           "ventilation": "Lüftung bei zu hoher Feuchte",
           "dehumidifier": "Entfeuchter bei zu hoher Feuchte",
           "auto_windows": "Automatische Fenster (nur bei trockenerer Außenluft und ohne Regen)",
+          "window_directions": "Rollo: Himmelsrichtung der Fenster in Grad (Süd = 180), mehrere mit Komma, Dachfenster mit /Neigung, z. B. 180, 225/35",
+          "solar_radiation": "Rollo: Sensor für die Sonnenstrahlung",
+          "min_radiation": "Rollo: Sonne zählt ab dieser Strahlung",
           "dew_margin": "Kühlen: Abstand zum Taupunkt",
           "vacation_calendar": "Urlaubskalender (optional)",
           "guest_calendar": "Gästekalender (optional)",
@@ -195,6 +201,7 @@
       "error": {
         "already_used": "Diese Gruppe gehört schon zu einem anderen Raum.",
         "panel_is_group": "Die Heizungsgruppe selbst kann kein Bedienteil sein.",
+        "window_directions": "Die Fensterrichtungen sind nicht lesbar. Beispiel: 180, 225/35",
         "max_below_min": "Die Höchsttemperatur liegt unter der Mindesttemperatur."
       },
       "abort": {
@@ -315,6 +322,30 @@
       },
       "dew_point": {
         "name": "Taupunkt"
+      },
+      "shading": {
+        "name": "Rollo-Empfehlung",
+        "state": {
+          "open": "Auf",
+          "closed": "Zu",
+          "shade": "Schattieren"
+        },
+        "state_attributes": {
+          "reason": {
+            "name": "Grund",
+            "state": {
+              "night_insulate": "Nacht: zu hält die Wärme drin",
+              "night": "Nacht",
+              "no_sun": "Keine Sonne auf den Fenstern",
+              "cloudy": "Zu wenig Sonne",
+              "sun_too_warm": "Sonne, Raum warm genug",
+              "sun_heats": "Sonne heizt mit"
+            }
+          },
+          "sunny_windows": {
+            "name": "Fenster in der Sonne"
+          }
+        }
       }
     },
     "binary_sensor": {

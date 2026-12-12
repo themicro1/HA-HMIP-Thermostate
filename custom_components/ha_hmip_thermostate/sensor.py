@@ -14,7 +14,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import reasons
-from .const import MODE_COOLING, MODE_HEATING
+from .const import CONF_WINDOW_DIRECTIONS, MODE_COOLING, MODE_HEATING
+from .core import shading
 from .entity import HubEntity
 from .hub import Hub, HubConfigEntry
 
@@ -29,14 +30,14 @@ async def async_setup_entry(
     texts = await reasons.async_load(hass)
     async_add_entities([ModeSensor(hub, "mode")])
     for room_id in hub.rooms:
-        async_add_entities(
-            [
-                TargetSensor(hub, "target", room_id),
-                ReasonSensor(hub, room_id, texts),
-                DewPointSensor(hub, "dew_point", room_id),
-            ],
-            config_subentry_id=room_id,
-        )
+        entities: list[SensorEntity] = [
+            TargetSensor(hub, "target", room_id),
+            ReasonSensor(hub, room_id, texts),
+            DewPointSensor(hub, "dew_point", room_id),
+        ]
+        if hub.rooms[room_id].data.get(CONF_WINDOW_DIRECTIONS):
+            entities.append(ShadingSensor(hub, "shading", room_id))
+        async_add_entities(entities, config_subentry_id=room_id)
 
 
 class ModeSensor(HubEntity, SensorEntity):
@@ -107,3 +108,25 @@ class DewPointSensor(HubEntity, SensorEntity):
         """Return the dew point."""
         dew = self.room["dew_point"]
         return dew["value"] if dew else None
+
+
+class ShadingSensor(HubEntity, SensorEntity):
+    """What the blinds should do. Only a recommendation."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = shading.STATES
+
+    @property
+    def native_value(self) -> str | None:
+        """Return open, closed or shade."""
+        found = self.room["shading"]
+        return found["state"] if found else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return why."""
+        found = self.room["shading"] or {}
+        return {
+            "reason": found.get("reason"),
+            "sunny_windows": found.get("sunny_windows", []),
+        }

@@ -50,6 +50,7 @@ from .const import (
     CONF_HUMIDITY_SENSORS,
     CONF_MAX,
     CONF_MIN,
+    CONF_MIN_RADIATION,
     CONF_MODE_ENTITY,
     CONF_NAME,
     CONF_OUTDOOR_DEW_POINT,
@@ -58,6 +59,7 @@ from .const import (
     CONF_PREHEAT,
     CONF_RAIN_SENSOR,
     CONF_ROOM_PERSONS,
+    CONF_SOLAR_RADIATION,
     CONF_SURPLUS_DELTA,
     CONF_SURPLUS_ENTITY,
     CONF_SURPLUS_MAX,
@@ -68,6 +70,7 @@ from .const import (
     CONF_VENTILATION,
     CONF_WATCHDOG_MINUTES,
     CONF_WINDOW_DELAY,
+    CONF_WINDOW_DIRECTIONS,
     CONF_WINDOW_TEMPERATURE,
     CONF_WINDOWS,
     CONF_WORK_DELTA,
@@ -80,6 +83,7 @@ from .const import (
     MODEL_HEATING_GROUP,
     SUBENTRY_ROOM,
 )
+from .core import shading
 from .core.climate_math import AGGREGATIONS, MEAN
 from .hub import area_of
 
@@ -195,6 +199,8 @@ def options_schema(hass: HomeAssistant, selected: Iterable[str] = ()) -> vol.Sch
             vol.Required(CONF_DAY_START, default=DEFAULT_DAY_START): sel.TimeSelector(),
             vol.Required(CONF_DAY_END, default=DEFAULT_DAY_END): sel.TimeSelector(),
             _default(CONF_WATCHDOG_MINUTES): _number(5, 1440, 1, "min"),
+            vol.Optional(CONF_SOLAR_RADIATION): _entity("sensor"),
+            _default(CONF_MIN_RADIATION): _number(0, 1000, 10, "W/m²"),
         }
     )
 
@@ -255,6 +261,7 @@ ROOM_SCHEMA = vol.Schema(
             ["humidifier", "switch", "fan"], multiple=True
         ),
         vol.Optional(CONF_AUTO_WINDOWS): _entity("cover", multiple=True),
+        vol.Optional(CONF_WINDOW_DIRECTIONS): sel.TextSelector(),
     }
 )
 
@@ -558,6 +565,10 @@ class RoomFlow(ConfigSubentryFlow):
         low, high = data.get(CONF_MIN), data.get(CONF_MAX)
         if low is not None and high is not None and low > high:
             return {CONF_MAX: "max_below_min"}
+        try:
+            shading.parse_windows(data.get(CONF_WINDOW_DIRECTIONS))
+        except ValueError:
+            return {CONF_WINDOW_DIRECTIONS: "window_directions"}
         return {}
 
 
