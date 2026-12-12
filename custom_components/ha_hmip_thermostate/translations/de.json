@@ -603,12 +603,11 @@
     },
     "sources": {
       "title": "{room}: Fühler oder Fensterkontakte geändert",
-      "description": "Neu im Bereich: {new}. Nicht mehr vorhanden: {gone}.",
       "fix_flow": {
         "step": {
           "confirm": {
             "title": "Fühler und Fensterkontakte von {room} anpassen",
-            "description": "Im Bereich von {room} sind Temperatur- oder Feuchtefühler oder Fensterkontakte dazugekommen, oder eingetragene gibt es nicht mehr. Angekreuztes wird übernommen bzw. entfernt. Was du abwählst, wird nicht noch einmal angeboten. Soll alles bleiben, wie es ist, ignoriere diesen Hinweis.",
+            "description": "Neu im Bereich von {room}: {new}. Nicht mehr vorhanden: {gone}. Angekreuztes wird übernommen bzw. entfernt. Was du abwählst, wird nicht noch einmal angeboten. Soll alles bleiben, wie es ist, ignoriere diesen Hinweis.",
             "data": {
               "add": "Neu, übernehmen",
               "drop": "Nicht mehr vorhanden, entfernen"

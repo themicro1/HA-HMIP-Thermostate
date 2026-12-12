@@ -295,7 +295,11 @@ class SourcesFlow(RepairsFlow):
         return self.async_show_form(
             step_id="confirm",
             data_schema=vol.Schema(schema),
-            description_placeholders={"room": room.title},
+            description_placeholders={
+                "room": room.title,
+                "new": ", ".join(_name(self.hass, e) for e in new) or "–",
+                "gone": ", ".join(gone) or "–",
+            },
         )
 
     def _choice(self, entity_ids: list[str]) -> sel.SelectSelector:

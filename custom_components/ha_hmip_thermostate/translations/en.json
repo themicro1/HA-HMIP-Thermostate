@@ -603,12 +603,11 @@
     },
     "sources": {
       "title": "{room}: sensors or window contacts changed",
-      "description": "New in the area: {new}. No longer there: {gone}.",
       "fix_flow": {
         "step": {
           "confirm": {
             "title": "Adjust sensors and window contacts of {room}",
-            "description": "Temperature or humidity sensors or window contacts were added to the area of {room}, or entered ones no longer exist. What is selected is taken over or removed. What you deselect is not offered again. To keep everything as it is, ignore this issue.",
+            "description": "New in the area of {room}: {new}. No longer there: {gone}. What is selected is taken over or removed. What you deselect is not offered again. To keep everything as it is, ignore this issue.",
             "data": {
               "add": "New, take over",
               "drop": "No longer there, remove"
