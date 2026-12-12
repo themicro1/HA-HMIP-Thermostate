@@ -40,6 +40,12 @@
       "cooling": {
         "default": "mdi:snowflake"
       },
+      "humidity": {
+        "default": "mdi:water-percent"
+      },
+      "offset_write": {
+        "default": "mdi:thermometer-check"
+      },
       "vacation": {
         "default": "mdi:beach"
       },

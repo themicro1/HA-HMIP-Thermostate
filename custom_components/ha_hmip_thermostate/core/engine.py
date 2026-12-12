@@ -20,6 +20,7 @@ VACATION = "vacation"
 PRESENCE = "presence"
 GUESTS = "guests"
 SURPLUS = "surplus"
+HUMIDITY = "humidity"
 LIMITS = "limits"
 
 # Steps in order of precedence. The first active one sets the value.
@@ -75,6 +76,7 @@ def calculate(
     maximum: float | None = None,
     step: float = 0.5,
     order: Sequence[str] = DEFAULT_ORDER,
+    floor: Request | None = None,
 ) -> Result:
     """Run the chain."""
     requests = requests or {}
@@ -119,6 +121,20 @@ def calculate(
             steps.append(
                 Step(SURPLUS, "active", surplus.reason or SURPLUS, params, value)
             )
+
+    # Damp rooms do not get colder than this, also when nobody is home.
+    if floor is None:
+        steps.append(Step(HUMIDITY, "inactive", "humidity_none"))
+    else:
+        params = {"value": floor.value, **floor.params}
+        reason = floor.reason or HUMIDITY
+        if value is None or source == WINDOW:
+            steps.append(Step(HUMIDITY, "superseded", reason, params))
+        elif value < floor.value:
+            value = floor.value
+            steps.append(Step(HUMIDITY, "active", reason, params, value))
+        else:
+            steps.append(Step(HUMIDITY, "inactive", "humidity_none", params))
 
     params = {"min": minimum, "max": maximum}
     if value is None:

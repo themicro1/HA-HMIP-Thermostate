@@ -9,6 +9,7 @@
     "reason_override_absence": "Manuell {value} bis zur Abwesenheit",
     "reason_override_open": "Manuell {value} bis auf Widerruf",
     "reason_party": "Party {value} bis {until}",
+    "reason_humidity": "Zu feucht, mindestens {value}",
     "reason_window": "Fenster offen {value}",
     "reason_vacation": "Urlaub {value}",
     "reason_presence_work": "Plan {plan} · Arbeit/Schule {value}",
@@ -40,6 +41,13 @@
           "vacation_temperature": "Feste Temperatur im Urlaub",
           "surplus_delta": "Anhebung, wenn das EMS „wärmer“ meldet",
           "day_start": "„Nur tagsüber“ beginnt um",
+          "humidity_limit": "Feuchte: ab dieser relativen Feuchte gilt der Raum als zu feucht",
+          "humidity_floor": "Feuchte: dann mindestens diese Temperatur (Heizen, auch bei Abwesenheit)",
+          "outdoor_dew_point": "Taupunkt draußen (für automatische Fenster)",
+          "rain_sensor": "Regensensor (für automatische Fenster)",
+          "ventilation": "Lüftung bei zu hoher Feuchte",
+          "dehumidifier": "Entfeuchter bei zu hoher Feuchte",
+          "auto_windows": "Automatische Fenster (nur bei trockenerer Außenluft und ohne Regen)",
           "dew_margin": "Kühlen: Abstand zum Taupunkt",
           "vacation_calendar": "Urlaubskalender (optional)",
           "guest_calendar": "Gästekalender (optional)",
@@ -73,6 +81,13 @@
           "vacation_temperature": "Feste Temperatur im Urlaub",
           "surplus_delta": "Anhebung, wenn das EMS „wärmer“ meldet",
           "day_start": "„Nur tagsüber“ beginnt um",
+          "humidity_limit": "Feuchte: ab dieser relativen Feuchte gilt der Raum als zu feucht",
+          "humidity_floor": "Feuchte: dann mindestens diese Temperatur (Heizen, auch bei Abwesenheit)",
+          "outdoor_dew_point": "Taupunkt draußen (für automatische Fenster)",
+          "rain_sensor": "Regensensor (für automatische Fenster)",
+          "ventilation": "Lüftung bei zu hoher Feuchte",
+          "dehumidifier": "Entfeuchter bei zu hoher Feuchte",
+          "auto_windows": "Automatische Fenster (nur bei trockenerer Außenluft und ohne Regen)",
           "dew_margin": "Kühlen: Abstand zum Taupunkt",
           "vacation_calendar": "Urlaubskalender (optional)",
           "guest_calendar": "Gästekalender (optional)",
@@ -353,6 +368,12 @@
       },
       "panel_sync": {
         "name": "Bedienteil-Abgleich"
+      },
+      "humidity": {
+        "name": "Feuchteschutz"
+      },
+      "offset_write": {
+        "name": "Offset schreiben"
       }
     }
   }

@@ -27,6 +27,7 @@ from homeassistant.helpers import (
 
 from .const import (
     CONF_AREA,
+    CONF_AUTO_WINDOWS,
     CONF_AWAY_DELAY,
     CONF_AWAY_DELTA,
     CONF_CLIMATE,
@@ -34,6 +35,7 @@ from .const import (
     CONF_CONTROL_THERMOSTAT,
     CONF_DAY_END,
     CONF_DAY_START,
+    CONF_DEHUMIDIFIER,
     CONF_DEW_MARGIN,
     CONF_FAR_DISTANCE,
     CONF_FAR_TEMPERATURE,
@@ -42,14 +44,18 @@ from .const import (
     CONF_GUEST_ROOM,
     CONF_HEATING_TYPE,
     CONF_HUMIDITY_AGGREGATION,
+    CONF_HUMIDITY_FLOOR,
+    CONF_HUMIDITY_LIMIT,
     CONF_HUMIDITY_SENSORS,
     CONF_MAX,
     CONF_MIN,
     CONF_MODE_ENTITY,
     CONF_NAME,
+    CONF_OUTDOOR_DEW_POINT,
     CONF_PANELS,
     CONF_PERSONS,
     CONF_PREHEAT,
+    CONF_RAIN_SENSOR,
     CONF_ROOM_PERSONS,
     CONF_SURPLUS_DELTA,
     CONF_SURPLUS_ENTITY,
@@ -58,6 +64,7 @@ from .const import (
     CONF_TEMPERATURE_SENSORS,
     CONF_VACATION_CALENDAR,
     CONF_VACATION_TEMPERATURE,
+    CONF_VENTILATION,
     CONF_WATCHDOG_MINUTES,
     CONF_WINDOW_DELAY,
     CONF_WINDOW_TEMPERATURE,
@@ -177,6 +184,10 @@ def options_schema(hass: HomeAssistant, selected: Iterable[str] = ()) -> vol.Sch
             _default(CONF_PREHEAT): _number(0, 240, 5, "min"),
             _default(CONF_SURPLUS_DELTA): _number(0, 5, 0.5, "K"),
             _default(CONF_DEW_MARGIN): _number(1, 6, 0.5, "K"),
+            _default(CONF_HUMIDITY_LIMIT): _number(40, 90, 1, "%"),
+            _default(CONF_HUMIDITY_FLOOR): _temperature(),
+            vol.Optional(CONF_OUTDOOR_DEW_POINT): _entity("sensor"),
+            vol.Optional(CONF_RAIN_SENSOR): _entity("binary_sensor"),
             vol.Optional(CONF_VACATION_CALENDAR): _entity("calendar"),
             vol.Optional(CONF_GUEST_CALENDAR): _entity("calendar"),
             vol.Required(CONF_DAY_START, default=DEFAULT_DAY_START): sel.TimeSelector(),
@@ -233,6 +244,15 @@ ROOM_SCHEMA = vol.Schema(
         vol.Optional(CONF_WINDOWS): _entity("binary_sensor", multiple=True),
         vol.Optional(CONF_WINDOW_DELAY): _number(0, 60, 1, "min"),
         vol.Optional(CONF_WINDOW_TEMPERATURE): _temperature(),
+        vol.Optional(CONF_HUMIDITY_LIMIT): _number(40, 90, 1, "%"),
+        vol.Optional(CONF_HUMIDITY_FLOOR): _temperature(),
+        vol.Optional(CONF_VENTILATION): _entity(
+            ["fan", "switch", "input_boolean"], multiple=True
+        ),
+        vol.Optional(CONF_DEHUMIDIFIER): _entity(
+            ["humidifier", "switch", "fan"], multiple=True
+        ),
+        vol.Optional(CONF_AUTO_WINDOWS): _entity("cover", multiple=True),
     }
 )
 

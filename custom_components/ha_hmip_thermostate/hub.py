@@ -8,6 +8,7 @@ from dataclasses import asdict
 from datetime import datetime, timedelta
 import logging
 import math
+import statistics
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
@@ -37,27 +38,34 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_AREA,
+    CONF_AUTO_WINDOWS,
     CONF_AWAY_DELTA,
     CONF_CLIMATE,
     CONF_CODE,
     CONF_CONTROL_THERMOSTAT,
+    CONF_DEHUMIDIFIER,
     CONF_DEW_MARGIN,
     CONF_GUEST_CALENDAR,
     CONF_GUEST_ROOM,
     CONF_HEATING_TYPE,
     CONF_HUMIDITY_AGGREGATION,
+    CONF_HUMIDITY_FLOOR,
+    CONF_HUMIDITY_LIMIT,
     CONF_HUMIDITY_SENSORS,
     CONF_MAX,
     CONF_MIN,
     CONF_MODE_ENTITY,
+    CONF_OUTDOOR_DEW_POINT,
     CONF_PANELS,
     CONF_PERSONS,
+    CONF_RAIN_SENSOR,
     CONF_ROOM_PERSONS,
     CONF_SURPLUS_ENTITY,
     CONF_SURPLUS_MAX,
     CONF_TEMPERATURE_AGGREGATION,
     CONF_TEMPERATURE_SENSORS,
     CONF_VACATION_CALENDAR,
+    CONF_VENTILATION,
     CONF_WINDOWS,
     CONF_WORK_DELTA,
     CONF_WORK_ZONES,
@@ -66,6 +74,7 @@ from .const import (
     DOMAIN,
     MODE_COOLING,
     MODE_HEATING,
+    OFFSET_MAX_SPREAD,
     SUBENTRY_ROOM,
     SWITCH_ABSENCE,
     SWITCH_ACTIVE,
@@ -73,12 +82,15 @@ from .const import (
     SWITCH_COOLING,
     SWITCH_DEFAULTS,
     SWITCH_DISPLAY_ONLY,
+    SWITCH_HUMIDITY,
+    SWITCH_OFFSET,
     SWITCH_PANEL_SYNC,
     SWITCH_VACATION,
     SWITCH_WATCHDOG,
     SWITCH_WRITE,
 )
 from .core import climate_math, engine, profiles, schedule
+from .humidity import Humidity
 from .situation import Situation
 from .values import is_usable, number
 from .watchdog import Watchdog
@@ -132,6 +144,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         self.situation = Situation(hass, self)
         self.writer = Writer(hass, self)
         self.watchdog = Watchdog(hass, self)
+        self.humidity = Humidity(hass, self)
         # The normal plan P1 of every room, also while another profile is active
         self._p1_store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.p1")
         self._p1: dict[str, Any] = {}
@@ -170,6 +183,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         self._switches = await self._store.async_load() or {}
         await self.situation.async_load()
         await self.writer.async_load()
+        await self.humidity.async_load()
         self._p1 = await self._p1_store.async_load() or {}
         entry = self.config_entry
         if entities := self._watched_entities():
@@ -183,6 +197,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         entry.async_on_unload(self._refresh.async_shutdown)
         entry.async_on_unload(self.writer.async_start())
         entry.async_on_unload(self.watchdog.async_start())
+        entry.async_on_unload(self.humidity.async_start())
         self.recalculate()
         entry.async_on_unload(async_at_started(self.hass, self._on_started))
 
@@ -201,6 +216,12 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             self._sample_offset(room_id, sub.data, now)
             if now.minute == 0:
                 self._refresh_programs(room_id, sub.data)
+            if (offset := self._offset(room_id, sub.data)) is not None:
+                self.config_entry.async_create_background_task(
+                    self.hass,
+                    self.humidity.async_write_offset(room_id, sub.data, offset),
+                    "write offset",
+                )
         self.recalculate()
         # The steps of the raise change only once a minute.
         if self.data:
@@ -220,6 +241,8 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             CONF_SURPLUS_ENTITY,
             CONF_VACATION_CALENDAR,
             CONF_GUEST_CALENDAR,
+            CONF_OUTDOOR_DEW_POINT,
+            CONF_RAIN_SENSOR,
         ):
             if options.get(key):
                 found.add(options[key])
@@ -232,6 +255,9 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
                 CONF_HUMIDITY_SENSORS,
                 CONF_ROOM_PERSONS,
                 CONF_WINDOWS,
+                CONF_VENTILATION,
+                CONF_DEHUMIDIFIER,
+                CONF_AUTO_WINDOWS,
             ):
                 found.update(data.get(key, []))
             if data.get(CONF_CONTROL_THERMOSTAT):
@@ -533,7 +559,9 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         current = number(state.attributes.get("temperature_offset")) if state else None
         if current is None or samples[-1][0] - samples[0][0] < OFFSET_MIN_SPAN:
             return None
-        difference = sum(d for _, d in samples) / len(samples)
+        # The median ignores short outliers like cooking or sun.
+        differences = sorted(d for _, d in samples)
+        difference = statistics.median(differences)
         suggestion = climate_math.suggest_offset(current, difference)
         return {
             "thermostat": self._name(control),
@@ -541,7 +569,42 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             "suggested": suggestion.suggested,
             "difference": round(suggestion.difference, 2),
             "limit_reached": suggestion.limit_reached,
+            "stable": differences[-1] - differences[0] <= OFFSET_MAX_SPREAD,
         }
+
+    def _humidity_floor(
+        self, room_id: str, data: Mapping[str, Any], humidity: Mapping[str, Any]
+    ) -> engine.Request | None:
+        """Damp rooms stay at least this warm while heating."""
+        value = humidity["result"]
+        limit = self.situation.value(CONF_HUMIDITY_LIMIT, data)
+        if (
+            self.mode != MODE_HEATING
+            or value is None
+            or value <= limit
+            or not self.switch(SWITCH_HUMIDITY, room_id)
+        ):
+            return None
+        return engine.Request(
+            self.situation.value(CONF_HUMIDITY_FLOOR, data),
+            reason="humidity",
+            params={"humidity": round(value), "limit": limit},
+        )
+
+    def name_of(self, entity_id: str) -> str:
+        """Return the friendly name of an entity."""
+        return self._name(entity_id)
+
+    def room_humidity(self, data: Mapping[str, Any]) -> float | None:
+        """Return the humidity of a room."""
+        return self._sensors(data, "humidity")["result"]
+
+    def room_dew_point(self, data: Mapping[str, Any]) -> float | None:
+        """Return the worst dew point of a room."""
+        dew = self._dew_point(
+            self._sensors(data, "temperature"), self._sensors(data, "humidity")
+        )
+        return dew["value"] if dew else None
 
     def _dew_point(
         self, temperature: dict[str, Any], humidity: dict[str, Any]
@@ -610,6 +673,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             minimum=low,
             maximum=high,
             step=number(attributes.get("target_temp_step")) or 0.5,
+            floor=self._humidity_floor(room_id, data, humidity),
         )
         device_target = number(attributes.get("temperature")) if usable else None
         hvac = state.state if state is not None and usable else None
@@ -624,6 +688,17 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             reason = "cooling_off"
         elif plan is None:
             reason = "plan_missing"
+        elif damp := next(
+            (
+                step
+                for step in result.steps
+                if step.state == "active" and step.key == engine.HUMIDITY
+            ),
+            None,
+        ):
+            # The floor has the last word.
+            reason = damp.reason
+            params = dict(damp.params)
         elif decided := next(
             (
                 step
@@ -676,6 +751,9 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             "active_profile": attributes.get("current_schedule_profile"),
             "write": self.switch(SWITCH_WRITE, room_id),
             "writing": self.writer.allowed(room_id),
+            "humidity_devices": self.humidity.state(room_id, data),
+            "humidity_switch": self.switch(SWITCH_HUMIDITY, room_id),
+            "offset_switch": self.switch(SWITCH_OFFSET, room_id),
             "p1": p1 if schedule.day_blocks(p1 := self._p1.get(room_id), 0) else None,
             "p4": p4 if schedule.day_blocks(p4, 0) else None,
             "cooling": cooling,

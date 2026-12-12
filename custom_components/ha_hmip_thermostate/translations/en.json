@@ -9,6 +9,7 @@
     "reason_override_absence": "Manual {value} until absence",
     "reason_override_open": "Manual {value} until revoked",
     "reason_party": "Party {value} until {until}",
+    "reason_humidity": "Too damp, at least {value}",
     "reason_window": "Window open {value}",
     "reason_vacation": "Vacation {value}",
     "reason_presence_work": "Schedule {plan} · work/school {value}",
@@ -40,6 +41,13 @@
           "vacation_temperature": "Fixed temperature on vacation",
           "surplus_delta": "Raise when the energy management reports “warmer”",
           "day_start": "“Daytime only” starts at",
+          "humidity_limit": "Humidity: from this relative humidity the room is too damp",
+          "humidity_floor": "Humidity: then at least this temperature (heating, also when away)",
+          "outdoor_dew_point": "Dew point outside (for automatic windows)",
+          "rain_sensor": "Rain sensor (for automatic windows)",
+          "ventilation": "Ventilation when too damp",
+          "dehumidifier": "Dehumidifier when too damp",
+          "auto_windows": "Automatic windows (only with drier air outside and no rain)",
           "dew_margin": "Cooling: distance to the dew point",
           "vacation_calendar": "Vacation calendar (optional)",
           "guest_calendar": "Guest calendar (optional)",
@@ -73,6 +81,13 @@
           "vacation_temperature": "Fixed temperature on vacation",
           "surplus_delta": "Raise when the energy management reports “warmer”",
           "day_start": "“Daytime only” starts at",
+          "humidity_limit": "Humidity: from this relative humidity the room is too damp",
+          "humidity_floor": "Humidity: then at least this temperature (heating, also when away)",
+          "outdoor_dew_point": "Dew point outside (for automatic windows)",
+          "rain_sensor": "Rain sensor (for automatic windows)",
+          "ventilation": "Ventilation when too damp",
+          "dehumidifier": "Dehumidifier when too damp",
+          "auto_windows": "Automatic windows (only with drier air outside and no rain)",
           "dew_margin": "Cooling: distance to the dew point",
           "vacation_calendar": "Vacation calendar (optional)",
           "guest_calendar": "Guest calendar (optional)",
@@ -353,6 +368,12 @@
       },
       "panel_sync": {
         "name": "Panel sync"
+      },
+      "humidity": {
+        "name": "Humidity protection"
+      },
+      "offset_write": {
+        "name": "Write offset"
       }
     }
   }

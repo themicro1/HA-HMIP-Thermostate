@@ -1,9 +1,10 @@
 """Constants."""
 
+from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "ha_hmip_thermostate"
-VERSION: Final = "0.5.0"
+VERSION: Final = "0.6.0"
 SUBENTRY_ROOM: Final = "room"
 
 # Global options
@@ -24,6 +25,10 @@ CONF_DAY_END: Final = "day_end"
 CONF_VACATION_CALENDAR: Final = "vacation_calendar"
 CONF_GUEST_CALENDAR: Final = "guest_calendar"
 CONF_DEW_MARGIN: Final = "dew_margin"
+CONF_HUMIDITY_LIMIT: Final = "humidity_limit"
+CONF_HUMIDITY_FLOOR: Final = "humidity_floor"
+CONF_OUTDOOR_DEW_POINT: Final = "outdoor_dew_point"
+CONF_RAIN_SENSOR: Final = "rain_sensor"
 CONF_WATCHDOG_MINUTES: Final = "watchdog_minutes"
 DEFAULT_DAY_START: Final = "06:00:00"
 DEFAULT_DAY_END: Final = "22:00:00"
@@ -47,6 +52,9 @@ CONF_MIN: Final = "min_temperature"
 CONF_MAX: Final = "max_temperature"
 CONF_AWAY_DELAY: Final = "away_delay"
 CONF_WINDOWS: Final = "windows"
+CONF_VENTILATION: Final = "ventilation"
+CONF_DEHUMIDIFIER: Final = "dehumidifier"
+CONF_AUTO_WINDOWS: Final = "auto_windows"
 CONF_WINDOW_DELAY: Final = "window_delay"
 CONF_WINDOW_TEMPERATURE: Final = "window_temperature"
 
@@ -59,6 +67,8 @@ DEFAULTS: Final = {
     CONF_PREHEAT: 30.0,
     CONF_SURPLUS_DELTA: 1.0,
     CONF_DEW_MARGIN: 3.0,
+    CONF_HUMIDITY_LIMIT: 65.0,
+    CONF_HUMIDITY_FLOOR: 18.0,
     CONF_WATCHDOG_MINUTES: 10.0,
     CONF_AWAY_DELAY: 0.0,
     CONF_WINDOW_DELAY: 1.0,
@@ -85,6 +95,15 @@ COOLING_FILL_DELTA: Final = 2.0
 # Window open, vacation or far away while cooling: as warm as allowed
 NO_COOLING: Final = 30.0
 
+# Below the limit minus this the humidity counts as normal again
+HUMIDITY_HYSTERESIS: Final = 5.0
+# A humidity device is switched at most this often
+ACTUATOR_INTERVAL: Final = timedelta(minutes=10)
+# The offset of a thermostat is written at most this often
+OFFSET_INTERVAL: Final = timedelta(hours=6)
+# Sensors that differ more than this within 30 minutes are not trusted
+OFFSET_MAX_SPREAD: Final = 1.5
+
 # Global switches
 SWITCH_ACTIVE: Final = "active"
 SWITCH_DISPLAY_ONLY: Final = "display_only"
@@ -96,6 +115,8 @@ SWITCH_AUTOMATIC: Final = "automatic"
 SWITCH_ABSENCE: Final = "absence"
 SWITCH_PANEL_SYNC: Final = "panel_sync"
 SWITCH_WRITE: Final = "write"
+SWITCH_HUMIDITY: Final = "humidity"
+SWITCH_OFFSET: Final = "offset_write"
 
 # Nothing is written until the user allows it.
 SWITCH_DEFAULTS: Final = {
@@ -108,4 +129,6 @@ SWITCH_DEFAULTS: Final = {
     SWITCH_AUTOMATIC: True,
     SWITCH_ABSENCE: True,
     SWITCH_PANEL_SYNC: False,
+    SWITCH_HUMIDITY: True,
+    SWITCH_OFFSET: False,
 }
