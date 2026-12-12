@@ -434,7 +434,7 @@
         },
         "windows": {
           "title": "Fenster für die Rollo-Empfehlung",
-          "description": "Eingetragene Fenster:\n{windows}",
+          "description": "Nur Fenster mit Rollladen oder Kontakt eintragen. Die Fenster dienen nur der Rollo-Empfehlung, für die Heizung wird damit nicht gerechnet.\n\nEingetragene Fenster:\n{windows}",
           "menu_options": {
             "window_suggest": "Fenster aus Kontakten und Rollläden des Raums vorschlagen",
             "window_add": "Fenster hinzufügen",

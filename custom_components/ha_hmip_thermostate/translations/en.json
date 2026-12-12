@@ -434,7 +434,7 @@
         },
         "windows": {
           "title": "Windows for the blinds recommendation",
-          "description": "Windows entered:\n{windows}",
+          "description": "Enter only windows with a blind or a contact. The windows only serve the blinds recommendation, the heating does not use them.\n\nWindows entered:\n{windows}",
           "menu_options": {
             "window_suggest": "Suggest windows from contacts and blinds of the room",
             "window_add": "Add a window",
