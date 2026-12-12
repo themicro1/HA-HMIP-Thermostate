@@ -249,12 +249,17 @@ async def test_rooms_are_derived_from_thermostats(hass):
     assert title == "Küche · Essen · Wohnen"
     assert data["control_thermostat"] == e3
     assert data["panels"] == [e2, e4]
+    # Several thermostats measure: all of them count, as a mean.
+    assert data["temperature_sensors"] == [e2, e3, e4]
+    assert data["temperature_aggregation"] == "mean"
     assert data["area"] == ar.async_get(hass).async_get_area_by_name("Essen").id
 
     title, data = config_flow.suggest_room(hass, bath)
     assert (title, data["code"]) == ("Bad", "D 4")
     assert data["control_thermostat"] == bath_wall
     assert "panels" not in data
+    # One thermostat is what the group shows anyway.
+    assert "temperature_sensors" not in data
 
     title, data = config_flow.suggest_room(hass, hall)
     assert title == "Flur"
@@ -363,6 +368,8 @@ async def test_no_guess_without_clear_control_sensor(hass):
     _, data = config_flow.suggest_room(hass, group)
     assert "control_thermostat" not in data
     assert "panels" not in data
+    # Only radiator thermostats: their mean still counts.
+    assert data["temperature_sensors"] == ["climate.a", "climate.b"]
 
 
 async def test_persons_are_check_boxes(hass):

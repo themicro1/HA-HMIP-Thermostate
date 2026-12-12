@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv, device_registry as dr
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 
 from .card import async_register_card
 from .const import CONF_CLIMATE, CONF_PANELS, DOMAIN, SUBENTRY_ROOM
 from .hub import Hub, HubConfigEntry, room_area
 from .panel_sync import PanelSync
+from .repairs import async_check_group_sources
 from .services import async_register_services
 from .websocket import async_register_commands
 
@@ -37,6 +39,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool:
             sync = PanelSync(hass, hub, room_id, [room.data[CONF_CLIMATE], *panels])
             entry.async_on_unload(sync.async_start())
     entry.async_on_unload(entry.add_update_listener(_async_reload))
+
+    @callback
+    def _check(_hass: HomeAssistant) -> None:
+        # The thermostats of the groups are known only once everything runs.
+        async_check_group_sources(hass, entry)
+
+    entry.async_on_unload(async_at_started(hass, _check))
     return True
 
 

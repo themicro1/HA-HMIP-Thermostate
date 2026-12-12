@@ -124,7 +124,7 @@ Die Außentemperatur kommt aus einem Sensor oder einer Wetter-Entität, ohne Aus
 1. Vorher ein Backup von Home Assistant machen.
 2. Im Marketplace (früher HACS) als eigenes Repository hinzufügen und herunterladen, oder den Ordner `custom_components/ha_hmip_thermostate` nach `/config/custom_components/` kopieren.
 3. Home Assistant neu starten.
-4. **Einstellungen → Geräte & Dienste → Integration hinzufügen → HA HMIP Thermostate.** Personen ankreuzen, Heizungsgruppen auswählen. Jede Gruppe wird ein Raum, Name, Regelfühler und Bedienteile werden automatisch zugeordnet.
+4. **Einstellungen → Geräte & Dienste → Integration hinzufügen → HA HMIP Thermostate.** Personen ankreuzen, Heizungsgruppen auswählen. Jede Gruppe wird ein Raum, Name, Regelfühler und Bedienteile werden automatisch zugeordnet. Messen in einer Gruppe mehrere Thermostate die Temperatur (mehrere Heizkörperthermostate oder Wandthermostat und Heizkörperthermostate), werden alle als Temperaturfühler mit „Mittelwert“ eingetragen. Einzelne lassen sich über „Raum ändern“ abwählen. Für Räume, die schon vorher angelegt waren, erscheint stattdessen unter **Einstellungen → Reparaturen** ein Hinweis, über den man die Thermostate übernehmen oder es beim Wert der Gruppe lassen kann.
 5. Die Zuordnung je Raum über „Raum ändern“ prüfen, Fühler und Personen ergänzen.
 6. Karte auf ein Dashboard legen:
 

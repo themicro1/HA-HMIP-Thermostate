@@ -93,6 +93,7 @@ from .const import (
 from .core import shading
 from .core.climate_math import AGGREGATIONS, MEAN
 from .hub import area_of
+from .values import number
 
 SWITCH_DOMAINS = ["binary_sensor", "input_boolean", "switch", "person"]
 
@@ -352,6 +353,21 @@ def _control_of(hass: HomeAssistant, group: str, members: list[str]) -> str | No
     return equal[0] if len(equal) == 1 else None
 
 
+def group_sources(hass: HomeAssistant, group: str) -> list[str]:
+    """Return the thermostats of a heating group that measure temperature.
+
+    Only if there are at least two: one thermostat is what the group shows
+    anyway, from two on their mean describes the room better.
+    """
+    found = [
+        e
+        for e in find_members(hass, group)
+        if (s := hass.states.get(e))
+        and number(s.attributes.get("current_temperature")) is not None
+    ]
+    return found if len(found) > 1 else []
+
+
 def suggest_room(hass: HomeAssistant, climate: str) -> tuple[str, dict[str, Any]]:
     """Derive name, area, control sensor and panels from a thermostat."""
     label = _label(hass, climate)
@@ -364,6 +380,8 @@ def suggest_room(hass: HomeAssistant, climate: str) -> tuple[str, dict[str, Any]
         CONF_TEMPERATURE_AGGREGATION: MEAN,
         CONF_HUMIDITY_AGGREGATION: MEAN,
     }
+    if sources := group_sources(hass, climate):
+        data[CONF_TEMPERATURE_SENSORS] = sources
     if control:
         data[CONF_CONTROL_THERMOSTAT] = control
         if panels := [e for e in members if e != control]:

@@ -167,7 +167,7 @@
           "data_description": {
             "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
-            "temperature_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves.",
+            "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
             "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves."
           }
         },
@@ -203,7 +203,7 @@
           "data_description": {
             "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
-            "temperature_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves.",
+            "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
             "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves."
           }
         }
@@ -473,6 +473,28 @@
       },
       "offset_write": {
         "name": "Write offset"
+      }
+    }
+  },
+  "issues": {
+    "group_sources": {
+      "title": "{room}: several thermostats in the heating group",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Average the temperature of all thermostats",
+            "description": "Several thermostats in the heating group of {room} measure the temperature. So far only the value of the group counts. The selected thermostats become temperature sensors and are averaged. Deselect what should not count. To keep everything as it is, ignore this issue.",
+            "data": {
+              "temperature_sensors": "Thermostats that count"
+            }
+          }
+        },
+        "error": {
+          "none_selected": "Select at least one thermostat or ignore the issue."
+        },
+        "abort": {
+          "room_gone": "The room no longer exists."
+        }
       }
     }
   }
