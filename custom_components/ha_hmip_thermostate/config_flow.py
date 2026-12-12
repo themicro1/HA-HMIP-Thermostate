@@ -98,6 +98,7 @@ from .const import (
 from .core import shading, window_names
 from .core.climate_math import AGGREGATIONS, MEAN
 from .hub import area_of, room_area
+from .known import async_get_known
 from .values import number
 
 SWITCH_DOMAINS = ["binary_sensor", "input_boolean", "switch", "person"]
@@ -420,8 +421,6 @@ def suggest_room(hass: HomeAssistant, climate: str) -> tuple[str, dict[str, Any]
         CONF_TEMPERATURE_AGGREGATION: MEAN,
         CONF_HUMIDITY_AGGREGATION: MEAN,
     }
-    if sources := group_sources(hass, climate):
-        data[CONF_TEMPERATURE_SENSORS] = sources
     if control:
         data[CONF_CONTROL_THERMOSTAT] = control
         if panels := [e for e in members if e != control]:
@@ -437,7 +436,7 @@ def suggest_room(hass: HomeAssistant, climate: str) -> tuple[str, dict[str, Any]
         # A group without an area: take the one of its control sensor.
         main = area_of(hass, control) if control else None
         data[CONF_AREA] = main or areas[0].id
-    return " · ".join(a.name for a in areas) or label, data
+    return " · ".join(a.name for a in areas) or label, prefill(hass, data)
 
 
 def room_from_group(hass: HomeAssistant, group: str) -> ConfigSubentryData:
@@ -630,7 +629,10 @@ class RoomFlow(ConfigSubentryFlow):
             errors = self._check(user_input, subentry.subentry_id)
             if not errors:
                 return await self._done(user_input, subentry.data)
-        values = user_input or {CONF_NAME: subentry.title, **subentry.data}
+        values = user_input or {
+            CONF_NAME: subentry.title,
+            **prefill(self.hass, subentry.data),
+        }
         return self._form("reconfigure", values, errors)
 
     def _form(
@@ -676,6 +678,9 @@ class RoomFlow(ConfigSubentryFlow):
 
     def _store(self, title: str, data: dict[str, Any]) -> SubentryFlowResult:
         """Create or change the room."""
+        # What the form showed counts as offered.
+        sources = room_sources(self.hass, data)
+        self.hass.async_create_task(self._remember(data[CONF_CLIMATE], sources))
         if self._windows is not None:
             data[CONF_WINDOW_LIST] = shading.window_items(self._windows)
             for key in (CONF_WINDOW_DIRECTIONS, CONF_GLAZING):
@@ -692,6 +697,10 @@ class RoomFlow(ConfigSubentryFlow):
         return self.async_create_entry(
             title=title, data=data, unique_id=data[CONF_CLIMATE]
         )
+
+    async def _remember(self, climate: str, sources: dict[str, list[str]]) -> None:
+        known = await async_get_known(self.hass)
+        await known.async_add(climate, (e for ids in sources.values() for e in ids))
 
     async def async_step_windows(
         self, user_input: dict[str, Any] | None = None
@@ -852,9 +861,12 @@ class RoomFlow(ConfigSubentryFlow):
         remove = [title, *(data.get(CONF_CODE) or "").split(",")]
         if area:
             remove += [area.name, *area.name.split(" - ")]
+        # Commas or semicolons, quotes are forgiven.
         words = [
-            w.strip()
-            for w in self._get_entry().options.get(CONF_NAME_WORDS, "").split(",")
+            w.strip(" \"'„“”")
+            for w in re.split(
+                r"[,;]", self._get_entry().options.get(CONF_NAME_WORDS) or ""
+            )
         ]
         fallback = "Fenster" if self.hass.config.language.startswith("de") else "Window"
         return window_names.suggest(
@@ -914,16 +926,18 @@ COVER_CLASSES = (None, "window", "shutter", "blind", "awning", "curtain", "shade
 CONTACT_CLASSES = ("window", "opening")
 
 
-def window_entities(hass: HomeAssistant, data: Mapping[str, Any]) -> list[str]:
-    """Return the contacts and blinds in the area of a room."""
+def _in_area(
+    hass: HomeAssistant, data: Mapping[str, Any], domains: Iterable[str]
+) -> list[tuple[er.RegistryEntry, str | None]]:
+    """Return the entities in the area of a room with their device class."""
     area = room_area(hass, data)
     if area is None:
         return []
     entities = er.async_get(hass)
     devices = dr.async_get(hass)
-    found: list[str] = []
+    found: list[tuple[er.RegistryEntry, str | None]] = []
     for entry in entities.entities.values():
-        if entry.domain not in WINDOW_DOMAINS or entry.disabled_by:
+        if entry.domain not in domains or entry.disabled_by:
             continue
         area_id = entry.area_id
         if area_id is None and entry.device_id:
@@ -937,12 +951,160 @@ def window_entities(hass: HomeAssistant, data: Mapping[str, Any]) -> list[str]:
             or entry.device_class
             or entry.original_device_class
         )
-        if entry.domain == "cover" and device_class not in COVER_CLASSES:
+        found.append((entry, device_class))
+    return sorted(found, key=lambda f: f[0].entity_id)
+
+
+def window_entities(hass: HomeAssistant, data: Mapping[str, Any]) -> list[str]:
+    """Return the contacts and blinds in the area of a room."""
+    return [
+        entry.entity_id
+        for entry, device_class in _in_area(hass, data, WINDOW_DOMAINS)
+        if device_class
+        in (COVER_CLASSES if entry.domain == "cover" else CONTACT_CLASSES)
+    ]
+
+
+# Sensors that measure something else than the air of the room
+NOT_ROOM_AIR = (
+    "taupunkt",
+    "dew",
+    "frost",
+    "hitze",
+    "heat",
+    "humidex",
+    "index",
+    "gefühlt",
+    "gefuhlt",
+    "feels",
+    "apparent",
+    "soll",
+    "target",
+    "setpoint",
+    "aussen",
+    "außen",
+    "outdoor",
+    "outside",
+    "abluft",
+    "zuluft",
+    "fortluft",
+    "exhaust",
+    "supply",
+    "lüfter",
+    "lufter",
+    "luefter",
+    "spreizung",
+    "absolut",
+    "min",
+    "max",
+    "durchschnitt",
+    "average",
+    "mean",
+    "wasser",
+    "water",
+    "vorlauf",
+    "rücklauf",
+    "rucklauf",
+    "flow",
+    "cpu",
+    "battery",
+    "batterie",
+    "chip",
+    "board",
+)
+# Integrations whose sensors are calculated from others
+DERIVED_PLATFORMS = (
+    DOMAIN,
+    "thermal_comfort",
+    "derivative",
+    "statistics",
+    "min_max",
+    "filter",
+    "trend",
+    "utility_meter",
+    "integration",
+)
+
+
+def _room_air(hass: HomeAssistant, entry: er.RegistryEntry) -> bool:
+    """Return if a sensor plausibly measures the air of the room."""
+    if entry.platform in DERIVED_PLATFORMS:
+        return False
+    state = hass.states.get(entry.entity_id)
+    text = " ".join(
+        filter(
+            None,
+            (
+                entry.entity_id,
+                state.name if state else None,
+                entry.original_name,
+                entry.name,
+            ),
+        )
+    ).casefold()
+    tokens = set(re.split(r"[^0-9a-zäöüß]+", text))
+    for word in NOT_ROOM_AIR:
+        if (len(word) <= 5 and word in tokens) or (len(word) > 5 and word in text):
+            return False
+    if entry.device_id:
+        # Thermostats count through their climate entity.
+        for other in er.async_entries_for_device(er.async_get(hass), entry.device_id):
+            if other.domain == "climate":
+                return False
+    return True
+
+
+def room_sources(hass: HomeAssistant, data: Mapping[str, Any]) -> dict[str, list[str]]:
+    """Return the sensors and contacts that suit a room.
+
+    Temperature: the heating group, or its thermostats if two or more
+    measure, and further sensors of the room air in its area. Humidity: the
+    group if it measures, and such sensors. Window contacts: contacts and
+    motorized windows in its area.
+    """
+    group = data[CONF_CLIMATE]
+    group_state = hass.states.get(group)
+    temperature = group_sources(hass, group) or [group]
+    humidity = (
+        [group]
+        if group_state is not None
+        and number(group_state.attributes.get("current_humidity")) is not None
+        else []
+    )
+    for entry, device_class in _in_area(hass, data, ("sensor",)):
+        state = hass.states.get(entry.entity_id)
+        unit = state.attributes.get("unit_of_measurement") if state else None
+        if not _room_air(hass, entry):
             continue
-        if entry.domain == "binary_sensor" and device_class not in CONTACT_CLASSES:
-            continue
-        found.append(entry.entity_id)
-    return sorted(found)
+        if device_class == "temperature" and unit in TEMPERATURE_UNITS:
+            temperature.append(entry.entity_id)
+        elif device_class == "humidity" and unit == "%":
+            humidity.append(entry.entity_id)
+    windows = [
+        entry.entity_id
+        for entry, device_class in _in_area(hass, data, WINDOW_DOMAINS)
+        if entry.platform != DOMAIN
+        and (
+            (entry.domain == "binary_sensor" and device_class in CONTACT_CLASSES)
+            or (entry.domain == "cover" and device_class == "window")
+        )
+    ]
+    return {
+        CONF_TEMPERATURE_SENSORS: temperature,
+        CONF_HUMIDITY_SENSORS: humidity,
+        CONF_WINDOWS: windows,
+    }
+
+
+def prefill(hass: HomeAssistant, data: Mapping[str, Any]) -> dict[str, Any]:
+    """Return the room with its empty fields filled in, for the form."""
+    filled = dict(data)
+    if not filled.get(CONF_AREA) and (area := room_area(hass, data)):
+        filled[CONF_AREA] = area.id
+    for key, entity_ids in room_sources(hass, data).items():
+        if not filled.get(key) and entity_ids:
+            filled[key] = entity_ids
+    return filled
 
 
 def _split(user_input: dict[str, Any]) -> tuple[str, dict[str, Any]]:

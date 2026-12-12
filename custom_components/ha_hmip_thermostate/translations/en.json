@@ -53,7 +53,7 @@
           "brightness": "Blinds: brightness sensor (empty = radiation sensor)",
           "dark_below": "Blinds: dark below (rather closed), in the unit of the sensor, default 10 W/m²",
           "bright_above": "Blinds: bright above (rather open), default 60 W/m²",
-          "window_name_words": "Blinds: own words removed from names of contacts and blinds (comma separated)",
+          "window_name_words": "Suggest windows: own words removed from the names",
           "dew_margin": "Cooling: distance to the dew point",
           "vacation_calendar": "Vacation calendar (optional)",
           "guest_calendar": "Guest calendar (optional)",
@@ -99,7 +99,7 @@
           "brightness": "Blinds: brightness sensor (empty = radiation sensor)",
           "dark_below": "Blinds: dark below (rather closed), in the unit of the sensor, default 10 W/m²",
           "bright_above": "Blinds: bright above (rather open), default 60 W/m²",
-          "window_name_words": "Blinds: own words removed from names of contacts and blinds (comma separated)",
+          "window_name_words": "Suggest windows: own words removed from the names",
           "dew_margin": "Cooling: distance to the dew point",
           "vacation_calendar": "Vacation calendar (optional)",
           "guest_calendar": "Guest calendar (optional)",
@@ -109,7 +109,8 @@
         },
         "data_description": {
           "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
-          "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”."
+          "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
+          "window_name_words": "When windows are suggested, typical words like shutter, contact or tilted are already removed from the names of contacts and blinds. Enter further ones here, e.g. manufacturers or own abbreviations. Separate several words with commas, no quotes, case does not matter. Example: motor, Somfy, GF"
         }
       }
     },
@@ -594,6 +595,24 @@
         },
         "error": {
           "none_selected": "Select at least one thermostat or ignore the issue."
+        },
+        "abort": {
+          "room_gone": "The room no longer exists."
+        }
+      }
+    },
+    "sources": {
+      "title": "{room}: sensors or window contacts changed",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Adjust sensors and window contacts of {room}",
+            "description": "New in the area of {room}: {new}. No longer there: {gone}. What is selected is taken over or removed. What you deselect is not offered again. To keep everything as it is, ignore this issue.",
+            "data": {
+              "add": "New, take over",
+              "drop": "No longer there, remove"
+            }
+          }
         },
         "abort": {
           "room_gone": "The room no longer exists."

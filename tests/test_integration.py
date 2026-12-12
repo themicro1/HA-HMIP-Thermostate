@@ -258,8 +258,8 @@ async def test_rooms_are_derived_from_thermostats(hass):
     assert (title, data["code"]) == ("Bad", "D 4")
     assert data["control_thermostat"] == bath_wall
     assert "panels" not in data
-    # One thermostat is what the group shows anyway.
-    assert "temperature_sensors" not in data
+    # One thermostat: the group is entered, the user sees what counts.
+    assert data["temperature_sensors"] == [bath]
 
     title, data = config_flow.suggest_room(hass, hall)
     assert title == "Flur"

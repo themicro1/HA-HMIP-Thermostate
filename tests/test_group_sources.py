@@ -2,12 +2,16 @@
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.ha_hmip_thermostate import config_flow
+from custom_components.ha_hmip_thermostate import config_flow, repairs
 from custom_components.ha_hmip_thermostate.const import DOMAIN
 from homeassistant.components.repairs import issue_handler, repairs_flow_manager
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import (
+    area_registry as ar,
+    entity_registry as er,
+    issue_registry as ir,
+)
 
 from .test_integration import add_thermostat
 
@@ -102,3 +106,74 @@ async def test_no_offer_with_one_thermostat_or_own_sensors(hass):
     own["data"] = {"climate": group, "temperature_sensors": [wall]}
     await _setup(hass, [own])
     assert not ir.async_get(hass).issues
+
+
+def _sensor(hass, domain, key, name, device_class, area, unit=None, state="20.0"):
+    registry = er.async_get(hass)
+    entity = registry.async_get_or_create(domain, "test", key, suggested_object_id=key)
+    area_id = ar.async_get(hass).async_get_or_create(area).id
+    registry.async_update_entity(entity.entity_id, area_id=area_id)
+    attributes = {"friendly_name": name, "device_class": device_class}
+    if unit:
+        attributes["unit_of_measurement"] = unit
+    hass.states.async_set(entity.entity_id, state, attributes)
+    return entity.entity_id
+
+
+async def test_sources_are_prefilled_and_changes_offered(hass):
+    group, wall, trv = _thermostats(hass)
+    air = _sensor(hass, "sensor", "air", "Kind Luft", "temperature", "Kind", "°C")
+    damp = _sensor(hass, "sensor", "damp", "Kind Feuchte", "humidity", "Kind", "%")
+    contact = _sensor(
+        hass, "binary_sensor", "contact", "Kind Fenster", "window", "Kind", state="off"
+    )
+    # Not the air of the room
+    _sensor(hass, "sensor", "dew", "Kind Taupunkt", "temperature", "Kind", "°C")
+    _sensor(hass, "sensor", "delta", "Kind Spreizung", "temperature", "Kind", "K")
+    _sensor(hass, "sensor", "fan_out", "Lüfter aussen", "temperature", "Kind", "°C")
+
+    _title, data = config_flow.suggest_room(hass, group)
+    assert data["temperature_sensors"] == [trv, wall, air]
+    assert data["humidity_sensors"] == [group, damp]
+    assert data["windows"] == [contact]
+    assert data["area"] == ar.async_get(hass).async_get_area_by_name("Kind").id
+
+    # A room set up before: what is there now counts as known, nothing offered.
+    old = _old_room(group)
+    old["data"] = {"climate": group, "temperature_sensors": [wall]}
+    entry = await _setup(hass, [old])
+    room_id = next(iter(entry.subentries))
+    assert not [i for d, i in ir.async_get(hass).issues if i.startswith("sources_")]
+
+    # A new sensor comes, a configured one goes.
+    new = _sensor(hass, "sensor", "new", "Kind Neu", "temperature", "Kind", "°C")
+    hass.config_entries.async_update_subentry(
+        entry,
+        entry.subentries[room_id],
+        data={**entry.subentries[room_id].data, "humidity_sensors": ["sensor.gone"]},
+    )
+    await hass.async_block_till_done()
+    await repairs.async_check_sources(hass, entry)
+    issues = [i for d, i in ir.async_get(hass).issues if i.startswith("sources_")]
+    assert len(issues) == 1
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issues[0])
+    assert issue.translation_placeholders["new"] == "Kind Neu"
+    assert issue.translation_placeholders["gone"] == "sensor.gone"
+
+    flows = repairs_flow_manager(hass)
+    result = await flows.async_init(DOMAIN, data={"issue_id": issues[0]})
+    assert result["step_id"] == "confirm"
+    result = await flows.async_configure(
+        result["flow_id"], {"add": [new], "drop": ["sensor.gone"]}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    data = entry.subentries[room_id].data
+    assert data["temperature_sensors"] == [wall, new]
+    assert "humidity_sensors" not in data
+
+    # Nothing left to offer, also after a restart.
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    await repairs.async_check_sources(hass, entry)
+    assert not [i for d, i in ir.async_get(hass).issues if i.startswith("sources_")]
