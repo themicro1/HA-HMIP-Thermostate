@@ -8,6 +8,7 @@ import pytest
 from custom_components.ha_hmip_thermostate.core.climate_math import (
     aggregate,
     dew_point,
+    weather_dew_point,
     round_step,
     suggest_offset,
     worst_dew_point,
@@ -213,3 +214,24 @@ def test_shifted_profile():
     assert day_blocks(shifted(PLAN, 0, None, None), 5) == day_blocks(PLAN, 5)
     assert shifted(PLAN, -1.5, 18, None)["MONDAY"]["base_temperature"] == 18
     assert shifted({"MONDAY": WORKDAY}, -1, None, None) is None
+
+
+def test_weather_dew_point():
+    # Met.no provides the dew point directly.
+    assert weather_dew_point(
+        {"temperature": 1.7, "humidity": 80, "dew_point": -1.4}
+    ) == pytest.approx(-1.4)
+    # Otherwise from temperature and humidity
+    assert weather_dew_point({"temperature": 20.0, "humidity": 50}) == pytest.approx(
+        dew_point(20.0, 50)
+    )
+    # Fahrenheit
+    assert weather_dew_point(
+        {"temperature_unit": "°F", "dew_point": 41.0}
+    ) == pytest.approx(5.0)
+    assert weather_dew_point(
+        {"temperature_unit": "°F", "temperature": 68.0, "humidity": 50}
+    ) == pytest.approx(dew_point(20.0, 50))
+    # Not enough data
+    assert weather_dew_point({"temperature": 2.1}) is None
+    assert weather_dew_point({"temperature": "x", "humidity": 80}) is None

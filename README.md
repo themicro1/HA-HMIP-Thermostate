@@ -45,13 +45,15 @@ Ob geheizt oder gekühlt wird, entscheidet die Entität unter **Konfigurieren** 
 
 ## Feuchte
 
-Ab welcher relativen Feuchte ein Raum als zu feucht gilt (Vorgabe 65 %) und wie warm er dann mindestens bleibt (Vorgabe 18 °C), stellst du unter **Konfigurieren** ein, je Raum auch abweichend. Die Mindesttemperatur gilt beim Heizen, auch bei Abwesenheit, aber nur, wenn der Raum kälter als 20 °C ist (einstellbar) **und** der Taupunkt draußen niedriger ist als im Raum. Sonst bringt Heizen gegen die Feuchte nichts. Ohne Sensor für den Außentaupunkt (unter **Konfigurieren**) bleibt sie aus. Bei offenem Fenster gilt sie nicht.
+Ab welcher relativen Feuchte ein Raum als zu feucht gilt (Vorgabe 65 %) und wie warm er dann mindestens bleibt (Vorgabe 18 °C), stellst du unter **Konfigurieren** ein, je Raum auch abweichend. Die Mindesttemperatur gilt beim Heizen, auch bei Abwesenheit, aber nur, wenn der Raum kälter als 20 °C ist (einstellbar) **und** der Taupunkt draußen niedriger ist als im Raum. Sonst bringt Heizen gegen die Feuchte nichts. Bei offenem Fenster gilt sie nicht.
+
+**Taupunkt draußen:** Unter **Konfigurieren** wählst du einen Taupunkt-Sensor oder eine Wetter-Entität (`weather.*`). Bei einer Wetter-Entität wird ihr Attribut `dew_point` genommen (Met.no liefert es), sonst wird der Taupunkt aus Temperatur und Feuchte berechnet. Wählst du nichts, nimmt die Integration automatisch die erste Wetter-Entität mit Taupunkt, also normalerweise die von Met.no, die in jedem Home Assistant dabei ist. Ein eigener Sensor vor Ort ist genauer als der Modellwert des Wetterdienstes. Gibt es weder Sensor noch passende Wetter-Entität, bleiben Mindesttemperatur und Lüftung aus.
 
 Je Raum kannst du Geräte gegen Feuchte auswählen:
 
 - **Entfeuchter** gehen an, solange der Raum zu feucht ist, und aus, wenn die Feuchte 5 % unter der Grenze liegt.
 - **Lüftung** ebenso, aber nur, wenn der Taupunkt draußen niedriger ist als im Raum.
-- **Automatische Fenster** öffnen nur, wenn der Taupunkt draußen niedriger ist als im Raum und es nicht regnet. Taupunkt draußen und Regensensor wählst du unter **Konfigurieren**. Ohne sie bleiben die Fenster zu. Fängt es an zu regnen, schließen sie sofort.
+- **Automatische Fenster** öffnen nur, wenn der Taupunkt draußen niedriger ist als im Raum und es nicht regnet. Den Regensensor wählst du unter **Konfigurieren**. Ohne Regensensor oder ohne Taupunkt draußen bleiben die Fenster zu. Fängt es an zu regnen, schließen sie sofort.
 
 Die Integration schaltet nur zurück, was sie selbst eingeschaltet hat, und schaltet ein Gerät höchstens alle 10 Minuten ein. Im Modus „Nur anzeigen“ passiert nichts.
 

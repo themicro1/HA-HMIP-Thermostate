@@ -4,7 +4,7 @@ from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "ha_hmip_thermostate"
-VERSION: Final = "0.6.0"
+VERSION: Final = "0.6.1"
 SUBENTRY_ROOM: Final = "room"
 
 # Global options
@@ -31,6 +31,7 @@ CONF_HUMIDITY_BELOW: Final = "humidity_below"
 CONF_OUTDOOR_DEW_POINT: Final = "outdoor_dew_point"
 CONF_RAIN_SENSOR: Final = "rain_sensor"
 CONF_WATCHDOG_MINUTES: Final = "watchdog_minutes"
+WEATHER_DOMAIN: Final = "weather"
 DEFAULT_DAY_START: Final = "06:00:00"
 DEFAULT_DAY_END: Final = "22:00:00"
 

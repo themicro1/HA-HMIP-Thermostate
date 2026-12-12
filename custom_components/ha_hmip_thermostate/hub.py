@@ -28,7 +28,9 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.event import (
+    TrackStates,
     async_track_state_change_event,
+    async_track_state_change_filtered,
     async_track_time_change,
 )
 from homeassistant.helpers.start import async_at_started
@@ -89,6 +91,7 @@ from .const import (
     SWITCH_VACATION,
     SWITCH_WATCHDOG,
     SWITCH_WRITE,
+    WEATHER_DOMAIN,
 )
 from .core import climate_math, engine, profiles, schedule
 from .humidity import Humidity
@@ -191,6 +194,13 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             entry.async_on_unload(
                 async_track_state_change_event(self.hass, entities, self._on_state)
             )
+        if not entry.options.get(CONF_OUTDOOR_DEW_POINT):
+            # The dew point outside comes from any weather entity, which may
+            # also appear only after the start.
+            tracker = async_track_state_change_filtered(
+                self.hass, TrackStates(False, set(), {WEATHER_DOMAIN}), self._on_state
+            )
+            entry.async_on_unload(tracker.async_remove)
         # Switch points of the schedules are always on full minutes.
         entry.async_on_unload(
             async_track_time_change(self.hass, self._on_minute, second=1)
@@ -237,12 +247,13 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             *options.get(CONF_PERSONS, []),
             *options.get(CONF_WORK_ZONES, []),
         }
+        if outdoor := options.get(CONF_OUTDOOR_DEW_POINT):
+            found.add(outdoor)
         for key in (
             CONF_MODE_ENTITY,
             CONF_SURPLUS_ENTITY,
             CONF_VACATION_CALENDAR,
             CONF_GUEST_CALENDAR,
-            CONF_OUTDOOR_DEW_POINT,
             CONF_RAIN_SENSOR,
         ):
             if options.get(key):
@@ -604,11 +615,36 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             params={"humidity": round(value), "limit": limit},
         )
 
+    def outdoor_dew_point_entity(self) -> str | None:
+        """Return the entity for the dew point outside.
+
+        Without a choice under Konfigurieren the first weather entity that
+        provides a dew point (or temperature and humidity) is used, e.g. the
+        Met.no weather entity every Home Assistant has.
+        """
+        if entity_id := self.config_entry.options.get(CONF_OUTDOOR_DEW_POINT):
+            return entity_id
+        states = sorted(
+            self.hass.states.async_all(WEATHER_DOMAIN), key=lambda s: s.entity_id
+        )
+        # A dew point from the weather service first, then calculated ones
+        for state in states:
+            if number(state.attributes.get("dew_point")) is not None:
+                return state.entity_id
+        for state in states:
+            if climate_math.weather_dew_point(state.attributes) is not None:
+                return state.entity_id
+        return None
+
     def outdoor_dew_point(self) -> float | None:
-        """Return the dew point outside, if there is a sensor."""
-        entity_id = self.config_entry.options.get(CONF_OUTDOOR_DEW_POINT)
+        """Return the dew point outside from a sensor or a weather entity."""
+        entity_id = self.outdoor_dew_point_entity()
         state = self.hass.states.get(entity_id) if entity_id else None
-        return number(state.state) if state else None
+        if not is_usable(state):
+            return None
+        if state.domain == WEATHER_DOMAIN:
+            return climate_math.weather_dew_point(state.attributes)
+        return number(state.state)
 
     def outdoor_drier(self, data: Mapping[str, Any]) -> bool:
         """Return if the dew point outside is below the one of the room."""
