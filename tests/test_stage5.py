@@ -7,7 +7,7 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.ha_hmip_thermostate.core import engine
-from custom_components.ha_hmip_thermostate.humidity import window_allowed
+from homeassistant.components import persistent_notification
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from .conftest import GROUP, PANEL, set_climate
@@ -26,13 +26,6 @@ def test_floor_in_the_chain():
     # An open window wins.
     window = {engine.WINDOW: engine.Request(12.0)}
     assert engine.calculate(20.0, window, floor=floor).target == 12.0
-
-
-def test_window_allowed():
-    assert window_allowed(12.0, 8.0, False)
-    assert not window_allowed(12.0, 8.0, True)
-    assert not window_allowed(12.0, 13.0, False)
-    assert not window_allowed(None, 8.0, False)
 
 
 async def test_damp_room_stays_warm(hass, freezer, entry):
@@ -65,55 +58,6 @@ async def test_damp_room_stays_warm(hass, freezer, entry):
     await turn(hass, "turn_off", "switch.hmip_wohnen_feuchteschutz")
     await tick(hass, freezer, 6)
     assert room_of(entry)["target"] == 17.0
-
-
-async def test_devices_against_humidity(hass, freezer, entry):
-    room = next(iter(entry.subentries.values()))
-    hass.states.async_set("fan.vent", "off")
-    hass.states.async_set("cover.roof", "closed")
-    hass.states.async_set("sensor.outside_dew", "5.0")
-    hass.states.async_set("binary_sensor.rain", "off")
-    hass.config_entries.async_update_subentry(
-        entry,
-        room,
-        data={**room.data, "ventilation": ["fan.vent"], "auto_windows": ["cover.roof"]},
-    )
-    await set_options(
-        hass,
-        freezer,
-        entry,
-        outdoor_dew_point="sensor.outside_dew",
-        rain_sensor="binary_sensor.rain",
-    )
-    on = async_mock_service(hass, "homeassistant", "turn_on")
-    off = async_mock_service(hass, "homeassistant", "turn_off")
-    opened = async_mock_service(hass, "cover", "open_cover")
-    closed = async_mock_service(hass, "cover", "close_cover")
-
-    # Nothing while only displaying
-    set_climate(hass, GROUP, 20.0, current_humidity=70)
-    await tick(hass, freezer, 6)
-    assert not on and not opened
-
-    await turn(hass, "turn_off", DISPLAY_ONLY)
-    await tick(hass, freezer, 6)
-    assert [c.data["entity_id"] for c in on] == ["fan.vent"]
-    assert [c.data["entity_id"] for c in opened] == ["cover.roof"]
-    hass.states.async_set("fan.vent", "on")
-    hass.states.async_set("cover.roof", "open")
-    assert room_of(entry)["humidity_devices"]["window_allowed"] is True
-
-    # Rain closes the window, the fan keeps running.
-    hass.states.async_set("binary_sensor.rain", "on")
-    await tick(hass, freezer, 6)
-    assert [c.data["entity_id"] for c in closed] == ["cover.roof"]
-    assert not off
-    hass.states.async_set("cover.roof", "closed")
-
-    # Dry again: only what was switched here goes off.
-    set_climate(hass, GROUP, 20.0, current_humidity=55)
-    await tick(hass, freezer, 6)
-    assert [c.data["entity_id"] for c in off] == ["fan.vent"]
 
 
 async def test_offset_is_written(hass, freezer, entry):
@@ -206,19 +150,76 @@ async def test_damp_room_with_weather_entity(hass, freezer, entry):
     assert room_of(entry)["target"] == 17.0
 
 
-async def test_no_windows_without_rain_sensor(hass, freezer, entry):
-    room = next(iter(entry.subentries.values()))
-    hass.states.async_set("cover.roof", "closed")
-    hass.states.async_set(
-        "weather.forecast_home", "sunny", {"temperature": 6.0, "dew_point": 5.0}
-    )
-    hass.config_entries.async_update_subentry(
-        entry, room, data={**room.data, "auto_windows": ["cover.roof"]}
-    )
-    await set_options(hass, freezer, entry, outdoor_dew_point="weather.forecast_home")
-    opened = async_mock_service(hass, "cover", "open_cover")
+VENTILATE = "binary_sensor.hmip_wohnen_luften_empfohlen"
+DEHUMIDIFY = "binary_sensor.hmip_wohnen_entfeuchten_empfohlen"
+
+
+async def test_humidity_advice(hass, freezer, entry):
+    hass.states.async_set("sensor.outside_dew", "5.0")
+    await set_options(hass, freezer, entry, outdoor_dew_point="sensor.outside_dew")
+    calls = async_mock_service(hass, "homeassistant", "turn_on")
     await turn(hass, "turn_off", DISPLAY_ONLY)
+    set_climate(hass, GROUP, 20.0, current_humidity=60)
+    await tick(hass, freezer, 6)
+    assert hass.states.get(VENTILATE).state == "off"
+    assert hass.states.get(DEHUMIDIFY).state == "off"
+
     set_climate(hass, GROUP, 20.0, current_humidity=70)
     await tick(hass, freezer, 6)
-    assert not opened
-    assert room_of(entry)["humidity_devices"]["window_allowed"] is False
+    assert hass.states.get(VENTILATE).state == "on"
+    assert hass.states.get(DEHUMIDIFY).state == "on"
+    assert hass.states.get(VENTILATE).attributes["limit"] == 65
+    # Nothing is switched, it is only a recommendation.
+    assert not calls
+
+    # Air outside not drier: airing does not help.
+    hass.states.async_set("sensor.outside_dew", "18.0")
+    await tick(hass, freezer, 6)
+    assert hass.states.get(VENTILATE).state == "off"
+    assert hass.states.get(DEHUMIDIFY).state == "on"
+
+    # Below the limit, but not clearly: still damp.
+    set_climate(hass, GROUP, 20.0, current_humidity=63)
+    await tick(hass, freezer, 6)
+    assert hass.states.get(DEHUMIDIFY).state == "on"
+    set_climate(hass, GROUP, 20.0, current_humidity=59)
+    await tick(hass, freezer, 6)
+    assert hass.states.get(DEHUMIDIFY).state == "off"
+
+
+async def test_old_devices_are_dropped(hass, freezer, entry, hass_storage):
+    room = next(iter(entry.subentries.values()))
+    hass.config_entries.async_update_subentry(
+        entry,
+        room,
+        data={**room.data, "ventilation": ["fan.vent"], "auto_windows": ["cover.roof"]},
+    )
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "rain_sensor": "binary_sensor.rain"}
+    )
+    await hass.async_block_till_done()
+    hass_storage["ha_hmip_thermostate.humidity"] = {
+        "version": 1,
+        "data": {"ours": {"fan.vent": room.subentry_id}, "offsets": {}},
+    }
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    data = entry.subentries[room.subentry_id].data
+    assert "ventilation" not in data and "auto_windows" not in data
+    assert "rain_sensor" not in entry.options
+    notes = persistent_notification._async_get_or_create_notifications(hass)
+    assert "fan.vent" in notes["ha_hmip_thermostate_humidity_devices"]["message"]
+
+
+async def test_sensors_with_other_units_are_refused(hass, entry):
+    hass.states.async_set(
+        "sensor.spread",
+        "3",
+        {"unit_of_measurement": "K", "device_class": "temperature"},
+    )
+    flow = hass.config_entries.options
+    result = await flow.async_init(entry.entry_id)
+    result = await flow.async_configure(
+        result["flow_id"], {"outdoor_dew_point": "sensor.spread"}
+    )
+    assert result["errors"] == {"outdoor_dew_point": "wrong_unit"}

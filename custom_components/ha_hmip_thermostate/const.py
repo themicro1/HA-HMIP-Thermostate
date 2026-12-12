@@ -4,7 +4,7 @@ from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "ha_hmip_thermostate"
-VERSION: Final = "0.7.3"
+VERSION: Final = "0.8.0"
 SUBENTRY_ROOM: Final = "room"
 
 # Global options
@@ -64,6 +64,8 @@ CONF_WINDOWS: Final = "windows"
 CONF_VENTILATION: Final = "ventilation"
 CONF_DEHUMIDIFIER: Final = "dehumidifier"
 CONF_AUTO_WINDOWS: Final = "auto_windows"
+# Devices against humidity of older versions, no longer switched
+REMOVED_ROOM_KEYS: Final = ("ventilation", "dehumidifier", "auto_windows")
 CONF_WINDOW_DIRECTIONS: Final = "window_directions"
 # Windows of a room: list of {azimuth, tilt, glazing}
 CONF_WINDOW_LIST: Final = "window_list"
@@ -118,8 +120,6 @@ NO_COOLING: Final = 30.0
 
 # Below the limit minus this the humidity counts as normal again
 HUMIDITY_HYSTERESIS: Final = 5.0
-# A humidity device is switched at most this often
-ACTUATOR_INTERVAL: Final = timedelta(minutes=10)
 # The offset of a thermostat is written at most this often
 OFFSET_INTERVAL: Final = timedelta(hours=6)
 # Sensors that differ more than this within 30 minutes are not trusted

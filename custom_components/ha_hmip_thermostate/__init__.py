@@ -9,7 +9,14 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 
 from .card import async_register_card
-from .const import CONF_CLIMATE, CONF_PANELS, DOMAIN, SUBENTRY_ROOM
+from .const import (
+    CONF_CLIMATE,
+    CONF_PANELS,
+    CONF_RAIN_SENSOR,
+    DOMAIN,
+    REMOVED_ROOM_KEYS,
+    SUBENTRY_ROOM,
+)
 from .hub import Hub, HubConfigEntry, room_area
 from .panel_sync import PanelSync
 from .repairs import async_check_group_sources
@@ -30,6 +37,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool:
     """Set up the config entry."""
+    _drop_devices(hass, entry)
     hub = Hub(hass, entry)
     entry.runtime_data = hub
     await hub.async_start()
@@ -47,6 +55,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool:
 
     entry.async_on_unload(async_at_started(hass, _check))
     return True
+
+
+@callback
+def _drop_devices(hass: HomeAssistant, entry: HubConfigEntry) -> None:
+    """Forget the devices against humidity, they are not switched any more."""
+    for room in list(entry.subentries.values()):
+        if any(key in room.data for key in REMOVED_ROOM_KEYS):
+            data = {k: v for k, v in room.data.items() if k not in REMOVED_ROOM_KEYS}
+            hass.config_entries.async_update_subentry(entry, room, data=data)
+    if CONF_RAIN_SENSOR in entry.options:
+        options = {k: v for k, v in entry.options.items() if k != CONF_RAIN_SENSOR}
+        hass.config_entries.async_update_entry(entry, options=options)
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool:

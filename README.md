@@ -15,7 +15,7 @@ Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (
 - Manuelle Änderungen am Thermostat erkennen, mit wählbarem Ende, sowie Partymodus
 - Temperaturanhebung, wenn das EMS „wärmer“ meldet (PV-Überschuss oder günstiger Strom, ein gemeinsames Signal): je Raum gar nicht, immer oder nur tagsüber, als feste Anhebung oder in 1-K-Stufen bis zu einem Maximum. Die nächste Stufe kommt erst, wenn die Hälfte der angehobenen Räume ihr Ziel erreicht hat.
 - Kühlen mit eigenem Wochenprogramm P4, nie unter Taupunkt + 3 K, je Raum abschaltbar (**noch nicht am Gerät getestet**, siehe [Kühlen](#kühlen))
-- Feuchteschutz: zu feuchte, kühle Räume bleiben mindestens 18 °C warm, wenn die Luft draußen trockener ist, Lüftung, Entfeuchter und automatische Fenster laufen bei zu hoher Feuchte
+- Feuchteschutz: zu feuchte, kühle Räume bleiben mindestens 18 °C warm, wenn die Luft draußen trockener ist. Lüften und Entfeuchten werden nur empfohlen (Binärsensoren je Raum)
 - Offset des Regel-Thermostats schreiben, wenn du es je Raum einschaltest
 - Rollo-Empfehlung je Raum: auf, zu oder schattieren, mit Grund (nur Empfehlung)
 - Binärsensor „Wärmepumpe: Anhebung erwünscht“, solange ein angehobener Raum sein Ziel noch nicht erreicht hat
@@ -28,6 +28,12 @@ Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (
 
 Zonen, Werte und Uhrzeiten stehen unter **Konfigurieren**, Abweichungen je Raum unter „Raum ändern“.
 
+
+## Grundsatz
+
+Die Integration entscheidet und schaltet nur, was direkt zur Heizung gehört: Sollwerte, Wochenprogramme, Heizen/Kühlen und den Offset der Thermostate. Für alles andere, wie Rollos, Lüftung, Entfeuchter oder Fenster, gibt sie nur Empfehlungen als Entitäten am Raumgerät. Entscheiden und schalten tut jemand anders, z. B. eine eigene Automation.
+
+Bei der Auswahl von Sensoren zeigt die Integration nur passende an: Temperatur und Taupunkt in °C oder °F (Sensoren für Differenzen in K werden abgelehnt), Feuchte in %, Strahlung in W/m², Helligkeit in lx oder W/m². Für Taupunkt und Temperatur draußen gehen auch Wetter-Entitäten.
 ## Anhebung in Stufen
 
 Unter „Raum ändern“ bei „Anhebung in 1-K-Stufen bis“ ein Maximum eintragen, zum Beispiel 23 °C. Ohne Eintrag bleibt es bei der festen Anhebung. Meldet das EMS „wärmer“, beginnen alle Räume mit Stufen bei +1 K. Haben mindestens die Hälfte dieser Räume ihr Ziel erreicht, folgt +2 K und so weiter, bis jeder Raum sein Maximum hat. Meldet das EMS nicht mehr „wärmer“, geht es zurück auf 0. Die Stufe übersteht einen Neustart.
@@ -50,13 +56,12 @@ Ab welcher relativen Feuchte ein Raum als zu feucht gilt (Vorgabe 65 %) und wie 
 
 **Taupunkt draußen:** Unter **Konfigurieren** wählst du einen Taupunkt-Sensor oder eine Wetter-Entität (`weather.*`). Bei einer Wetter-Entität wird ihr Attribut `dew_point` genommen (Met.no liefert es), sonst wird der Taupunkt aus Temperatur und Feuchte berechnet. Wählst du nichts, nimmt die Integration automatisch die erste Wetter-Entität mit Taupunkt, also normalerweise die von Met.no, die in jedem Home Assistant dabei ist. Ein eigener Sensor vor Ort ist genauer als der Modellwert des Wetterdienstes. Gibt es weder Sensor noch passende Wetter-Entität, bleiben Mindesttemperatur und Lüftung aus.
 
-Je Raum kannst du Geräte gegen Feuchte auswählen:
+Für Lüftung, Entfeuchter und Fenster gibt es je Raum nur **Empfehlungen** als Binärsensoren am Raumgerät:
 
-- **Entfeuchter** gehen an, solange der Raum zu feucht ist, und aus, wenn die Feuchte 5 % unter der Grenze liegt.
-- **Lüftung** ebenso, aber nur, wenn der Taupunkt draußen niedriger ist als im Raum.
-- **Automatische Fenster** öffnen nur, wenn der Taupunkt draußen niedriger ist als im Raum und es nicht regnet. Den Regensensor wählst du unter **Konfigurieren**. Ohne Regensensor oder ohne Taupunkt draußen bleiben die Fenster zu. Fängt es an zu regnen, schließen sie sofort.
+- **Entfeuchten empfohlen** ist an, solange der Raum zu feucht ist, und geht aus, wenn die Feuchte 5 % unter der Grenze liegt.
+- **Lüften empfohlen** ebenso, aber nur, wenn der Taupunkt draußen niedriger ist als im Raum.
 
-Die Integration schaltet nur zurück, was sie selbst eingeschaltet hat, und schaltet ein Gerät höchstens alle 10 Minuten ein. Im Modus „Nur anzeigen“ passiert nichts.
+Attribute: Feuchte, Grenze und ob es draußen trockener ist. Was daraus folgt, entscheidet deine eigene Automation.
 
 ## Offset schreiben
 

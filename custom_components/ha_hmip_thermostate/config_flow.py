@@ -28,7 +28,6 @@ from homeassistant.helpers import (
 
 from .const import (
     CONF_AREA,
-    CONF_AUTO_WINDOWS,
     CONF_AWAY_DELAY,
     CONF_AWAY_DELTA,
     CONF_AZIMUTH,
@@ -40,7 +39,6 @@ from .const import (
     CONF_DARK_BELOW,
     CONF_DAY_END,
     CONF_DAY_START,
-    CONF_DEHUMIDIFIER,
     CONF_DEW_MARGIN,
     CONF_EDIT_WINDOWS,
     CONF_FAR_DISTANCE,
@@ -65,7 +63,6 @@ from .const import (
     CONF_PANELS,
     CONF_PERSONS,
     CONF_PREHEAT,
-    CONF_RAIN_SENSOR,
     CONF_REMOVE,
     CONF_ROOM_PERSONS,
     CONF_SOLAR_RADIATION,
@@ -77,7 +74,6 @@ from .const import (
     CONF_TILT,
     CONF_VACATION_CALENDAR,
     CONF_VACATION_TEMPERATURE,
-    CONF_VENTILATION,
     CONF_WATCHDOG_MINUTES,
     CONF_WINDOW_DELAY,
     CONF_WINDOW_DIRECTIONS,
@@ -119,6 +115,45 @@ def _entity(
             ],
         )
     return sel.EntitySelector(config)
+
+
+def _sensor(
+    device_classes: list[str], *, domains: tuple[str, ...] = (), multiple: bool = False
+) -> sel.EntitySelector:
+    """Return sensors of the given device classes, and entities of other domains."""
+    return sel.EntitySelector(
+        sel.EntitySelectorConfig(
+            multiple=multiple,
+            filter=[
+                *(
+                    sel.EntityFilterSelectorConfig(domain="sensor", device_class=c)
+                    for c in device_classes
+                ),
+                *(sel.EntityFilterSelectorConfig(domain=d) for d in domains),
+            ],
+        )
+    )
+
+
+TEMPERATURE_UNITS = ("°C", "°F")
+
+
+def check_units(
+    hass: HomeAssistant,
+    data: Mapping[str, Any],
+    wanted: Mapping[str, tuple[str, ...]],
+) -> dict[str, str]:
+    """Return an error for sensors with another unit, e.g. K for a difference."""
+    for key, units in wanted.items():
+        value = data.get(key)
+        for entity_id in [value] if isinstance(value, str) else value or []:
+            if not entity_id.startswith("sensor."):
+                continue
+            state = hass.states.get(entity_id)
+            unit = state.attributes.get("unit_of_measurement") if state else None
+            if unit is not None and unit not in units:
+                return {key: "wrong_unit"}
+    return {}
 
 
 def _choice(options: list[str], key: str) -> sel.SelectSelector:
@@ -206,17 +241,20 @@ def options_schema(hass: HomeAssistant, selected: Iterable[str] = ()) -> vol.Sch
             _default(CONF_HUMIDITY_LIMIT): _number(40, 90, 1, "%"),
             _default(CONF_HUMIDITY_FLOOR): _temperature(),
             _default(CONF_HUMIDITY_BELOW): _temperature(),
-            vol.Optional(CONF_OUTDOOR_DEW_POINT): _entity(["sensor", "weather"]),
-            vol.Optional(CONF_RAIN_SENSOR): _entity("binary_sensor"),
+            vol.Optional(CONF_OUTDOOR_DEW_POINT): _sensor(
+                ["temperature"], domains=("weather",)
+            ),
             vol.Optional(CONF_VACATION_CALENDAR): _entity("calendar"),
             vol.Optional(CONF_GUEST_CALENDAR): _entity("calendar"),
             vol.Required(CONF_DAY_START, default=DEFAULT_DAY_START): sel.TimeSelector(),
             vol.Required(CONF_DAY_END, default=DEFAULT_DAY_END): sel.TimeSelector(),
             _default(CONF_WATCHDOG_MINUTES): _number(5, 1440, 1, "min"),
-            vol.Optional(CONF_SOLAR_RADIATION): _entity("sensor"),
+            vol.Optional(CONF_SOLAR_RADIATION): _sensor(["irradiance"]),
             _default(CONF_MIN_RADIATION): _number(0, 1000, 10, "W/m²"),
-            vol.Optional(CONF_OUTDOOR_TEMPERATURE): _entity(["sensor", "weather"]),
-            vol.Optional(CONF_BRIGHTNESS): _entity("sensor"),
+            vol.Optional(CONF_OUTDOOR_TEMPERATURE): _sensor(
+                ["temperature"], domains=("weather",)
+            ),
+            vol.Optional(CONF_BRIGHTNESS): _sensor(["illuminance", "irradiance"]),
             _default(CONF_DARK_BELOW): _number(0, 100000, 1, ""),
             _default(CONF_BRIGHT_ABOVE): _number(0, 100000, 1, ""),
             vol.Required(CONF_GLAZING, default=DEFAULT_GLAZING): _choice(
@@ -275,13 +313,6 @@ ROOM_SCHEMA = vol.Schema(
         vol.Optional(CONF_WINDOW_TEMPERATURE): _temperature(),
         vol.Optional(CONF_HUMIDITY_LIMIT): _number(40, 90, 1, "%"),
         vol.Optional(CONF_HUMIDITY_FLOOR): _temperature(),
-        vol.Optional(CONF_VENTILATION): _entity(
-            ["fan", "switch", "input_boolean"], multiple=True
-        ),
-        vol.Optional(CONF_DEHUMIDIFIER): _entity(
-            ["humidifier", "switch", "fan"], multiple=True
-        ),
-        vol.Optional(CONF_AUTO_WINDOWS): _entity("cover", multiple=True),
         vol.Optional(CONF_EDIT_WINDOWS, default=False): bool,
     }
 )
@@ -488,9 +519,20 @@ class HmipThermostateOptionsFlow(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Show the form."""
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            errors = check_units(
+                self.hass,
+                user_input,
+                {
+                    CONF_OUTDOOR_DEW_POINT: TEMPERATURE_UNITS,
+                    CONF_OUTDOOR_TEMPERATURE: TEMPERATURE_UNITS,
+                },
+            )
+            if not errors:
+                return self.async_create_entry(data=user_input)
         return self.async_show_form(
+            errors=errors,
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
                 options_schema(
@@ -611,6 +653,15 @@ class RoomFlow(ConfigSubentryFlow):
                 return {CONF_CLIMATE: "already_used"}
         if data[CONF_CLIMATE] in data.get(CONF_PANELS, []):
             return {CONF_PANELS: "panel_is_group"}
+        if errors := check_units(
+            self.hass,
+            data,
+            {
+                CONF_TEMPERATURE_SENSORS: TEMPERATURE_UNITS,
+                CONF_HUMIDITY_SENSORS: ("%",),
+            },
+        ):
+            return errors
         low, high = data.get(CONF_MIN), data.get(CONF_MAX)
         if low is not None and high is not None and low > high:
             return {CONF_MAX: "max_below_min"}

@@ -44,11 +44,7 @@
           "humidity_limit": "Humidity: from this relative humidity the room is too damp",
           "humidity_floor": "Humidity: then at least this temperature (heating, also when away)",
           "humidity_below": "Humidity: only if the room is colder than",
-          "outdoor_dew_point": "Dew point outside: sensor or weather entity (humidity protection, ventilation and windows only if it is below the one of the room). Empty = first weather entity with a dew point, e.g. Met.no",
-          "rain_sensor": "Rain sensor (for automatic windows)",
-          "ventilation": "Ventilation when too damp",
-          "dehumidifier": "Dehumidifier when too damp",
-          "auto_windows": "Automatic windows (only with drier air outside and no rain)",
+          "outdoor_dew_point": "Dew point outside: sensor or weather entity (humidity protection and airing recommendation only if it is below the one of the room). Empty = first weather entity with a dew point, e.g. Met.no",
           "window_directions": "Blinds: compass direction of the windows in degrees (south = 180), several with commas, roof windows with /tilt, e.g. 180, 225/35",
           "solar_radiation": "Blinds: solar radiation sensor",
           "min_radiation": "Blinds: the sun counts from this radiation",
@@ -93,11 +89,7 @@
           "humidity_limit": "Humidity: from this relative humidity the room is too damp",
           "humidity_floor": "Humidity: then at least this temperature (heating, also when away)",
           "humidity_below": "Humidity: only if the room is colder than",
-          "outdoor_dew_point": "Dew point outside: sensor or weather entity (humidity protection, ventilation and windows only if it is below the one of the room). Empty = first weather entity with a dew point, e.g. Met.no",
-          "rain_sensor": "Rain sensor (for automatic windows)",
-          "ventilation": "Ventilation when too damp",
-          "dehumidifier": "Dehumidifier when too damp",
-          "auto_windows": "Automatic windows (only with drier air outside and no rain)",
+          "outdoor_dew_point": "Dew point outside: sensor or weather entity (humidity protection and airing recommendation only if it is below the one of the room). Empty = first weather entity with a dew point, e.g. Met.no",
           "window_directions": "Blinds: compass direction of the windows in degrees (south = 180), several with commas, roof windows with /tilt, e.g. 180, 225/35",
           "solar_radiation": "Blinds: solar radiation sensor",
           "min_radiation": "Blinds: the sun counts from this radiation",
@@ -118,6 +110,9 @@
           "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”."
         }
       }
+    },
+    "error": {
+      "wrong_unit": "This sensor measures in another unit (e.g. K for a difference). Allowed are °C or °F, for humidity %."
     }
   },
   "config_subentries": {
@@ -165,9 +160,6 @@
             "window_temperature": "Temperature with an open window (empty: 12 °C)",
             "humidity_limit": "Humidity: too damp from (empty: as global)",
             "humidity_floor": "Humidity: then at least (empty: as global)",
-            "ventilation": "Ventilation when too damp",
-            "dehumidifier": "Dehumidifier when too damp",
-            "auto_windows": "Automatic windows (only with drier air outside and no rain)",
             "edit_windows": "Blinds: edit windows and glazing (next step)"
           },
           "data_description": {
@@ -207,9 +199,6 @@
             "window_temperature": "Temperature with an open window (empty: 12 °C)",
             "humidity_limit": "Humidity: too damp from (empty: as global)",
             "humidity_floor": "Humidity: then at least (empty: as global)",
-            "ventilation": "Ventilation when too damp",
-            "dehumidifier": "Dehumidifier when too damp",
-            "auto_windows": "Automatic windows (only with drier air outside and no rain)",
             "edit_windows": "Blinds: edit windows and glazing (next step)"
           },
           "data_description": {
@@ -252,6 +241,7 @@
         "already_used": "This group already belongs to another room.",
         "panel_is_group": "The heating group itself cannot be a panel.",
         "window_directions": "The window directions cannot be read. Example: 180, 225/35",
+        "wrong_unit": "This sensor measures in another unit (e.g. K for a difference). Allowed are °C or °F, for humidity %.",
         "max_below_min": "The maximum temperature is below the minimum."
       },
       "abort": {
@@ -455,6 +445,34 @@
       }
     },
     "binary_sensor": {
+      "ventilate": {
+        "name": "Airing recommended",
+        "state_attributes": {
+          "humidity": {
+            "name": "Humidity"
+          },
+          "limit": {
+            "name": "Limit"
+          },
+          "outdoor_drier": {
+            "name": "Drier outside"
+          }
+        }
+      },
+      "dehumidify": {
+        "name": "Dehumidifying recommended",
+        "state_attributes": {
+          "humidity": {
+            "name": "Humidity"
+          },
+          "limit": {
+            "name": "Limit"
+          },
+          "outdoor_drier": {
+            "name": "Drier outside"
+          }
+        }
+      },
       "heat_pump_raise": {
         "name": "Heat pump: raise wanted",
         "state_attributes": {
