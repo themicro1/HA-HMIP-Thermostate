@@ -16,7 +16,9 @@ async def _setup(hass, rooms):
     # The repairs flows without their web views, which need http.
     hass.data["repairs"] = {}
     issue_handler.async_setup(hass)
-    await issue_handler.async_process_repairs_platforms(hass)
+    # Older Home Assistant loads the platforms here, newer ones lazily.
+    if process := getattr(issue_handler, "async_process_repairs_platforms", None):
+        await process(hass)
     entry = MockConfigEntry(domain=DOMAIN, subentries_data=rooms)
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
