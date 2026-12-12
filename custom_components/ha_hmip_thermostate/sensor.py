@@ -131,4 +131,5 @@ class ShadingSensor(HubEntity, SensorEntity):
             "sunny_windows": found.get("sunny_windows", []),
             "gain": found.get("gain"),
             "loss": found.get("loss"),
+            "clouds": found.get("clouds"),
         }

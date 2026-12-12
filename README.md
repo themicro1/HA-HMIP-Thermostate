@@ -99,7 +99,7 @@ Für Räume, bei denen du die **Himmelsrichtung der Fenster** einträgst, gibt e
 | Sonnenschutzglas zweifach | 1,1 | 0,35 |
 | Sonnenschutzglas dreifach | 0,6 | 0,30 |
 
-Dachfenster (mit Neigung eingetragen) verlieren 0,3 W/m²K mehr als dasselbe Glas senkrecht. Eine warme Kante wirkt nur am Glasrand und ändert die Bilanz um etwa 0,1 W/m²K, sie wird nicht eigens berücksichtigt.
+Bei klarem Himmel strahlt das Glas zusätzlich Wärme gegen den kalten Himmel ab, bei Wolken oder Nebel kaum. Dafür kommen bis zu 0,5 W/m²K auf den U-Wert, gewichtet mit dem Anteil des Himmels, den das Fenster sieht (flach liegend ganz, senkrecht die Hälfte, Dachfenster dazwischen) und mit dem klaren Anteil des Himmels. Die Bewölkung kommt aus der Wetter-Entität (`cloud_coverage`, z. B. Met.no), ohne sie wird 50 % angenommen. Eine warme Kante wirkt nur am Glasrand und ändert die Bilanz um etwa 0,1 W/m²K, sie wird nicht eigens berücksichtigt.
 
 Die Außentemperatur kommt aus einem Sensor oder einer Wetter-Entität, ohne Auswahl aus der ersten Wetter-Entität (z. B. Met.no). Ohne Strahlung oder Außentemperatur gilt die einfache Regel: Sonne auf dem Fenster heißt auf. Tageslicht wird nicht bewertet, nur Wärme. Gewinn und Verlust stehen als Attribute am Sensor.
 

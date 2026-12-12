@@ -81,7 +81,7 @@ def test_balance():
     # Winter noon, sun from the south, 0 °C outside: the sun wins clearly.
     sunny = recommend(elevation=17, radiation=300, outdoor=0.0)
     assert sunny.state == shading.OPEN
-    assert sunny.gain > 300 and sunny.loss == 22
+    assert sunny.gain > 300 and sunny.loss == 24
     # Sun just grazing the window and a cold night outside: the loss wins.
     grazing = recommend(
         azimuth=100, elevation=5, radiation=210, outdoor=-15.0, u_value=2.8
@@ -91,14 +91,21 @@ def test_balance():
     # Overcast and cold: only light from the sky
     grey = recommend(radiation=60, outdoor=-5.0)
     assert grey.state == shading.CLOSED
-    assert (grey.gain, grey.loss) == (18, 28)
+    assert (grey.gain, grey.loss) == (18, 31)
     # Overcast but mild: the sky light is enough.
     assert recommend(radiation=150, outdoor=15.0).state == shading.OPEN
     # Warm enough: the balance does not matter.
     assert recommend(radiation=60, outdoor=-5.0, room=22.0).state == shading.OPEN
 
 
-def test_roof_window_loses_more():
-    upright = shading.diffuse_balance([shading.Window(180)], 0, 20, 1.1, 0.6)
-    roof = shading.diffuse_balance([shading.Window(180, 35)], 0, 20, 1.1, 0.6)
-    assert (upright[1], roof[1]) == (22, 28)
+def test_clear_sky_draws_heat():
+    def loss(tilt, clouds):
+        window = [shading.Window(180, tilt)]
+        return shading.diffuse_balance(window, 0, 20, 1.1, 0.6, clouds)[1]
+
+    # Overcast or fog: only the U value
+    assert loss(90, 100) == loss(35, 100) == 22
+    # Clear sky: the roof window loses clearly more than the upright one.
+    assert loss(90, 0) == 27
+    assert loss(35, 0) == 31
+    assert loss(0, 0) == 32

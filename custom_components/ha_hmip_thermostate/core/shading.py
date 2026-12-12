@@ -21,8 +21,12 @@ WARM_MARGIN = 0.5
 # estimated from that, at most this much.
 MAX_DIRECT = 900.0
 MIN_SIN_ELEVATION = 0.1
-# Roof windows lose more than the same glass upright.
-ROOF_U_EXTRA = 0.3
+# A clear sky is colder than the air: the glass radiates heat to it, the
+# more sky it sees the more. Extra loss in W/m²K for a window that sees the
+# whole clear sky; a wall window sees half of it.
+SKY_U_EXTRA = 0.5
+# Cloud cover in % when it is not known
+DEFAULT_CLOUDS = 50.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,8 +90,9 @@ def recommend(
     radiation: float | None = None,
     min_radiation: float = 200.0,
     outdoor: float | None = None,
-    u_value: float = 1.3,
+    u_value: float = 1.1,
     g_value: float = 0.6,
+    clouds: float | None = None,
 ) -> Recommendation | None:
     """Recommend open, closed or shade."""
     if not windows or elevation is None or azimuth is None:
@@ -133,6 +138,7 @@ def recommend(
         room - outdoor,
         u_value,
         g_value,
+        clouds,
     )
     if gain > loss:
         return Recommendation(OPEN, "sun_heats", sunny, gain, loss)
@@ -146,19 +152,35 @@ def diffuse_balance(
     difference: float,
     u_value: float,
     g_value: float,
+    clouds: float | None = None,
 ) -> tuple[float, float]:
     """Gain from the light of the sky against the loss, in W per m² of window.
 
     A window sees the part of the sky its tilt allows, a wall window half.
     """
-    views = [(1 + math.cos(math.radians(w.tilt))) / 2 for w in windows]
+    views = [sky_view(w) for w in windows]
     gain = radiation * sum(views) / len(views) * g_value
-    return round(gain), round(_loss(windows, u_value, difference))
+    return round(gain), round(_loss(windows, u_value, difference, clouds))
 
 
-def _loss(windows: list[Window], u_value: float, difference: float) -> float:
-    """Mean loss of the windows, roof windows a little more."""
-    values = [u_value + (ROOF_U_EXTRA if w.tilt < 90 else 0.0) for w in windows]
+def sky_view(window: Window) -> float:
+    """Return the share of the sky a window sees: 1 flat, 0.5 upright."""
+    return (1 + math.cos(math.radians(window.tilt))) / 2
+
+
+def _loss(
+    windows: list[Window],
+    u_value: float,
+    difference: float,
+    clouds: float | None = None,
+) -> float:
+    """Mean loss of the windows.
+
+    Clouds and fog hold the radiation back, a clear sky draws it off; flat
+    roof windows the most.
+    """
+    clear = 1 - min(100.0, max(0.0, DEFAULT_CLOUDS if clouds is None else clouds)) / 100
+    values = [u_value + SKY_U_EXTRA * sky_view(w) * clear for w in windows]
     return sum(values) / len(values) * max(0.0, difference) if values else 0.0
 
 
@@ -170,6 +192,7 @@ def balance(
     difference: float,
     u_value: float,
     g_value: float,
+    clouds: float | None = None,
 ) -> tuple[float, float]:
     """Return gain and loss through the windows in W per m² of window.
 
@@ -185,4 +208,4 @@ def balance(
         direct * incidence(window, elevation, azimuth) * g_value for window in windows
     ]
     gain = sum(gains) / len(gains) if gains else 0.0
-    return round(gain), round(_loss(windows, u_value, difference))
+    return round(gain), round(_loss(windows, u_value, difference, clouds))

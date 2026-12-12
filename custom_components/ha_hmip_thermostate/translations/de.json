@@ -366,6 +366,9 @@
           },
           "loss": {
             "name": "Wärmeverlust (W/m²)"
+          },
+          "clouds": {
+            "name": "Bewölkung (%)"
           }
         }
       }

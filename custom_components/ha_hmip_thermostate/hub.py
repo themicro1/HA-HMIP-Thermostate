@@ -673,6 +673,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             outdoor=self.outdoor_temperature(),
             u_value=u_value,
             g_value=g_value,
+            clouds=self.cloud_coverage(),
         )
         if result is None:
             return None
@@ -682,7 +683,17 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             "sunny_windows": list(result.sunny_windows),
             "gain": result.gain,
             "loss": result.loss,
+            "clouds": self.cloud_coverage(),
         }
+
+    def cloud_coverage(self) -> float | None:
+        """Return the cloud cover in % from the first weather entity having it."""
+        for state in sorted(
+            self.hass.states.async_all(WEATHER_DOMAIN), key=lambda s: s.entity_id
+        ):
+            if (value := number(state.attributes.get("cloud_coverage"))) is not None:
+                return value
+        return None
 
     def outdoor_temperature(self) -> float | None:
         """Return the temperature outside from a sensor or a weather entity.

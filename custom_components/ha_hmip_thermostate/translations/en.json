@@ -366,6 +366,9 @@
           },
           "loss": {
             "name": "Heat loss (W/m²)"
+          },
+          "clouds": {
+            "name": "Cloud cover (%)"
           }
         }
       }
