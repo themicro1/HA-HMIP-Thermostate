@@ -37,16 +37,23 @@ def test_motorized_window_counts_as_open():
 
 
 async def _reconfigure(hass, entry, values):
+    """Open the room menu: save at once, or go to the windows."""
     room = next(iter(entry.subentries.values()))
     flow = hass.config_entries.subentries
     result = await flow.async_init(
         (entry.entry_id, "room"),
         context={"source": "reconfigure", "subentry_id": room.subentry_id},
     )
-    climate = room.data["climate"]
+    assert result["type"] is FlowResultType.MENU
+    if not values.get("edit_windows"):
+        result = await flow.async_configure(
+            result["flow_id"], {"next_step_id": "room_save"}
+        )
+        return flow, result, room
     result = await flow.async_configure(
-        result["flow_id"], {**ROOM, "climate": climate, **values}
+        result["flow_id"], {"next_step_id": "window_sensors"}
     )
+    result = await flow.async_configure(result["flow_id"], {})
     return flow, result, room
 
 
@@ -90,6 +97,10 @@ async def test_edit_windows(hass, freezer, entry):
     result = await flow.async_configure(
         result["flow_id"], {"next_step_id": "windows_done"}
     )
+    assert result["step_id"] == "reconfigure"
+    result = await flow.async_configure(
+        result["flow_id"], {"next_step_id": "room_save"}
+    )
     assert result["type"] is FlowResultType.ABORT
     await hass.async_block_till_done()
     room = entry.subentries[room.subentry_id]
@@ -122,6 +133,10 @@ async def test_old_text_becomes_list(hass, entry):
     assert "200°" in result["description_placeholders"]["windows"]
     result = await flow.async_configure(
         result["flow_id"], {"next_step_id": "windows_done"}
+    )
+    assert result["step_id"] == "reconfigure"
+    result = await flow.async_configure(
+        result["flow_id"], {"next_step_id": "room_save"}
     )
     await hass.async_block_till_done()
     data = entry.subentries[room.subentry_id].data
@@ -197,9 +212,7 @@ async def test_suggest_windows(hass, freezer, entry):
             {"friendly_name": name, "device_class": device_class},
         )
     await hass.async_block_till_done()
-    flow, result, room = await _reconfigure(
-        hass, entry, {"edit_windows": True, "area": area.id}
-    )
+    flow, result, room = await _reconfigure(hass, entry, {"edit_windows": True})
     assert result["menu_options"][0] == "window_suggest"
     result = await flow.async_configure(
         result["flow_id"], {"next_step_id": "window_suggest"}
@@ -222,6 +235,10 @@ async def test_suggest_windows(hass, freezer, entry):
     assert "Süd" in result["description_placeholders"]["windows"]
     result = await flow.async_configure(
         result["flow_id"], {"next_step_id": "windows_done"}
+    )
+    assert result["step_id"] == "reconfigure"
+    result = await flow.async_configure(
+        result["flow_id"], {"next_step_id": "room_save"}
     )
     await hass.async_block_till_done()
     item = entry.subentries[room.subentry_id].data["window_list"][0]

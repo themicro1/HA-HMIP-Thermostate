@@ -389,24 +389,50 @@ async def test_persons_are_check_boxes(hass):
 
 async def test_room_flow(hass, entry):
     hass.states.async_set("person.a", "home")
-    set_climate(hass, "climate.bath", 21.0, friendly_name="Bad Thermostat")
+    set_climate(
+        hass,
+        "climate.bath",
+        21.0,
+        friendly_name="Bad Thermostat",
+        min_temp=5,
+        max_temp=30,
+    )
     flow = hass.config_entries.subentries
     result = await flow.async_init((entry.entry_id, "room"), context={"source": "user"})
     result = await flow.async_configure(result["flow_id"], {"climate": "climate.bath"})
-    assert result["step_id"] == "room"
-    suggested = {
-        str(k): k.description["suggested_value"]
-        for k in result["data_schema"].schema
-        if k.description and "suggested_value" in k.description
-    }
-    assert suggested["name"] == "Bad"
-    result = await flow.async_configure(
-        result["flow_id"], {**suggested, "room_persons": ["person.a"]}
-    )
+    # A new room goes through every page.
+    pages = []
+    while result["type"] is FlowResultType.FORM:
+        pages.append(result["step_id"])
+        suggested = {
+            str(k): k.description["suggested_value"]
+            for k in result["data_schema"].schema
+            if k.description and "suggested_value" in k.description
+        }
+        if result["step_id"] == "general":
+            assert suggested["name"] == "Bad"
+            # Taken from the thermostat
+            assert (suggested["min_temperature"], suggested["max_temperature"]) == (
+                5,
+                30,
+            )
+        if result["step_id"] == "presence":
+            suggested["room_persons"] = ["person.a"]
+            suggested["away_delay"] = 90
+        result = await flow.async_configure(result["flow_id"], suggested)
+        if result["type"] is FlowResultType.MENU:
+            result = await flow.async_configure(
+                result["flow_id"], {"next_step_id": "windows_done"}
+            )
+    assert pages == ["general", "sensors", "presence", "comfort", "window_sensors"]
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert hass.states.get("sensor.hmip_bad_soll") is not None
     assert len(entry.subentries) == 2
+    room = next(s for s in entry.subentries.values() if s.title == "Bad")
+    assert room.data["room_persons"] == ["person.a"]
+    # Shown in minutes, stored in hours
+    assert room.data["away_delay"] == 1.5
 
 
 async def test_room_flow_rejects_used_group(hass, entry):
@@ -426,15 +452,19 @@ async def test_room_flow_rejects_used_group(hass, entry):
         (entry.entry_id, "room"),
         context={"source": "reconfigure", "subentry_id": room_id},
     )
+    assert result["menu_options"] == [
+        "room_all",
+        "general",
+        "sensors",
+        "presence",
+        "comfort",
+        "window_sensors",
+        "room_save",
+    ]
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "general"})
     result = await flow.async_configure(
         result["flow_id"],
-        {
-            "name": "Wohnen",
-            "climate": "climate.bath",
-            "heating_type": "underfloor",
-            "temperature_aggregation": "mean",
-            "humidity_aggregation": "mean",
-        },
+        {"name": "Wohnen", "climate": "climate.bath", "heating_type": "underfloor"},
     )
     assert result["errors"] == {"climate": "already_used"}
 

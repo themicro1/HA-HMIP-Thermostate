@@ -79,7 +79,7 @@ Der Schalter ist anfangs aus, damit bestehende Offsets (z. B. E 2 +1,5 K) nicht 
 
 Für Räume, bei denen du **Fenster** einträgst, gibt es den Sensor „Rollo-Empfehlung“ mit `open`, `closed` oder `shade` und einem Grund. Es wird nur empfohlen, deine Rolloautomatik entscheidet selbst.
 
-- Fenster trägst du unter **Raum ändern** ein: Haken bei „Fenster und Verglasung bearbeiten“, dann je Fenster Himmelsrichtung (Nord 0°, Ost 90°, Süd 180°, West 270°), Neigung (90° senkrecht, kleiner für Dachfenster, z. B. 35°) und Verglasung. Ein neues Fenster bekommt die zuletzt gewählte Verglasung vorbelegt. Fenster lassen sich dort auch wieder entfernen.
+- Fenster trägst du unter **Raum ändern → Fenster** ein: erst die Fensterkontakte, dann je Fenster Name, Kontakte und Rollläden (mehrere Kontakte je Fenster, z. B. gekippt und offen, und ein Rollladen für mehrere Fenster sind möglich), Himmelsrichtung (Nord 0°, Ost 90°, Süd 180°, West 270°), Neigung (90° senkrecht, kleiner für Dachfenster, z. B. 35°) und Verglasung. Ein neues Fenster bekommt die zuletzt gewählte Verglasung vorbelegt. Fenster lassen sich dort auch wieder entfernen.
 - **Fenster vorschlagen:** Gibt es im Bereich des Raums Fensterkontakte oder Rollläden, schlägt der Dialog daraus Fenster vor. Aus den Namen werden typische Wörter entfernt (Rollladen, Rollo, Jalousie, Kontakt, Sensor, geöffnet, gekippt, Steuerung …, auch auf Englisch, Französisch, Niederländisch, Italienisch und Spanisch), dazu Raumname, Bereich und Raumkürzel. Kontakt und Rollladen desselben Fensters werden zu einem Vorschlag zusammengefasst, auch wenn die Namen nur ähnlich sind („Terasse“ und „Terassentür“). Schon eingetragene Fenster werden nicht noch einmal vorgeschlagen. Eigene Wörter zum Entfernen trägst du unter **Konfigurieren** ein, mehrere mit Komma getrennt (z. B. `Antrieb, Somfy, EG`).
 - Jedes Fenster kann einen Namen haben. Der Sensor heißt dann „Rollo-Empfehlung <Name>“.
 - Räume, bei denen die Richtungen noch als Text (`180, 225/35`) eingetragen sind, rechnen weiter wie bisher. Beim nächsten Bearbeiten der Fenster wird daraus die Liste.
@@ -138,6 +138,15 @@ Die Außentemperatur kommt aus einem Sensor oder einer Wetter-Entität, ohne Aus
 
    **Änderungen:** Kommt im Bereich ein Fühler oder Fensterkontakt dazu oder verschwindet ein eingetragener, erscheint unter **Einstellungen → Reparaturen** ein Hinweis. Darüber übernimmst bzw. entfernst du ihn. Was du abwählst, wird nicht noch einmal angeboten.
 5. Die Zuordnung je Raum über „Raum ändern“ prüfen, Fühler und Personen ergänzen.
+
+   **Raum ändern** (Zahnrad am Raum) öffnet ein Menü:
+   - **Alles, Seite für Seite**: alle folgenden Seiten nacheinander. Ein neuer Raum geht immer so durch.
+   - **Allgemeines**: Name, Kürzel, Heizungsgruppe oder Thermostat, Art, Bereich, Min/Max (aus dem Thermostat vorbelegt).
+   - **Regler und Fühler**: Regelfühler, Bedienteile, Temperatur- und Feuchtefühler und wie sie kombiniert werden.
+   - **Anwesenheit und Absenkung**: Personen, Gäste, Absenkungen, weit weg, Urlaub, Verzögerung (in Minuten) und Temperatur bei offenem Fenster.
+   - **Anhebung und Komfort**: Anhebungen und Feuchtegrenzen.
+   - **Fenster**: Fensterkontakte, danach die Fenster für die Rollo-Empfehlung.
+   - **Speichern**: erst damit gelten die Änderungen.
 6. Karte auf ein Dashboard legen:
 
 ```yaml

@@ -133,8 +133,22 @@
             "climate": "Heizungsgruppe oder Thermostat"
           }
         },
-        "room": {
-          "title": "Vorschlag prüfen",
+        "reconfigure": {
+          "title": "Raum ändern: {room}",
+          "description": "Was möchtest du einstellen? Änderungen gelten erst nach „Speichern“.",
+          "menu_options": {
+            "room_all": "Alles, Seite für Seite",
+            "general": "Allgemeines",
+            "sensors": "Regler und Fühler",
+            "presence": "Anwesenheit und Absenkung",
+            "comfort": "Anhebung und Komfort",
+            "window_sensors": "Fenster",
+            "room_save": "Speichern"
+          }
+        },
+        "general": {
+          "title": "{room}: Allgemeines",
+          "description": "Min und Max sind aus dem Thermostat vorbelegt.",
           "data": {
             "name": "Name",
             "code": "Kürzel (z. B. D 1)",
@@ -155,15 +169,14 @@
             "far_temperature": "Temperatur bei „weiter weg“ (leer: wie global)",
             "vacation_temperature": "Temperatur im Urlaub (leer: wie global)",
             "surplus_delta": "Anhebung durch das EMS (leer: wie global)",
-            "away_delay": "Erst absenken nach Abwesenheit von (leer: sofort)",
+            "away_delay": "Erst absenken nach Abwesenheit von (Minuten, leer: sofort)",
             "windows": "Fensterkontakte oder motorische Fenster, die nicht in der CCU-Gruppe sind",
             "window_delay": "Fenster gilt als offen nach (leer: 1 min)",
             "surplus_max": "Anhebung in 1-K-Stufen bis (leer: feste Anhebung)",
             "guests": "Gäste aus dem Gästekalender zählen hier als anwesend",
             "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)",
             "humidity_limit": "Feuchte: zu feucht ab (leer: wie global)",
-            "humidity_floor": "Feuchte: dann mindestens (leer: wie global)",
-            "edit_windows": "Rollo: Fenster und Verglasung bearbeiten (nächster Schritt)"
+            "humidity_floor": "Feuchte: dann mindestens (leer: wie global)"
           },
           "data_description": {
             "work_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
@@ -172,8 +185,8 @@
             "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst."
           }
         },
-        "reconfigure": {
-          "title": "Raum ändern",
+        "sensors": {
+          "title": "{room}: Regler und Fühler",
           "data": {
             "name": "Name",
             "code": "Kürzel (z. B. D 1)",
@@ -194,15 +207,129 @@
             "far_temperature": "Temperatur bei „weiter weg“ (leer: wie global)",
             "vacation_temperature": "Temperatur im Urlaub (leer: wie global)",
             "surplus_delta": "Anhebung durch das EMS (leer: wie global)",
-            "away_delay": "Erst absenken nach Abwesenheit von (leer: sofort)",
+            "away_delay": "Erst absenken nach Abwesenheit von (Minuten, leer: sofort)",
             "windows": "Fensterkontakte oder motorische Fenster, die nicht in der CCU-Gruppe sind",
             "window_delay": "Fenster gilt als offen nach (leer: 1 min)",
             "surplus_max": "Anhebung in 1-K-Stufen bis (leer: feste Anhebung)",
             "guests": "Gäste aus dem Gästekalender zählen hier als anwesend",
             "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)",
             "humidity_limit": "Feuchte: zu feucht ab (leer: wie global)",
-            "humidity_floor": "Feuchte: dann mindestens (leer: wie global)",
-            "edit_windows": "Rollo: Fenster und Verglasung bearbeiten (nächster Schritt)"
+            "humidity_floor": "Feuchte: dann mindestens (leer: wie global)"
+          },
+          "data_description": {
+            "work_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
+            "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
+            "temperature_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Hat die Gruppe mehrere Thermostate (z. B. mehrere Heizkörperthermostate oder Wandthermostat und Heizkörperthermostat), sind beim Anlegen alle vorausgewählt und werden gemittelt. Einzelne kannst du hier abwählen.",
+            "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst."
+          }
+        },
+        "presence": {
+          "title": "{room}: Anwesenheit und Absenkung",
+          "data": {
+            "name": "Name",
+            "code": "Kürzel (z. B. D 1)",
+            "climate": "Heizungsgruppe oder Thermostat",
+            "control_thermostat": "Regelfühler (Thermostat in der Gruppe)",
+            "panels": "Bedienteile (Thermostate außerhalb der Gruppe)",
+            "area": "Bereich (leer: wie Heizungsgruppe)",
+            "heating_type": "Heizart",
+            "room_persons": "Personen, die hier zählen (leer: alle)",
+            "temperature_sensors": "Temperaturfühler (leer: Heizungsgruppe)",
+            "temperature_aggregation": "Temperatur zusammenfassen",
+            "humidity_sensors": "Feuchtefühler (leer: Heizungsgruppe)",
+            "humidity_aggregation": "Feuchte zusammenfassen",
+            "min_temperature": "Mindesttemperatur",
+            "max_temperature": "Höchsttemperatur",
+            "work_delta": "Absenkung bei Arbeit/Schule (leer: wie global)",
+            "away_delta": "Absenkung, wenn alle weg sind (leer: wie global)",
+            "far_temperature": "Temperatur bei „weiter weg“ (leer: wie global)",
+            "vacation_temperature": "Temperatur im Urlaub (leer: wie global)",
+            "surplus_delta": "Anhebung durch das EMS (leer: wie global)",
+            "away_delay": "Erst absenken nach Abwesenheit von (Minuten, leer: sofort)",
+            "windows": "Fensterkontakte oder motorische Fenster, die nicht in der CCU-Gruppe sind",
+            "window_delay": "Fenster gilt als offen nach (leer: 1 min)",
+            "surplus_max": "Anhebung in 1-K-Stufen bis (leer: feste Anhebung)",
+            "guests": "Gäste aus dem Gästekalender zählen hier als anwesend",
+            "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)",
+            "humidity_limit": "Feuchte: zu feucht ab (leer: wie global)",
+            "humidity_floor": "Feuchte: dann mindestens (leer: wie global)"
+          },
+          "data_description": {
+            "work_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
+            "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
+            "temperature_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Hat die Gruppe mehrere Thermostate (z. B. mehrere Heizkörperthermostate oder Wandthermostat und Heizkörperthermostat), sind beim Anlegen alle vorausgewählt und werden gemittelt. Einzelne kannst du hier abwählen.",
+            "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst."
+          }
+        },
+        "comfort": {
+          "title": "{room}: Anhebung und Komfort",
+          "data": {
+            "name": "Name",
+            "code": "Kürzel (z. B. D 1)",
+            "climate": "Heizungsgruppe oder Thermostat",
+            "control_thermostat": "Regelfühler (Thermostat in der Gruppe)",
+            "panels": "Bedienteile (Thermostate außerhalb der Gruppe)",
+            "area": "Bereich (leer: wie Heizungsgruppe)",
+            "heating_type": "Heizart",
+            "room_persons": "Personen, die hier zählen (leer: alle)",
+            "temperature_sensors": "Temperaturfühler (leer: Heizungsgruppe)",
+            "temperature_aggregation": "Temperatur zusammenfassen",
+            "humidity_sensors": "Feuchtefühler (leer: Heizungsgruppe)",
+            "humidity_aggregation": "Feuchte zusammenfassen",
+            "min_temperature": "Mindesttemperatur",
+            "max_temperature": "Höchsttemperatur",
+            "work_delta": "Absenkung bei Arbeit/Schule (leer: wie global)",
+            "away_delta": "Absenkung, wenn alle weg sind (leer: wie global)",
+            "far_temperature": "Temperatur bei „weiter weg“ (leer: wie global)",
+            "vacation_temperature": "Temperatur im Urlaub (leer: wie global)",
+            "surplus_delta": "Anhebung durch das EMS (leer: wie global)",
+            "away_delay": "Erst absenken nach Abwesenheit von (Minuten, leer: sofort)",
+            "windows": "Fensterkontakte oder motorische Fenster, die nicht in der CCU-Gruppe sind",
+            "window_delay": "Fenster gilt als offen nach (leer: 1 min)",
+            "surplus_max": "Anhebung in 1-K-Stufen bis (leer: feste Anhebung)",
+            "guests": "Gäste aus dem Gästekalender zählen hier als anwesend",
+            "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)",
+            "humidity_limit": "Feuchte: zu feucht ab (leer: wie global)",
+            "humidity_floor": "Feuchte: dann mindestens (leer: wie global)"
+          },
+          "data_description": {
+            "work_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
+            "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
+            "temperature_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Hat die Gruppe mehrere Thermostate (z. B. mehrere Heizkörperthermostate oder Wandthermostat und Heizkörperthermostat), sind beim Anlegen alle vorausgewählt und werden gemittelt. Einzelne kannst du hier abwählen.",
+            "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst."
+          }
+        },
+        "window_sensors": {
+          "title": "{room}: Fenster",
+          "description": "Die Kontakte gelten für das Absenken bei offenem Fenster. Im nächsten Schritt folgen die Fenster für die Rollo-Empfehlung.",
+          "data": {
+            "name": "Name",
+            "code": "Kürzel (z. B. D 1)",
+            "climate": "Heizungsgruppe oder Thermostat",
+            "control_thermostat": "Regelfühler (Thermostat in der Gruppe)",
+            "panels": "Bedienteile (Thermostate außerhalb der Gruppe)",
+            "area": "Bereich (leer: wie Heizungsgruppe)",
+            "heating_type": "Heizart",
+            "room_persons": "Personen, die hier zählen (leer: alle)",
+            "temperature_sensors": "Temperaturfühler (leer: Heizungsgruppe)",
+            "temperature_aggregation": "Temperatur zusammenfassen",
+            "humidity_sensors": "Feuchtefühler (leer: Heizungsgruppe)",
+            "humidity_aggregation": "Feuchte zusammenfassen",
+            "min_temperature": "Mindesttemperatur",
+            "max_temperature": "Höchsttemperatur",
+            "work_delta": "Absenkung bei Arbeit/Schule (leer: wie global)",
+            "away_delta": "Absenkung, wenn alle weg sind (leer: wie global)",
+            "far_temperature": "Temperatur bei „weiter weg“ (leer: wie global)",
+            "vacation_temperature": "Temperatur im Urlaub (leer: wie global)",
+            "surplus_delta": "Anhebung durch das EMS (leer: wie global)",
+            "away_delay": "Erst absenken nach Abwesenheit von (Minuten, leer: sofort)",
+            "windows": "Fensterkontakte oder motorische Fenster, die nicht in der CCU-Gruppe sind",
+            "window_delay": "Fenster gilt als offen nach (leer: 1 min)",
+            "surplus_max": "Anhebung in 1-K-Stufen bis (leer: feste Anhebung)",
+            "guests": "Gäste aus dem Gästekalender zählen hier als anwesend",
+            "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)",
+            "humidity_limit": "Feuchte: zu feucht ab (leer: wie global)",
+            "humidity_floor": "Feuchte: dann mindestens (leer: wie global)"
           },
           "data_description": {
             "work_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
@@ -218,7 +345,7 @@
             "window_suggest": "Fenster aus Kontakten und Rollläden des Raums vorschlagen",
             "window_add": "Fenster hinzufügen",
             "window_remove": "Fenster entfernen",
-            "windows_done": "Fertig, Raum speichern"
+            "windows_done": "Fertig mit den Fenstern"
           }
         },
         "window_add": {
@@ -226,11 +353,13 @@
           "description": "{source}",
           "data": {
             "window_name": "Name",
+            "window_entities": "Kontakte und Rollläden dieses Fensters",
             "azimuth": "Himmelsrichtung",
             "tilt": "Neigung",
             "glazing": "Verglasung"
           },
           "data_description": {
+            "window_entities": "Mehrere Kontakte je Fenster sind möglich (z. B. gekippt und offen), und ein Rollladen kann zu mehreren Fenstern gehören.",
             "azimuth": "Wohin das Fenster schaut: Nord 0°, Ost 90°, Süd 180°, West 270°.",
             "tilt": "90° für ein senkrechtes Fenster, kleiner für ein Dachfenster (z. B. 35°), 0° für ein Flachdachfenster.",
             "glazing": "Vorbelegt mit der zuletzt gewählten Verglasung."
