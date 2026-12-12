@@ -1,0 +1,143 @@
+"""Windows of a room with their own glazing, motorized windows as contacts."""
+
+from custom_components.ha_hmip_thermostate.core import shading
+from custom_components.ha_hmip_thermostate.values import window_open
+from homeassistant.core import State
+from homeassistant.data_entry_flow import FlowResultType
+
+from .test_integration import auto as auto, room_of, tick
+
+ROOM = {
+    "name": "Wohnen",
+    "heating_type": "underfloor",
+    "temperature_aggregation": "mean",
+    "humidity_aggregation": "mean",
+}
+
+
+def test_windows_of_old_rooms():
+    old = {"window_directions": "180, 0/35", "glazing": "triple"}
+    assert shading.windows_of(old) == [
+        shading.Window(180, 90, "triple"),
+        shading.Window(0, 35, "triple"),
+    ]
+    assert shading.windows_of({"window_directions": "süd"}) == []
+    stored = shading.window_items(shading.windows_of(old))
+    assert shading.windows_of({"window_list": stored}) == shading.windows_of(old)
+
+
+def test_motorized_window_counts_as_open():
+    assert window_open(State("cover.roof", "open", {"current_position": 20}))
+    assert not window_open(State("cover.roof", "closed", {"current_position": 0}))
+    assert window_open(State("cover.roof", "opening"))
+    assert not window_open(State("cover.roof", "unavailable"))
+    assert window_open(State("binary_sensor.window", "on"))
+    assert not window_open(State("binary_sensor.window", "off"))
+
+
+async def _reconfigure(hass, entry, values):
+    room = next(iter(entry.subentries.values()))
+    flow = hass.config_entries.subentries
+    result = await flow.async_init(
+        (entry.entry_id, "room"),
+        context={"source": "reconfigure", "subentry_id": room.subentry_id},
+    )
+    climate = room.data["climate"]
+    result = await flow.async_configure(
+        result["flow_id"], {**ROOM, "climate": climate, **values}
+    )
+    return flow, result, room
+
+
+async def test_edit_windows(hass, freezer, entry):
+    hass.config_entries.async_update_entry(entry, options={"glazing": "old_double"})
+    await hass.async_block_till_done()
+    flow, result, room = await _reconfigure(hass, entry, {"edit_windows": True})
+    assert result["type"] is FlowResultType.MENU
+    assert result["menu_options"] == ["window_add", "windows_done"]
+    result = await flow.async_configure(
+        result["flow_id"], {"next_step_id": "window_add"}
+    )
+    # Nothing chosen yet: the global glazing
+    schema = result["data_schema"].schema
+    default = next(k for k in schema if k == "glazing").default()
+    assert default == "old_double"
+    result = await flow.async_configure(
+        result["flow_id"], {"azimuth": 180, "tilt": 90, "glazing": "triple"}
+    )
+    assert "180°" in result["description_placeholders"]["windows"]
+    result = await flow.async_configure(
+        result["flow_id"], {"next_step_id": "window_add"}
+    )
+    # The glazing chosen last is preset.
+    default = next(k for k in result["data_schema"].schema if k == "glazing").default()
+    assert default == "triple"
+    result = await flow.async_configure(
+        result["flow_id"], {"azimuth": 0, "tilt": 35, "glazing": "solar_double"}
+    )
+    result = await flow.async_configure(
+        result["flow_id"], {"next_step_id": "window_add"}
+    )
+    result = await flow.async_configure(
+        result["flow_id"], {"azimuth": 270, "tilt": 90, "glazing": "double"}
+    )
+    assert result["menu_options"] == ["window_add", "window_remove", "windows_done"]
+    result = await flow.async_configure(
+        result["flow_id"], {"next_step_id": "window_remove"}
+    )
+    result = await flow.async_configure(result["flow_id"], {"remove": ["2"]})
+    result = await flow.async_configure(
+        result["flow_id"], {"next_step_id": "windows_done"}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    await hass.async_block_till_done()
+    room = entry.subentries[room.subentry_id]
+    assert room.data["window_list"] == [
+        {"azimuth": 180.0, "tilt": 90.0, "glazing": "triple"},
+        {"azimuth": 0.0, "tilt": 35.0, "glazing": "solar_double"},
+    ]
+    assert "edit_windows" not in room.data
+
+    # Changing the room without the windows keeps them.
+    flow, result, room = await _reconfigure(hass, entry, {})
+    assert result["type"] is FlowResultType.ABORT
+    await hass.async_block_till_done()
+    assert len(entry.subentries[room.subentry_id].data["window_list"]) == 2
+
+    # Each window is calculated with its own glazing.
+    hass.states.async_set("sun.sun", "above_horizon", {"elevation": 15, "azimuth": 180})
+    await tick(hass, freezer, 61)
+    windows = room_of(entry)["shading"]["windows"]
+    assert [w["glazing"] for w in windows] == ["triple", "solar_double"]
+
+
+async def test_old_text_becomes_list(hass, entry):
+    room = next(iter(entry.subentries.values()))
+    hass.config_entries.async_update_subentry(
+        entry, room, data={**room.data, "window_directions": "200", "glazing": "single"}
+    )
+    await hass.async_block_till_done()
+    flow, result, room = await _reconfigure(hass, entry, {"edit_windows": True})
+    assert "200°" in result["description_placeholders"]["windows"]
+    result = await flow.async_configure(
+        result["flow_id"], {"next_step_id": "windows_done"}
+    )
+    await hass.async_block_till_done()
+    data = entry.subentries[room.subentry_id].data
+    assert data["window_list"] == [
+        {"azimuth": 200.0, "tilt": 90.0, "glazing": "single"}
+    ]
+    assert "window_directions" not in data and "glazing" not in data
+
+
+async def test_motorized_window_in_room(hass, freezer, auto):  # noqa: F811
+    room = next(iter(auto.subentries.values()))
+    hass.states.async_set("cover.roof", "closed", {"current_position": 0})
+    hass.config_entries.async_update_subentry(
+        auto, room, data={**room.data, "windows": ["cover.roof"]}
+    )
+    await hass.async_block_till_done()
+    hass.states.async_set("cover.roof", "open", {"current_position": 30})
+    await tick(hass, freezer, 90)
+    assert room_of(auto)["windows"][0]["state"] == "on"
+    assert room_of(auto)["target"] == 12.0

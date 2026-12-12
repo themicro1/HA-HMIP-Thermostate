@@ -11,7 +11,7 @@ Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (
 - Anwesenheit: Absenkung bei Arbeit/Schule und wenn alle weg sind, feste Temperatur bei „weiter weg“, Vorheizen nach Verlassen der Arbeits- oder Schulzone
 - Urlaub als feste Temperatur über einen Schalter oder einen Kalender
 - Gäste: Läuft ein Eintrag im Gästekalender, zählen Gäste in den markierten Räumen wie anwesende Personen
-- Fenster aus anderen Quellen
+- Fenster aus anderen Quellen: Fensterkontakte (`binary_sensor`) oder motorische Fenster (`cover`, offen ab Position > 0)
 - Manuelle Änderungen am Thermostat erkennen, mit wählbarem Ende, sowie Partymodus
 - Temperaturanhebung, wenn das EMS „wärmer“ meldet (PV-Überschuss oder günstiger Strom, ein gemeinsames Signal): je Raum gar nicht, immer oder nur tagsüber, als feste Anhebung oder in 1-K-Stufen bis zu einem Maximum. Die nächste Stufe kommt erst, wenn die Hälfte der angehobenen Räume ihr Ziel erreicht hat.
 - Kühlen mit eigenem Wochenprogramm P4, nie unter Taupunkt + 3 K, je Raum abschaltbar (**noch nicht am Gerät getestet**, siehe [Kühlen](#kühlen))
@@ -72,9 +72,10 @@ Der Schalter ist anfangs aus, damit bestehende Offsets (z. B. E 2 +1,5 K) nicht 
 
 ## Rollo-Empfehlung
 
-Für Räume, bei denen du die **Himmelsrichtung der Fenster** einträgst, gibt es den Sensor „Rollo-Empfehlung“ mit `open`, `closed` oder `shade` und einem Grund. Es wird nur empfohlen, deine Rolloautomatik entscheidet selbst.
+Für Räume, bei denen du **Fenster** einträgst, gibt es den Sensor „Rollo-Empfehlung“ mit `open`, `closed` oder `shade` und einem Grund. Es wird nur empfohlen, deine Rolloautomatik entscheidet selbst.
 
-- Eingabe in Grad, Nord = 0, Ost = 90, Süd = 180, West = 270. Mehrere Fenster mit Komma, Dachfenster mit Neigung gegen die Waagerechte: `180, 225/35`.
+- Fenster trägst du unter **Raum ändern** ein: Haken bei „Fenster und Verglasung bearbeiten“, dann je Fenster Himmelsrichtung (Nord 0°, Ost 90°, Süd 180°, West 270°), Neigung (90° senkrecht, kleiner für Dachfenster, z. B. 35°) und Verglasung. Ein neues Fenster bekommt die zuletzt gewählte Verglasung vorbelegt. Fenster lassen sich dort auch wieder entfernen.
+- Räume, bei denen die Richtungen noch als Text (`180, 225/35`) eingetragen sind, rechnen weiter wie bisher. Beim nächsten Bearbeiten der Fenster wird daraus die Liste.
 - Ob die Sonne auf ein Fenster scheint, folgt aus Sonnenhöhe und -richtung (`sun.sun`) und der Ausrichtung des Fensters.
 - Unter **Konfigurieren** kannst du einen Strahlungssensor wählen (z. B. `sensor.aktuelles_wetter_solarstrahlung`). Unter 200 W/m² (einstellbar) zählt die Sonne nicht.
 
@@ -94,7 +95,7 @@ Für Räume, bei denen du die **Himmelsrichtung der Fenster** einträgst, gibt e
 - Ein Wechsel nach der Wärmebilanz braucht 5 W/m² Vorsprung.
 - Eine neue Empfehlung wird erst gezeigt, wenn sie 15 Minuten lang gilt. Das Attribut „Wechselt bald zu“ zeigt sie vorher an.
 
-**Wärmebilanz je m² Fenster:** Die Fläche kürzt sich heraus, der Rahmen wird vernachlässigt. Gewinn = Sonne auf dem Fenster × g-Wert, Verlust = U-Wert × (innen − außen). Die direkte Sonne wird aus der waagerecht gemessenen Strahlung, der Sonnenhöhe und dem Einfallswinkel geschätzt (höchstens 900 W/m²). Bei Bewölkung oder ohne Sonne auf dem Fenster zählt nur das Himmelslicht (senkrechte Fenster sehen den halben Himmel). Die Art der Fenster wählst du unter **Konfigurieren**, je Raum abweichend:
+**Wärmebilanz je m² Fenster:** Die Fläche kürzt sich heraus, der Rahmen wird vernachlässigt. Gewinn = Sonne auf dem Fenster × g-Wert, Verlust = U-Wert × (innen − außen). Die direkte Sonne wird aus der waagerecht gemessenen Strahlung, der Sonnenhöhe und dem Einfallswinkel geschätzt (höchstens 900 W/m²). Bei Bewölkung oder ohne Sonne auf dem Fenster zählt nur das Himmelslicht (senkrechte Fenster sehen den halben Himmel). Die Verglasung wählst du je Fenster; unter **Konfigurieren** steht die Vorgabe für Fenster ohne eigene Angabe:
 
 | Fenster | U-Wert | g-Wert |
 |---|---|---|

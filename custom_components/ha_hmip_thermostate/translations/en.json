@@ -53,7 +53,7 @@
           "solar_radiation": "Blinds: solar radiation sensor",
           "min_radiation": "Blinds: the sun counts from this radiation",
           "outdoor_temperature": "Blinds: temperature outside, sensor or weather entity (empty = first weather entity, e.g. Met.no)",
-          "glazing": "Blinds: kind of windows (for the heat balance)",
+          "glazing": "Blinds: glazing, default for windows without their own (for the heat balance)",
           "brightness": "Blinds: brightness sensor (empty = radiation sensor)",
           "dark_below": "Blinds: dark below (rather closed), in the unit of the sensor, default 10 W/m²",
           "bright_above": "Blinds: bright above (rather open), default 60 W/m²",
@@ -102,7 +102,7 @@
           "solar_radiation": "Blinds: solar radiation sensor",
           "min_radiation": "Blinds: the sun counts from this radiation",
           "outdoor_temperature": "Blinds: temperature outside, sensor or weather entity (empty = first weather entity, e.g. Met.no)",
-          "glazing": "Blinds: kind of windows (for the heat balance)",
+          "glazing": "Blinds: glazing, default for windows without their own (for the heat balance)",
           "brightness": "Blinds: brightness sensor (empty = radiation sensor)",
           "dark_below": "Blinds: dark below (rather closed), in the unit of the sensor, default 10 W/m²",
           "bright_above": "Blinds: bright above (rather open), default 60 W/m²",
@@ -158,11 +158,17 @@
             "vacation_temperature": "Temperature on vacation (empty: as global)",
             "surplus_delta": "Raise by the energy management (empty: as global)",
             "away_delay": "Set back only after an absence of (empty: at once)",
-            "windows": "Window contacts that are not in the CCU group",
+            "windows": "Window contacts or motorized windows that are not in the CCU group",
             "window_delay": "Window counts as open after (empty: 1 min)",
             "surplus_max": "Raise in 1 K steps up to (empty: fixed raise)",
             "guests": "Guests from the guest calendar count as present here",
-            "window_temperature": "Temperature with an open window (empty: 12 °C)"
+            "window_temperature": "Temperature with an open window (empty: 12 °C)",
+            "humidity_limit": "Humidity: too damp from (empty: as global)",
+            "humidity_floor": "Humidity: then at least (empty: as global)",
+            "ventilation": "Ventilation when too damp",
+            "dehumidifier": "Dehumidifier when too damp",
+            "auto_windows": "Automatic windows (only with drier air outside and no rain)",
+            "edit_windows": "Blinds: edit windows and glazing (next step)"
           },
           "data_description": {
             "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
@@ -194,17 +200,51 @@
             "vacation_temperature": "Temperature on vacation (empty: as global)",
             "surplus_delta": "Raise by the energy management (empty: as global)",
             "away_delay": "Set back only after an absence of (empty: at once)",
-            "windows": "Window contacts that are not in the CCU group",
+            "windows": "Window contacts or motorized windows that are not in the CCU group",
             "window_delay": "Window counts as open after (empty: 1 min)",
             "surplus_max": "Raise in 1 K steps up to (empty: fixed raise)",
             "guests": "Guests from the guest calendar count as present here",
-            "window_temperature": "Temperature with an open window (empty: 12 °C)"
+            "window_temperature": "Temperature with an open window (empty: 12 °C)",
+            "humidity_limit": "Humidity: too damp from (empty: as global)",
+            "humidity_floor": "Humidity: then at least (empty: as global)",
+            "ventilation": "Ventilation when too damp",
+            "dehumidifier": "Dehumidifier when too damp",
+            "auto_windows": "Automatic windows (only with drier air outside and no rain)",
+            "edit_windows": "Blinds: edit windows and glazing (next step)"
           },
           "data_description": {
             "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
             "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves."
+          }
+        },
+        "windows": {
+          "title": "Windows for the blinds recommendation",
+          "description": "Windows entered:\n{windows}",
+          "menu_options": {
+            "window_add": "Add a window",
+            "window_remove": "Remove windows",
+            "windows_done": "Done, save the room"
+          }
+        },
+        "window_add": {
+          "title": "Add a window",
+          "data": {
+            "azimuth": "Direction",
+            "tilt": "Tilt",
+            "glazing": "Glazing"
+          },
+          "data_description": {
+            "azimuth": "Where the window faces: north 0°, east 90°, south 180°, west 270°.",
+            "tilt": "90° for an upright window, less for a roof window (e.g. 35°), 0° for a flat roof window.",
+            "glazing": "Preset with the glazing chosen last."
+          }
+        },
+        "window_remove": {
+          "title": "Remove windows",
+          "data": {
+            "remove": "Remove these windows"
           }
         }
       },

@@ -52,7 +52,7 @@ from .const import (
 )
 from .core import engine, presence, schedule
 from .core.override import Conditions, override_end
-from .values import is_usable, number
+from .values import is_usable, number, window_open
 
 if TYPE_CHECKING:
     from .hub import Hub
@@ -552,7 +552,7 @@ class Situation:
         delay = timedelta(minutes=self.value(CONF_WINDOW_DELAY, data))
         return any(
             (state := self.hass.states.get(e)) is not None
-            and state.state == "on"
+            and window_open(state)
             and now - state.last_changed >= delay
             for e in data.get(CONF_WINDOWS, [])
         )

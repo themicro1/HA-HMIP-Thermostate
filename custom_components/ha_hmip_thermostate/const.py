@@ -4,7 +4,7 @@ from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "ha_hmip_thermostate"
-VERSION: Final = "0.7.2"
+VERSION: Final = "0.7.3"
 SUBENTRY_ROOM: Final = "room"
 
 # Global options
@@ -65,6 +65,12 @@ CONF_VENTILATION: Final = "ventilation"
 CONF_DEHUMIDIFIER: Final = "dehumidifier"
 CONF_AUTO_WINDOWS: Final = "auto_windows"
 CONF_WINDOW_DIRECTIONS: Final = "window_directions"
+# Windows of a room: list of {azimuth, tilt, glazing}
+CONF_WINDOW_LIST: Final = "window_list"
+CONF_EDIT_WINDOWS: Final = "edit_windows"
+CONF_AZIMUTH: Final = "azimuth"
+CONF_TILT: Final = "tilt"
+CONF_REMOVE: Final = "remove"
 CONF_WINDOW_DELAY: Final = "window_delay"
 CONF_WINDOW_TEMPERATURE: Final = "window_temperature"
 
