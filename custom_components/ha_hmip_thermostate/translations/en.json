@@ -133,8 +133,22 @@
             "climate": "Heating group or thermostat"
           }
         },
-        "room": {
-          "title": "Check the suggestion",
+        "reconfigure": {
+          "title": "Change room: {room}",
+          "description": "What do you want to set? Changes apply only after “Save”.",
+          "menu_options": {
+            "room_all": "Everything, page by page",
+            "general": "General",
+            "sensors": "Controller and sensors",
+            "presence": "Presence and setback",
+            "comfort": "Raise and comfort",
+            "window_sensors": "Windows",
+            "room_save": "Save"
+          }
+        },
+        "general": {
+          "title": "{room}: general",
+          "description": "Min and max are taken from the thermostat.",
           "data": {
             "name": "Name",
             "code": "Code (e.g. D 1)",
@@ -155,15 +169,14 @@
             "far_temperature": "Temperature when far away (empty: as global)",
             "vacation_temperature": "Temperature on vacation (empty: as global)",
             "surplus_delta": "Raise by the energy management (empty: as global)",
-            "away_delay": "Set back only after an absence of (empty: at once)",
+            "away_delay": "Set back only after an absence of (minutes, empty: at once)",
             "windows": "Window contacts or motorized windows that are not in the CCU group",
             "window_delay": "Window counts as open after (empty: 1 min)",
             "surplus_max": "Raise in 1 K steps up to (empty: fixed raise)",
             "guests": "Guests from the guest calendar count as present here",
             "window_temperature": "Temperature with an open window (empty: 12 °C)",
             "humidity_limit": "Humidity: too damp from (empty: as global)",
-            "humidity_floor": "Humidity: then at least (empty: as global)",
-            "edit_windows": "Blinds: edit windows and glazing (next step)"
+            "humidity_floor": "Humidity: then at least (empty: as global)"
           },
           "data_description": {
             "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
@@ -172,8 +185,8 @@
             "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves."
           }
         },
-        "reconfigure": {
-          "title": "Change room",
+        "sensors": {
+          "title": "{room}: controller and sensors",
           "data": {
             "name": "Name",
             "code": "Code (e.g. D 1)",
@@ -194,15 +207,129 @@
             "far_temperature": "Temperature when far away (empty: as global)",
             "vacation_temperature": "Temperature on vacation (empty: as global)",
             "surplus_delta": "Raise by the energy management (empty: as global)",
-            "away_delay": "Set back only after an absence of (empty: at once)",
+            "away_delay": "Set back only after an absence of (minutes, empty: at once)",
             "windows": "Window contacts or motorized windows that are not in the CCU group",
             "window_delay": "Window counts as open after (empty: 1 min)",
             "surplus_max": "Raise in 1 K steps up to (empty: fixed raise)",
             "guests": "Guests from the guest calendar count as present here",
             "window_temperature": "Temperature with an open window (empty: 12 °C)",
             "humidity_limit": "Humidity: too damp from (empty: as global)",
-            "humidity_floor": "Humidity: then at least (empty: as global)",
-            "edit_windows": "Blinds: edit windows and glazing (next step)"
+            "humidity_floor": "Humidity: then at least (empty: as global)"
+          },
+          "data_description": {
+            "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
+            "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
+            "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
+            "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves."
+          }
+        },
+        "presence": {
+          "title": "{room}: presence and setback",
+          "data": {
+            "name": "Name",
+            "code": "Code (e.g. D 1)",
+            "climate": "Heating group or thermostat",
+            "control_thermostat": "Control sensor (thermostat in the group)",
+            "panels": "Panels (thermostats outside the group)",
+            "area": "Area (empty: as heating group)",
+            "heating_type": "Heating type",
+            "room_persons": "Persons that count here (empty: all)",
+            "temperature_sensors": "Temperature sensors (empty: heating group)",
+            "temperature_aggregation": "Combine temperature",
+            "humidity_sensors": "Humidity sensors (empty: heating group)",
+            "humidity_aggregation": "Combine humidity",
+            "min_temperature": "Minimum temperature",
+            "max_temperature": "Maximum temperature",
+            "work_delta": "Setback at work/school (empty: as global)",
+            "away_delta": "Setback when everybody is away (empty: as global)",
+            "far_temperature": "Temperature when far away (empty: as global)",
+            "vacation_temperature": "Temperature on vacation (empty: as global)",
+            "surplus_delta": "Raise by the energy management (empty: as global)",
+            "away_delay": "Set back only after an absence of (minutes, empty: at once)",
+            "windows": "Window contacts or motorized windows that are not in the CCU group",
+            "window_delay": "Window counts as open after (empty: 1 min)",
+            "surplus_max": "Raise in 1 K steps up to (empty: fixed raise)",
+            "guests": "Guests from the guest calendar count as present here",
+            "window_temperature": "Temperature with an open window (empty: 12 °C)",
+            "humidity_limit": "Humidity: too damp from (empty: as global)",
+            "humidity_floor": "Humidity: then at least (empty: as global)"
+          },
+          "data_description": {
+            "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
+            "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
+            "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
+            "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves."
+          }
+        },
+        "comfort": {
+          "title": "{room}: raise and comfort",
+          "data": {
+            "name": "Name",
+            "code": "Code (e.g. D 1)",
+            "climate": "Heating group or thermostat",
+            "control_thermostat": "Control sensor (thermostat in the group)",
+            "panels": "Panels (thermostats outside the group)",
+            "area": "Area (empty: as heating group)",
+            "heating_type": "Heating type",
+            "room_persons": "Persons that count here (empty: all)",
+            "temperature_sensors": "Temperature sensors (empty: heating group)",
+            "temperature_aggregation": "Combine temperature",
+            "humidity_sensors": "Humidity sensors (empty: heating group)",
+            "humidity_aggregation": "Combine humidity",
+            "min_temperature": "Minimum temperature",
+            "max_temperature": "Maximum temperature",
+            "work_delta": "Setback at work/school (empty: as global)",
+            "away_delta": "Setback when everybody is away (empty: as global)",
+            "far_temperature": "Temperature when far away (empty: as global)",
+            "vacation_temperature": "Temperature on vacation (empty: as global)",
+            "surplus_delta": "Raise by the energy management (empty: as global)",
+            "away_delay": "Set back only after an absence of (minutes, empty: at once)",
+            "windows": "Window contacts or motorized windows that are not in the CCU group",
+            "window_delay": "Window counts as open after (empty: 1 min)",
+            "surplus_max": "Raise in 1 K steps up to (empty: fixed raise)",
+            "guests": "Guests from the guest calendar count as present here",
+            "window_temperature": "Temperature with an open window (empty: 12 °C)",
+            "humidity_limit": "Humidity: too damp from (empty: as global)",
+            "humidity_floor": "Humidity: then at least (empty: as global)"
+          },
+          "data_description": {
+            "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
+            "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
+            "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
+            "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves."
+          }
+        },
+        "window_sensors": {
+          "title": "{room}: windows",
+          "description": "The contacts count for the setback with an open window. The next step shows the windows for the blinds recommendation.",
+          "data": {
+            "name": "Name",
+            "code": "Code (e.g. D 1)",
+            "climate": "Heating group or thermostat",
+            "control_thermostat": "Control sensor (thermostat in the group)",
+            "panels": "Panels (thermostats outside the group)",
+            "area": "Area (empty: as heating group)",
+            "heating_type": "Heating type",
+            "room_persons": "Persons that count here (empty: all)",
+            "temperature_sensors": "Temperature sensors (empty: heating group)",
+            "temperature_aggregation": "Combine temperature",
+            "humidity_sensors": "Humidity sensors (empty: heating group)",
+            "humidity_aggregation": "Combine humidity",
+            "min_temperature": "Minimum temperature",
+            "max_temperature": "Maximum temperature",
+            "work_delta": "Setback at work/school (empty: as global)",
+            "away_delta": "Setback when everybody is away (empty: as global)",
+            "far_temperature": "Temperature when far away (empty: as global)",
+            "vacation_temperature": "Temperature on vacation (empty: as global)",
+            "surplus_delta": "Raise by the energy management (empty: as global)",
+            "away_delay": "Set back only after an absence of (minutes, empty: at once)",
+            "windows": "Window contacts or motorized windows that are not in the CCU group",
+            "window_delay": "Window counts as open after (empty: 1 min)",
+            "surplus_max": "Raise in 1 K steps up to (empty: fixed raise)",
+            "guests": "Guests from the guest calendar count as present here",
+            "window_temperature": "Temperature with an open window (empty: 12 °C)",
+            "humidity_limit": "Humidity: too damp from (empty: as global)",
+            "humidity_floor": "Humidity: then at least (empty: as global)"
           },
           "data_description": {
             "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
@@ -218,7 +345,7 @@
             "window_suggest": "Suggest windows from contacts and blinds of the room",
             "window_add": "Add a window",
             "window_remove": "Remove windows",
-            "windows_done": "Done, save the room"
+            "windows_done": "Done with the windows"
           }
         },
         "window_add": {
@@ -226,11 +353,13 @@
           "description": "{source}",
           "data": {
             "window_name": "Name",
+            "window_entities": "Contacts and blinds of this window",
             "azimuth": "Direction",
             "tilt": "Tilt",
             "glazing": "Glazing"
           },
           "data_description": {
+            "window_entities": "Several contacts per window are possible (e.g. tilted and open), and one blind may belong to several windows.",
             "azimuth": "Where the window faces: north 0°, east 90°, south 180°, west 270°.",
             "tilt": "90° for an upright window, less for a roof window (e.g. 35°), 0° for a flat roof window.",
             "glazing": "Preset with the glazing chosen last."

@@ -4,7 +4,7 @@ from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "ha_hmip_thermostate"
-VERSION: Final = "0.8.2"
+VERSION: Final = "0.9.0"
 SUBENTRY_ROOM: Final = "room"
 
 # Global options
@@ -74,6 +74,7 @@ CONF_AZIMUTH: Final = "azimuth"
 CONF_TILT: Final = "tilt"
 CONF_REMOVE: Final = "remove"
 CONF_WINDOW_NAME: Final = "window_name"
+CONF_WINDOW_ENTITIES: Final = "window_entities"
 CONF_SUGGESTIONS: Final = "suggestions"
 # Own words removed from names of contacts and blinds, comma separated
 CONF_NAME_WORDS: Final = "window_name_words"

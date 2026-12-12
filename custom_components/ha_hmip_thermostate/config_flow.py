@@ -79,6 +79,7 @@ from .const import (
     CONF_WATCHDOG_MINUTES,
     CONF_WINDOW_DELAY,
     CONF_WINDOW_DIRECTIONS,
+    CONF_WINDOW_ENTITIES,
     CONF_WINDOW_LIST,
     CONF_WINDOW_NAME,
     CONF_WINDOW_TEMPERATURE,
@@ -312,13 +313,13 @@ ROOM_SCHEMA = vol.Schema(
         vol.Optional(CONF_SURPLUS_DELTA): _number(0, 5, 0.5, "K"),
         vol.Optional(CONF_SURPLUS_MAX): _temperature(),
         vol.Optional(CONF_GUEST_ROOM, default=False): bool,
-        vol.Optional(CONF_AWAY_DELAY): _number(0, 48, 0.5, "h"),
+        # Stored in hours, shown in minutes
+        vol.Optional(CONF_AWAY_DELAY): _number(0, 2880, 15, "min"),
         vol.Optional(CONF_WINDOWS): _entity(["binary_sensor", "cover"], multiple=True),
         vol.Optional(CONF_WINDOW_DELAY): _number(0, 60, 1, "min"),
         vol.Optional(CONF_WINDOW_TEMPERATURE): _temperature(),
         vol.Optional(CONF_HUMIDITY_LIMIT): _number(40, 90, 1, "%"),
         vol.Optional(CONF_HUMIDITY_FLOOR): _temperature(),
-        vol.Optional(CONF_EDIT_WINDOWS, default=False): bool,
     }
 )
 
@@ -551,13 +552,16 @@ class RoomFlow(ConfigSubentryFlow):
 
     def __init__(self) -> None:
         """Initialize."""
-        # Room waiting while its windows are edited
-        self._pending: tuple[str, dict[str, Any]] | None = None
         self._windows: list[shading.Window] | None = None
         self._last_glazing: str | None = None
         self._suggestions: list[window_names.Suggestion] | None = None
         # Suggested windows still to be entered
         self._queue: list[window_names.Suggestion] = []
+        # The room while it is edited, with its name
+        self._values: dict[str, Any] | None = None
+        self._own_id: str | None = None
+        # Pages still to show for "everything"
+        self._sequence: list[str] = []
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -568,7 +572,12 @@ class RoomFlow(ConfigSubentryFlow):
             errors = self._check(user_input, None)
             if not errors:
                 title, data = suggest_room(self.hass, user_input[CONF_CLIMATE])
-                return self._form("room", {CONF_NAME: title, **data}, {})
+                self._values = {
+                    CONF_NAME: title,
+                    **data,
+                    **_hmip_limits(self.hass, data),
+                }
+                return await self.async_step_room_all()
         used = [
             e
             for s in self._get_entry().subentries.values()
@@ -593,65 +602,114 @@ class RoomFlow(ConfigSubentryFlow):
             errors=errors,
         )
 
-    async def async_step_room(
-        self, user_input: dict[str, Any] | None = None
-    ) -> SubentryFlowResult:
-        """Check the derived settings."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            errors = self._check(user_input, None)
-            if not errors:
-                return await self._done(user_input, {})
-        return self._form("room", user_input or {}, errors)
-
-    async def _done(
-        self, user_input: dict[str, Any], old: Mapping[str, Any]
-    ) -> SubentryFlowResult:
-        """Save, or edit the windows first."""
-        title, data = _split(user_input)
-        # Keep the windows, the form does not show them.
-        for key in (CONF_WINDOW_LIST, CONF_WINDOW_DIRECTIONS, CONF_GLAZING):
-            if key in old:
-                data[key] = old[key]
-        if not user_input.get(CONF_EDIT_WINDOWS):
-            return self._store(title, data)
-        self._pending = (title, data)
-        self._windows = shading.windows_of(data)
-        return await self.async_step_windows()
-
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """Change a room."""
-        subentry = self._get_reconfigure_subentry()
+        """Change a room: choose a page."""
+        if self._values is None:
+            subentry = self._get_reconfigure_subentry()
+            self._values = {
+                CONF_NAME: subentry.title,
+                **prefill(self.hass, subentry.data),
+            }
+            self._values.update(_hmip_limits(self.hass, self._values))
+            self._own_id = subentry.subentry_id
+        return self.async_show_menu(
+            step_id="reconfigure",
+            menu_options=[ALL_PAGES, *PAGES, SAVE],
+            description_placeholders={"room": self._values[CONF_NAME]},
+        )
+
+    async def async_step_room_all(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Go through every page."""
+        self._sequence = list(PAGES)
+        return await self._next()
+
+    async def _next(self) -> SubentryFlowResult:
+        """Show the next page of "everything", or the menu, or save."""
+        if self._sequence:
+            return await self._page(self._sequence.pop(0), None)
+        if self.source == "reconfigure":
+            return await self.async_step_reconfigure()
+        return await self.async_step_room_save()
+
+    async def async_step_general(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Name, group, kind, area and limits."""
+        return await self._page("general", user_input)
+
+    async def async_step_sensors(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Control sensor, panels, temperature and humidity."""
+        return await self._page("sensors", user_input)
+
+    async def async_step_presence(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Persons, guests and setbacks."""
+        return await self._page("presence", user_input)
+
+    async def async_step_comfort(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Raises and humidity."""
+        return await self._page("comfort", user_input)
+
+    async def async_step_window_sensors(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Window contacts, then the windows for the blinds."""
+        return await self._page("window_sensors", user_input)
+
+    async def _page(
+        self, page: str, user_input: dict[str, Any] | None
+    ) -> SubentryFlowResult:
+        """Show one page of the room, or take it over."""
+        assert self._values is not None
+        keys = PAGES[page]
         errors: dict[str, str] = {}
         if user_input is not None:
-            errors = self._check(user_input, subentry.subentry_id)
+            values = {k: v for k, v in self._values.items() if k not in keys}
+            values.update({k: v for k, v in user_input.items() if k in keys})
+            if (delay := user_input.get(CONF_AWAY_DELAY)) is not None:
+                values[CONF_AWAY_DELAY] = float(delay) / 60
+            errors = self._check(values, self._own_id)
             if not errors:
-                return await self._done(user_input, subentry.data)
-        values = user_input or {
-            CONF_NAME: subentry.title,
-            **prefill(self.hass, subentry.data),
-        }
-        return self._form("reconfigure", values, errors)
-
-    def _form(
-        self, step: str, values: Mapping[str, Any], errors: dict[str, str]
-    ) -> SubentryFlowResult:
+                self._values = values
+                if page == "window_sensors":
+                    self._windows = shading.windows_of(values)
+                    self._suggestions = None
+                    return await self.async_step_windows()
+                return await self._next()
+        shown = dict(user_input or self._values)
+        if user_input is None and (delay := shown.get(CONF_AWAY_DELAY)) is not None:
+            shown[CONF_AWAY_DELAY] = round(float(delay) * 60)
+        schema = room_schema(
+            self.hass,
+            [
+                *self._get_entry().options.get(CONF_PERSONS, []),
+                *self._values.get(CONF_ROOM_PERSONS, []),
+            ],
+        )
+        schema = vol.Schema({k: v for k, v in schema.schema.items() if k in keys})
         return self.async_show_form(
-            step_id=step,
-            data_schema=self.add_suggested_values_to_schema(
-                room_schema(
-                    self.hass,
-                    [
-                        *self._get_entry().options.get(CONF_PERSONS, []),
-                        *values.get(CONF_ROOM_PERSONS, []),
-                    ],
-                ),
-                values,
-            ),
+            step_id=page,
+            data_schema=self.add_suggested_values_to_schema(schema, shown),
+            description_placeholders={"room": self._values[CONF_NAME]},
             errors=errors,
         )
+
+    async def async_step_room_save(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Save the room."""
+        assert self._values is not None
+        title, data = _split(self._values)
+        return self._store(title, data)
 
     def _check(self, data: Mapping[str, Any], own_id: str | None) -> dict[str, str]:
         for sub in self._get_entry().subentries.values():
@@ -735,7 +793,7 @@ class RoomFlow(ConfigSubentryFlow):
                     float(user_input[CONF_TILT]),
                     user_input[CONF_GLAZING],
                     (user_input.get(CONF_WINDOW_NAME) or "").strip() or None,
-                    tuple(current.entity_ids) if current else (),
+                    tuple(user_input.get(CONF_WINDOW_ENTITIES) or ()),
                 )
             )
             if current is not None and self._suggestions:
@@ -755,6 +813,12 @@ class RoomFlow(ConfigSubentryFlow):
             data_schema=vol.Schema(
                 {
                     name: sel.TextSelector(),
+                    # Several contacts per window (tilted, open), and one
+                    # blind may cover several windows.
+                    vol.Optional(
+                        CONF_WINDOW_ENTITIES,
+                        default=list(current.entity_ids) if current else [],
+                    ): _entity(["binary_sensor", "cover"], multiple=True),
                     vol.Required(CONF_AZIMUTH, default=180): _number(0, 359, 1, "°"),
                     vol.Required(CONF_TILT, default=90): _number(0, 90, 1, "°"),
                     vol.Required(CONF_GLAZING, default=self._glazing()): _choice(
@@ -841,8 +905,8 @@ class RoomFlow(ConfigSubentryFlow):
 
     def _suggest(self) -> list[window_names.Suggestion]:
         """Suggest windows from the contacts and blinds of the room."""
-        assert self._pending is not None
-        title, data = self._pending
+        assert self._values is not None
+        title, data = self._values[CONF_NAME], self._values
         entity_ids = [
             *window_entities(self.hass, data),
             *(
@@ -880,9 +944,8 @@ class RoomFlow(ConfigSubentryFlow):
     async def async_step_windows_done(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """Save the room with its windows."""
-        assert self._pending is not None
-        return self._store(*self._pending)
+        """Back to the menu, or on to the next page."""
+        return await self._next()
 
     def _glazing(self) -> str:
         """Return the glazing chosen last, for a new window."""
@@ -1105,6 +1168,59 @@ def prefill(hass: HomeAssistant, data: Mapping[str, Any]) -> dict[str, Any]:
         if not filled.get(key) and entity_ids:
             filled[key] = entity_ids
     return filled
+
+
+# The pages of a room, in the order of "everything"
+PAGES: dict[str, tuple[str, ...]] = {
+    "general": (
+        CONF_NAME,
+        CONF_CODE,
+        CONF_CLIMATE,
+        CONF_HEATING_TYPE,
+        CONF_AREA,
+        CONF_MIN,
+        CONF_MAX,
+    ),
+    "sensors": (
+        CONF_CONTROL_THERMOSTAT,
+        CONF_PANELS,
+        CONF_TEMPERATURE_SENSORS,
+        CONF_TEMPERATURE_AGGREGATION,
+        CONF_HUMIDITY_SENSORS,
+        CONF_HUMIDITY_AGGREGATION,
+    ),
+    "presence": (
+        CONF_ROOM_PERSONS,
+        CONF_GUEST_ROOM,
+        CONF_WORK_DELTA,
+        CONF_AWAY_DELTA,
+        CONF_FAR_TEMPERATURE,
+        CONF_VACATION_TEMPERATURE,
+        CONF_AWAY_DELAY,
+        CONF_WINDOW_TEMPERATURE,
+    ),
+    "comfort": (
+        CONF_SURPLUS_DELTA,
+        CONF_SURPLUS_MAX,
+        CONF_HUMIDITY_LIMIT,
+        CONF_HUMIDITY_FLOOR,
+    ),
+    "window_sensors": (CONF_WINDOWS, CONF_WINDOW_DELAY),
+}
+ALL_PAGES = "room_all"
+SAVE = "room_save"
+
+
+def _hmip_limits(hass: HomeAssistant, data: Mapping[str, Any]) -> dict[str, float]:
+    """Return min and max of the thermostat, for empty fields."""
+    state = hass.states.get(data.get(CONF_CLIMATE, ""))
+    if state is None:
+        return {}
+    found = {
+        CONF_MIN: number(state.attributes.get("min_temp")),
+        CONF_MAX: number(state.attributes.get("max_temp")),
+    }
+    return {k: v for k, v in found.items() if v is not None and data.get(k) is None}
 
 
 def _split(user_input: dict[str, Any]) -> tuple[str, dict[str, Any]]:
