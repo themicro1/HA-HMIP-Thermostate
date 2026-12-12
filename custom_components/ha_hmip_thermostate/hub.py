@@ -47,6 +47,7 @@ from .const import (
     CONF_CONTROL_THERMOSTAT,
     CONF_DEHUMIDIFIER,
     CONF_DEW_MARGIN,
+    CONF_GLAZING,
     CONF_GUEST_CALENDAR,
     CONF_GUEST_ROOM,
     CONF_HEATING_TYPE,
@@ -73,14 +74,14 @@ from .const import (
     CONF_VACATION_CALENDAR,
     CONF_VENTILATION,
     CONF_WINDOW_DIRECTIONS,
-    CONF_WINDOW_G,
-    CONF_WINDOW_U,
     CONF_WINDOWS,
     CONF_WORK_DELTA,
     CONF_WORK_ZONES,
     COOLING_FILL_DELTA,
     COOLING_PROFILE,
+    DEFAULT_GLAZING,
     DOMAIN,
+    GLAZING,
     MODE_COOLING,
     MODE_HEATING,
     OFFSET_MAX_SPREAD,
@@ -656,6 +657,8 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             return None
         sun = self.hass.states.get("sun.sun")
         options = self.config_entry.options
+        glazing = data.get(CONF_GLAZING) or options.get(CONF_GLAZING)
+        u_value, g_value = GLAZING.get(glazing or "", GLAZING[DEFAULT_GLAZING])
         radiation_id = options.get(CONF_SOLAR_RADIATION)
         radiation = self.hass.states.get(radiation_id) if radiation_id else None
         result = shading.recommend(
@@ -668,8 +671,8 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             radiation=number(radiation.state) if radiation else None,
             min_radiation=self.situation.value(CONF_MIN_RADIATION, data),
             outdoor=self.outdoor_temperature(),
-            u_value=self.situation.value(CONF_WINDOW_U, data),
-            g_value=self.situation.value(CONF_WINDOW_G, data),
+            u_value=u_value,
+            g_value=g_value,
         )
         if result is None:
             return None

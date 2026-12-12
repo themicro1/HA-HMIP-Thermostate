@@ -33,8 +33,7 @@ CONF_RAIN_SENSOR: Final = "rain_sensor"
 CONF_SOLAR_RADIATION: Final = "solar_radiation"
 CONF_MIN_RADIATION: Final = "min_radiation"
 CONF_OUTDOOR_TEMPERATURE: Final = "outdoor_temperature"
-CONF_WINDOW_U: Final = "window_u"
-CONF_WINDOW_G: Final = "window_g"
+CONF_GLAZING: Final = "glazing"
 CONF_WATCHDOG_MINUTES: Final = "watchdog_minutes"
 WEATHER_DOMAIN: Final = "weather"
 DEFAULT_DAY_START: Final = "06:00:00"
@@ -79,9 +78,6 @@ DEFAULTS: Final = {
     CONF_HUMIDITY_FLOOR: 18.0,
     CONF_HUMIDITY_BELOW: 20.0,
     CONF_MIN_RADIATION: 200.0,
-    # Usual double glazing; triple glazing is about 0.7 and 0.5
-    CONF_WINDOW_U: 1.3,
-    CONF_WINDOW_G: 0.6,
     CONF_WATCHDOG_MINUTES: 10.0,
     CONF_AWAY_DELAY: 0.0,
     CONF_WINDOW_DELAY: 1.0,
@@ -116,6 +112,15 @@ ACTUATOR_INTERVAL: Final = timedelta(minutes=10)
 OFFSET_INTERVAL: Final = timedelta(hours=6)
 # Sensors that differ more than this within 30 minutes are not trusted
 OFFSET_MAX_SPREAD: Final = 1.5
+
+# Kinds of windows: U value in W/m²K and g value
+GLAZING: Final = {
+    "single": (5.8, 0.85),
+    "old_double": (2.8, 0.75),
+    "double": (1.1, 0.60),
+    "triple": (0.6, 0.50),
+}
+DEFAULT_GLAZING: Final = "double"
 
 # Global switches
 SWITCH_ACTIVE: Final = "active"

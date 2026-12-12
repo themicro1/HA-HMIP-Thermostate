@@ -53,8 +53,7 @@
           "solar_radiation": "Rollo: Sensor für die Sonnenstrahlung",
           "min_radiation": "Rollo: Sonne zählt ab dieser Strahlung",
           "outdoor_temperature": "Rollo: Temperatur draußen, Sensor oder Wetter-Entität (leer = erste Wetter-Entität, z. B. Met.no)",
-          "window_u": "Rollo: U-Wert der Fenster (2-fach etwa 1,3, 3-fach etwa 0,7)",
-          "window_g": "Rollo: g-Wert der Fenster (2-fach etwa 0,6, 3-fach etwa 0,5)",
+          "glazing": "Rollo: Art der Fenster (für die Wärmebilanz)",
           "dew_margin": "Kühlen: Abstand zum Taupunkt",
           "vacation_calendar": "Urlaubskalender (optional)",
           "guest_calendar": "Gästekalender (optional)",
@@ -100,8 +99,7 @@
           "solar_radiation": "Rollo: Sensor für die Sonnenstrahlung",
           "min_radiation": "Rollo: Sonne zählt ab dieser Strahlung",
           "outdoor_temperature": "Rollo: Temperatur draußen, Sensor oder Wetter-Entität (leer = erste Wetter-Entität, z. B. Met.no)",
-          "window_u": "Rollo: U-Wert der Fenster (2-fach etwa 1,3, 3-fach etwa 0,7)",
-          "window_g": "Rollo: g-Wert der Fenster (2-fach etwa 0,6, 3-fach etwa 0,5)",
+          "glazing": "Rollo: Art der Fenster (für die Wärmebilanz)",
           "dew_margin": "Kühlen: Abstand zum Taupunkt",
           "vacation_calendar": "Urlaubskalender (optional)",
           "guest_calendar": "Gästekalender (optional)",
@@ -216,6 +214,14 @@
     }
   },
   "selector": {
+    "glazing": {
+      "options": {
+        "single": "Einfachglas (U 5,8, g 0,85)",
+        "old_double": "Altes Isolierglas, vor etwa 1995 (U 2,8, g 0,75)",
+        "double": "Zweifach-Wärmeschutzglas (U 1,1, g 0,6)",
+        "triple": "Dreifach-Wärmeschutzglas (U 0,6, g 0,5)"
+      }
+    },
     "heating_type": {
       "options": {
         "underfloor": "Fußbodenheizung (träge Fläche)",

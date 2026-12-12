@@ -17,8 +17,6 @@ STATES = [OPEN, CLOSED, SHADE]
 MIN_INCIDENCE = 0.2
 # Warmer than the target by this: the room needs no sun.
 WARM_MARGIN = 0.5
-# Share of glass in the window area, the rest is frame
-GLASS_SHARE = 0.7
 # The sensors measure on a horizontal area. The direct sun on a window is
 # estimated from that, at most this much.
 MAX_DIRECT = 900.0
@@ -152,7 +150,7 @@ def diffuse_balance(
     A window sees the part of the sky its tilt allows, a wall window half.
     """
     views = [(1 + math.cos(math.radians(w.tilt))) / 2 for w in windows]
-    gain = radiation * sum(views) / len(views) * g_value * GLASS_SHARE
+    gain = radiation * sum(views) / len(views) * g_value
     return round(gain), round(u_value * max(0.0, difference))
 
 
@@ -167,7 +165,8 @@ def balance(
 ) -> tuple[float, float]:
     """Return gain and loss through the windows in W per m² of window.
 
-    Gain: direct sun on the window times g value and share of glass.
+    The area cancels out, the frame is neglected.
+    Gain: direct sun on the window times g value.
     Loss: U value times the difference inside minus outside.
     """
     direct = min(
@@ -175,8 +174,7 @@ def balance(
         radiation / max(MIN_SIN_ELEVATION, math.sin(math.radians(elevation))),
     )
     gains = [
-        direct * incidence(window, elevation, azimuth) * g_value * GLASS_SHARE
-        for window in windows
+        direct * incidence(window, elevation, azimuth) * g_value for window in windows
     ]
     gain = sum(gains) / len(gains) if gains else 0.0
     return round(gain), round(u_value * max(0.0, difference))

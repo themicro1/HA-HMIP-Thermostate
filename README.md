@@ -87,7 +87,16 @@ Für Räume, bei denen du die **Himmelsrichtung der Fenster** einträgst, gibt e
 | Nacht beim Heizen | zu (hält die Wärme drin) |
 | Nacht beim Kühlen | auf |
 
-**Wärmebilanz je m² Fenster:** Gewinn = Sonne auf dem Fenster × g-Wert × 0,7 (Glasanteil), Verlust = U-Wert × (innen − außen). Die direkte Sonne auf das Fenster wird aus der waagerecht gemessenen Strahlung, der Sonnenhöhe und dem Einfallswinkel geschätzt (höchstens 900 W/m²). Bei Bewölkung oder ohne Sonne auf dem Fenster zählt nur das Himmelslicht (senkrechte Fenster sehen den halben Himmel). U- und g-Wert stellst du unter **Konfigurieren** ein (Vorgabe 2-fach-Verglasung: U 1,3, g 0,6; 3-fach etwa U 0,7, g 0,5), je Raum abweichend. Die Außentemperatur kommt aus einem Sensor oder einer Wetter-Entität, ohne Auswahl aus der ersten Wetter-Entität (z. B. Met.no). Ohne Strahlung oder Außentemperatur gilt die einfache Regel: Sonne auf dem Fenster heißt auf. Tageslicht wird nicht bewertet, nur Wärme. Gewinn und Verlust stehen als Attribute am Sensor.
+**Wärmebilanz je m² Fenster:** Die Fläche kürzt sich heraus, der Rahmen wird vernachlässigt. Gewinn = Sonne auf dem Fenster × g-Wert, Verlust = U-Wert × (innen − außen). Die direkte Sonne wird aus der waagerecht gemessenen Strahlung, der Sonnenhöhe und dem Einfallswinkel geschätzt (höchstens 900 W/m²). Bei Bewölkung oder ohne Sonne auf dem Fenster zählt nur das Himmelslicht (senkrechte Fenster sehen den halben Himmel). Die Art der Fenster wählst du unter **Konfigurieren**, je Raum abweichend:
+
+| Fenster | U-Wert | g-Wert |
+|---|---|---|
+| Einfachglas | 5,8 | 0,85 |
+| Altes Isolierglas (vor etwa 1995) | 2,8 | 0,75 |
+| Zweifach-Wärmeschutzglas (Vorgabe) | 1,1 | 0,60 |
+| Dreifach-Wärmeschutzglas | 0,6 | 0,50 |
+
+Die Außentemperatur kommt aus einem Sensor oder einer Wetter-Entität, ohne Auswahl aus der ersten Wetter-Entität (z. B. Met.no). Ohne Strahlung oder Außentemperatur gilt die einfache Regel: Sonne auf dem Fenster heißt auf. Tageslicht wird nicht bewertet, nur Wärme. Gewinn und Verlust stehen als Attribute am Sensor.
 
 ## Aktionen
 

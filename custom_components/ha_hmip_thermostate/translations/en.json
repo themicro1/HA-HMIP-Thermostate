@@ -53,8 +53,7 @@
           "solar_radiation": "Blinds: solar radiation sensor",
           "min_radiation": "Blinds: the sun counts from this radiation",
           "outdoor_temperature": "Blinds: temperature outside, sensor or weather entity (empty = first weather entity, e.g. Met.no)",
-          "window_u": "Blinds: U value of the windows (double glazing about 1.3, triple about 0.7)",
-          "window_g": "Blinds: g value of the windows (double glazing about 0.6, triple about 0.5)",
+          "glazing": "Blinds: kind of windows (for the heat balance)",
           "dew_margin": "Cooling: distance to the dew point",
           "vacation_calendar": "Vacation calendar (optional)",
           "guest_calendar": "Guest calendar (optional)",
@@ -100,8 +99,7 @@
           "solar_radiation": "Blinds: solar radiation sensor",
           "min_radiation": "Blinds: the sun counts from this radiation",
           "outdoor_temperature": "Blinds: temperature outside, sensor or weather entity (empty = first weather entity, e.g. Met.no)",
-          "window_u": "Blinds: U value of the windows (double glazing about 1.3, triple about 0.7)",
-          "window_g": "Blinds: g value of the windows (double glazing about 0.6, triple about 0.5)",
+          "glazing": "Blinds: kind of windows (for the heat balance)",
           "dew_margin": "Cooling: distance to the dew point",
           "vacation_calendar": "Vacation calendar (optional)",
           "guest_calendar": "Guest calendar (optional)",
@@ -216,6 +214,14 @@
     }
   },
   "selector": {
+    "glazing": {
+      "options": {
+        "single": "Single glazing (U 5.8, g 0.85)",
+        "old_double": "Old double glazing, before about 1995 (U 2.8, g 0.75)",
+        "double": "Double low-e glazing (U 1.1, g 0.6)",
+        "triple": "Triple low-e glazing (U 0.6, g 0.5)"
+      }
+    },
     "heating_type": {
       "options": {
         "underfloor": "Underfloor heating (slow)",
