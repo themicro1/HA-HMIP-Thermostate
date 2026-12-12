@@ -2,7 +2,7 @@
 
 Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (CCU/OpenCCU). Sie zeigt pro Raum, welcher Sollwert nach dem Wochenprogramm der CCU gilt und **warum**. Spätere Stufen legen Abweichungen für Anwesenheit, Fenster, PV, Urlaub und Kühlen darüber.
 
-**Stand: Stufe 3.** Die Integration rechnet, zeigt an und schreibt auf die Thermostate, aber nur in Räumen, in denen du „Auf Thermostate schreiben“ einschaltest. Anfangs ist das überall aus.
+**Stand: Stufe 4.** Die Integration rechnet, zeigt an und schreibt auf die Thermostate, aber nur in Räumen, in denen du „Auf Thermostate schreiben“ einschaltest. Anfangs ist das überall aus.
 
 ## Was sie kann
 
@@ -14,6 +14,7 @@ Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (
 - Fenster aus anderen Quellen
 - Manuelle Änderungen am Thermostat erkennen, mit wählbarem Ende, sowie Partymodus
 - Temperaturanhebung, wenn das EMS „wärmer“ meldet (PV-Überschuss oder günstiger Strom, ein gemeinsames Signal): je Raum gar nicht, immer oder nur tagsüber, als feste Anhebung oder in 1-K-Stufen bis zu einem Maximum. Die nächste Stufe kommt erst, wenn die Hälfte der angehobenen Räume ihr Ziel erreicht hat.
+- Kühlen mit eigenem Wochenprogramm P4, nie unter Taupunkt + 3 K, je Raum abschaltbar
 - Binärsensor „Wärmepumpe: Anhebung erwünscht“, solange ein angehobener Raum sein Ziel noch nicht erreicht hat
 - Profile P2 (Arbeit/Schule) und P3 (alle weg) aus P1 berechnen
 - Raumtemperatur, Feuchte und ungünstigster Taupunkt aus mehreren Fühlern
@@ -27,6 +28,16 @@ Zonen, Werte und Uhrzeiten stehen unter **Konfigurieren**, Abweichungen je Raum 
 ## Anhebung in Stufen
 
 Unter „Raum ändern“ bei „Anhebung in 1-K-Stufen bis“ ein Maximum eintragen, zum Beispiel 23 °C. Ohne Eintrag bleibt es bei der festen Anhebung. Meldet das EMS „wärmer“, beginnen alle Räume mit Stufen bei +1 K. Haben mindestens die Hälfte dieser Räume ihr Ziel erreicht, folgt +2 K und so weiter, bis jeder Raum sein Maximum hat. Meldet das EMS nicht mehr „wärmer“, geht es zurück auf 0. Die Stufe übersteht einen Neustart.
+
+## Kühlen
+
+Ob geheizt oder gekühlt wird, entscheidet die Entität unter **Konfigurieren** („Heizen / Kühlen“). Beim Kühlen gilt:
+
+- **Grundwert ist P4.** Du pflegst P4 in der CCU wie P1. Zum Start füllt die Aktion `ha_hmip_thermostate.fill_cooling_profile` P4 einmalig mit P1 + 2 K, in der Gruppe und in den Bedienteilen. Danach bleibt P4 unberührt, nur die Bedienteile bekommen Änderungen der Gruppe.
+- **Umschalten:** In Räumen mit „Auf Thermostate schreiben“ stellt die Integration Gruppe und Bedienteile auf Kühlen (Parameter HEATING_COOLING) und aktiviert P4. Zurück beim Heizen entsprechend.
+- **Untergrenze:** Taupunkt im Raum + 3 K (unter **Konfigurieren** änderbar).
+- **Spiegelbildlich:** Abwesenheit hebt um die Absenkwerte an, das EMS-Signal senkt ab (fest oder in Stufen, bis zur Taupunktgrenze). Fenster offen, Urlaub und „weiter weg“ schalten das Kühlen praktisch ab (so warm wie erlaubt).
+- Räume mit ausgeschaltetem Schalter „Kühlen“ bleiben auf Heizen und zeigen „Kühlen aus“.
 
 ## Aktionen
 
@@ -76,6 +87,7 @@ area: e_esszimmer
 | Urlaub | aus | Alle Räume bekommen die Urlaubstemperatur |
 | Automatik (je Raum) | ein | Der Raum macht mit |
 | Abwesenheit berücksichtigen (je Raum) | ein | Aus: Der Raum wird bei Abwesenheit nicht abgesenkt. Eine einzelne Absenkung schaltest du mit 0 K ab. |
+| Kühlen (je Raum) | ein | Der Raum macht beim Kühlen mit |
 | Watchdog-Herzschlag | aus | Meldet der CCU alle 2 Minuten, dass Home Assistant läuft |
 | Auf Thermostate schreiben (je Raum) | aus | Profile, aktives Profil und Sollwerte des Raums schreiben |
 | Bedienteil-Abgleich (je Raum) | aus | Sollwert, Modus und Boost zwischen Gruppe und Bedienteilen angleichen |

@@ -47,3 +47,11 @@ stop_party:
         device:
           integration: ha_hmip_thermostate
 export_watchdog_script:
+fill_cooling_profile:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: ha_hmip_thermostate
+          multiple: true

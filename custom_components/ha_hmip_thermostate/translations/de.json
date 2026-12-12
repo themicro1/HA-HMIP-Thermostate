@@ -15,6 +15,10 @@
     "reason_presence_away": "Plan {plan} · alle weg {value}",
     "reason_presence_preheat": "Plan {plan} · Vorheizen {value}",
     "reason_presence_far": "Alle weiter weg {value}",
+    "reason_cooling_off": "Kühlen aus",
+    "reason_window_cooling": "Fenster offen, Kühlen aus",
+    "reason_vacation_cooling": "Urlaub, Kühlen aus",
+    "reason_presence_far_cooling": "Weiter weg, Kühlen aus",
     "reason_surplus_stage": "Plan {plan} · EMS wärmer, Stufe {stage}",
     "reason_surplus": "Plan {plan} · EMS wärmer +{value}",
     "reason_no_data": "Gruppe meldet keine Werte"
@@ -36,6 +40,7 @@
           "vacation_temperature": "Feste Temperatur im Urlaub",
           "surplus_delta": "Anhebung, wenn das EMS „wärmer“ meldet",
           "day_start": "„Nur tagsüber“ beginnt um",
+          "dew_margin": "Kühlen: Abstand zum Taupunkt",
           "vacation_calendar": "Urlaubskalender (optional)",
           "guest_calendar": "Gästekalender (optional)",
           "watchdog_minutes": "Watchdog greift nach",
@@ -68,6 +73,7 @@
           "vacation_temperature": "Feste Temperatur im Urlaub",
           "surplus_delta": "Anhebung, wenn das EMS „wärmer“ meldet",
           "day_start": "„Nur tagsüber“ beginnt um",
+          "dew_margin": "Kühlen: Abstand zum Taupunkt",
           "vacation_calendar": "Urlaubskalender (optional)",
           "guest_calendar": "Gästekalender (optional)",
           "watchdog_minutes": "Watchdog greift nach",
@@ -196,6 +202,9 @@
     }
   },
   "exceptions": {
+    "no_plan": {
+      "message": "Für {room} ist noch kein P1 bekannt."
+    },
     "not_loaded": {
       "message": "HA HMIP Thermostate ist nicht geladen."
     },
@@ -249,6 +258,16 @@
     "stop_party": {
       "name": "Party beenden",
       "description": "Beendet den Partymodus.",
+      "fields": {
+        "device_id": {
+          "name": "Raum",
+          "description": "Gerät des Raums."
+        }
+      }
+    },
+    "fill_cooling_profile": {
+      "name": "Kühlprofil P4 befüllen",
+      "description": "Schreibt P1 plus 2 K einmalig als Kühlprofil P4 in Gruppe und Bedienteile. Danach pflegst du P4 in der CCU.",
       "fields": {
         "device_id": {
           "name": "Raum",
@@ -316,6 +335,9 @@
       },
       "vacation": {
         "name": "Urlaub"
+      },
+      "cooling": {
+        "name": "Kühlen"
       },
       "watchdog": {
         "name": "Watchdog-Herzschlag"

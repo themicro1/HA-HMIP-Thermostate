@@ -42,6 +42,7 @@ from .const import (
     DEFAULT_DAY_START,
     DEFAULTS,
     DOMAIN,
+    NO_COOLING,
     RAISE_ALWAYS,
     RAISE_DAY,
     RAISE_OFF,
@@ -308,7 +309,9 @@ class Situation:
         return any(person in self._preheat for person in persons)
 
     @callback
-    def update(self, room_id: str, now: datetime, heating: bool) -> dict[str, Any]:
+    def update(
+        self, room_id: str, now: datetime, heating: bool, cooling: bool = False
+    ) -> dict[str, Any]:
         """Bring the room up to date. Returns the requests and the details."""
         data = self._hub.rooms[room_id].data
         room = self._room(room_id)
@@ -346,7 +349,6 @@ class Situation:
             requests[engine.PARTY] = engine.Request(
                 party["value"], params={"until": party["until"]}
             )
-        # Cooling follows in stage 4, until then these apply to heating only.
         if heating:
             if self._window_open(data, now):
                 requests[engine.WINDOW] = engine.Request(
@@ -362,6 +364,34 @@ class Situation:
                 requests[engine.PRESENCE] = request
             if self._raised(room_id, now):
                 requests[engine.SURPLUS] = self._surplus(data)
+        elif cooling:
+            # Mirrored: absence makes it warmer, the energy management cooler.
+            if self._window_open(data, now):
+                requests[engine.WINDOW] = engine.Request(
+                    NO_COOLING, reason="window_cooling"
+                )
+            if self.vacation:
+                requests[engine.VACATION] = engine.Request(
+                    NO_COOLING, reason="vacation_cooling"
+                )
+            if self._hub.switch(SWITCH_ABSENCE, room_id) and (
+                request := self._presence(data, level, since, persons, now)
+            ):
+                if request.relative:
+                    request = engine.Request(
+                        -request.value, relative=True, reason=request.reason
+                    )
+                else:
+                    request = engine.Request(NO_COOLING, reason="presence_far_cooling")
+                requests[engine.PRESENCE] = request
+            if self._raised(room_id, now):
+                warmer = self._surplus(data)
+                requests[engine.SURPLUS] = engine.Request(
+                    -warmer.value,
+                    relative=True,
+                    reason=warmer.reason,
+                    params={k: v for k, v in warmer.params.items() if k != "max"},
+                )
         return {"requests": requests, "override": override, "party": party}
 
     def _presence(
@@ -446,7 +476,11 @@ class Situation:
             for room, _ in raised
             if (value := room["temperature"]["result"]) is not None
             and room["target"] is not None
-            and value >= room["target"] - 0.1
+            and (
+                value <= room["target"] + 0.1
+                if room.get("cooling")
+                else value >= room["target"] - 0.1
+            )
         ]
         stage = self.stage
         if not self.surplus_on or not raised:
@@ -455,8 +489,13 @@ class Situation:
             stage = 1
         elif 2 * len(reached) >= len(raised) and any(
             room["target"] is not None
-            and room["target"] < step["params"]["max"]
             and step["params"]["stage"] == stage
+            and (
+                # cooling: the dew point limit ends the steps
+                room["target"] > room["limits"]["min"]
+                if room.get("cooling")
+                else room["target"] < step["params"]["max"]
+            )
             for room, step in raised
         ):
             stage += 1

@@ -2,7 +2,8 @@
 
 Plannable states run as week programs in the CCU: P1 is the normal plan,
 P2 work/school and P3 away are made from it. Only the active profile is
-switched. Everything short term is a target temperature on top of it, which
+switched. While cooling P4 is active, the program the user keeps for cooling,
+and the thermostats are switched to cooling. Everything short term is a target temperature on top of it, which
 HmIP keeps until the next switch point. So it is set again after that.
 """
 
@@ -26,10 +27,13 @@ from homeassistant.util import dt as dt_util
 from .const import (
     CONF_CLIMATE,
     CONF_PANELS,
+    COOLING_PROFILE,
     DOMAIN,
+    MODE_COOLING,
     MODE_HEATING,
     SWITCH_ACTIVE,
     SWITCH_AUTOMATIC,
+    SWITCH_COOLING,
     SWITCH_DISPLAY_ONLY,
     SWITCH_WRITE,
 )
@@ -50,6 +54,7 @@ OWN_WINDOW = 90
 # The clocks of the CCU and Home Assistant may differ a little.
 CLOCK_TOLERANCE = timedelta(minutes=3)
 DEBOUNCE = 5
+AGAIN = 15
 
 
 def _hash(data: Any) -> str:
@@ -104,6 +109,12 @@ class Writer:
         if self._cancel is None:
             self._cancel = async_call_later(self.hass, DEBOUNCE, self._run)
 
+    @callback
+    def _again(self) -> None:
+        """Look again once the thermostats reported the change."""
+        if self._cancel is None:
+            self._cancel = async_call_later(self.hass, AGAIN, self._run)
+
     def allowed(self, room_id: str) -> bool:
         """Return if a room may be written."""
         hub = self._hub
@@ -112,7 +123,10 @@ class Writer:
             and not hub.switch(SWITCH_DISPLAY_ONLY)
             and hub.switch(SWITCH_AUTOMATIC, room_id)
             and hub.switch(SWITCH_WRITE, room_id)
-            and hub.mode == MODE_HEATING
+            and (
+                hub.mode == MODE_HEATING
+                or (hub.mode == MODE_COOLING and hub.switch(SWITCH_COOLING, room_id))
+            )
         )
 
     def is_own(self, entity_id: str, value: float | None) -> bool:
@@ -148,26 +162,47 @@ class Writer:
         if state is None or not is_usable(state) or state.state == "off":
             return
         entities = [group, *data.get(CONF_PANELS, [])]
-        if room["p1"] is None:
+        cooling = bool(room["cooling"])
+
+        # 0. Heating or cooling
+        if await self._heating_cooling(entities, cooling):
+            self._again()
+            return
+        if room["p1" if not cooling else "p4"] is None:
             return
 
-        # 1. Week programs: P1 for the panels, P2 and P3 for everybody.
+        # 1. Week programs: P1 and P4 for the panels, P2 and P3 for everybody.
         programs: dict[str, Any] = {
             item["profile"]: item["schedule"] for item in room["profiles"]
         }
         for entity_id in entities:
-            wanted = dict(programs)
+            wanted = {} if cooling else dict(programs)
             if entity_id != group:
-                wanted["P1"] = room["p1"]
+                if room["p1"] is not None:
+                    wanted["P1"] = room["p1"]
+                if room["p4"] is not None:
+                    wanted[COOLING_PROFILE] = room["p4"]
             for profile, program in wanted.items():
                 await self._program(entity_id, profile, program)
 
-        # 2. The profile that fits the presence
-        profile = wanted_profile(room)
-        if profile not in programs and profile != "P1":
+        # 2. The profile that fits the presence, or the one for cooling
+        profile = COOLING_PROFILE if cooling else wanted_profile(room)
+        if profile not in programs and profile not in ("P1", COOLING_PROFILE):
             profile = "P1"
         switched = False
         for entity_id in entities:
+            if cooling:
+                current = self.hass.states.get(entity_id)
+                if (
+                    current is not None
+                    and is_usable(current)
+                    and current.attributes.get("current_schedule_profile")
+                    != COOLING_PROFILE
+                ):
+                    switched |= await self._device_value(
+                        entity_id, "profile", "ACTIVE_PROFILE", 4
+                    )
+                continue
             current = self.hass.states.get(entity_id)
             preset = current.attributes.get("preset_mode") if current else None
             if (
@@ -183,6 +218,7 @@ class Writer:
                 )
         if switched:
             # The thermostats first take over the new plan.
+            self._again()
             return
 
         # 3. Back to the plan after a manual change has ended
@@ -206,7 +242,7 @@ class Writer:
 
     def _planned(self, room: Mapping[str, Any], profile: str) -> set[float]:
         """Return what the active profile wants around now."""
-        program = room["p1"]
+        program = room["p4"] if profile == COOLING_PROFILE else room["p1"]
         for item in room["profiles"]:
             if item["profile"] == profile:
                 program = item["schedule"]
@@ -248,6 +284,74 @@ class Writer:
         self._written[(entity_id, "profile")] = (profile, monotonic())
         self._profiles[key] = digest
         await self._store.async_save(self._profiles)
+
+    async def _heating_cooling(self, entities: list[str], cooling: bool) -> bool:
+        """Switch the thermostats between heating and cooling. Return if done."""
+        wanted = "cooling" if cooling else "heating"
+        switched = False
+        for entity_id in entities:
+            key = f"{entity_id}:mode"
+            current = self._mode_select(entity_id) or self._profiles.get(key)
+            # Nothing is known and it is heating: leave it as it is.
+            if current == wanted or (current is None and not cooling):
+                continue
+            if await self._device_value(
+                entity_id, "mode", "HEATING_COOLING", 1 if cooling else 0
+            ):
+                self._profiles[key] = wanted
+                await self._store.async_save(self._profiles)
+                switched = True
+        return switched
+
+    def _mode_select(self, entity_id: str) -> str | None:
+        """Return heating or cooling from the select of the device, if there is one."""
+        registry = er.async_get(self.hass)
+        entity = registry.async_get(entity_id)
+        if entity is None or entity.device_id is None:
+            return None
+        for other in er.async_entries_for_device(registry, entity.device_id):
+            state = (
+                self.hass.states.get(other.entity_id)
+                if other.domain == "select"
+                else None
+            )
+            if state is not None and set(state.attributes.get("options") or ()) == {
+                "heating",
+                "cooling",
+            }:
+                return state.state if state.state in ("heating", "cooling") else None
+        return None
+
+    async def _device_value(
+        self, entity_id: str, kind: str, parameter: str, value: int
+    ) -> bool:
+        """Write a parameter of channel 1. Return if it was written."""
+        written = self._written.get((entity_id, kind))
+        if written and (wait := MIN_INTERVAL - (monotonic() - written[1])) > 0:
+            if self._cancel is None:
+                self._cancel = async_call_later(self.hass, wait + 1, self._run)
+            return False
+        device_id = self._device_id(entity_id)
+        if device_id is None:
+            return False
+        self._written[(entity_id, kind)] = (value, monotonic())
+        try:
+            await self.hass.services.async_call(
+                HMIP,
+                "set_device_value",
+                {
+                    "device_id": device_id,
+                    "channel": 1,
+                    "parameter": parameter,
+                    "value": str(value),
+                    "value_type": "int",
+                },
+                blocking=True,
+            )
+        except HomeAssistantError as err:
+            _LOGGER.warning("Could not set %s of %s: %s", parameter, entity_id, err)
+            return False
+        return True
 
     def _device_id(self, entity_id: str) -> str | None:
         entity = er.async_get(self.hass).async_get(entity_id)
