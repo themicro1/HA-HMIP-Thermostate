@@ -142,6 +142,7 @@
             "sensors": "Controller and sensors",
             "presence": "Presence and setback",
             "comfort": "Raise and comfort",
+            "cooling": "Cooling",
             "window_sensors": "Windows",
             "room_save": "Save"
           }
@@ -169,6 +170,10 @@
             "far_temperature": "Temperature when far away (empty: as global)",
             "vacation_temperature": "Temperature on vacation (empty: as global)",
             "surplus_delta": "Raise by the energy management (empty: as global)",
+            "cooling": "Cooling",
+            "cooling_mode": "Heating or cooling comes from",
+            "room_mode_entity": "Own entity for heating/cooling",
+            "dew_margin": "Margin to the dew point",
             "away_delay": "Set back only after an absence of (minutes, empty: at once)",
             "windows": "Window contacts or motorized windows that are not in the CCU group",
             "window_delay": "Window counts as open after (empty: 1 min)",
@@ -179,6 +184,9 @@
             "humidity_floor": "Humidity: then at least (empty: as global)"
           },
           "data_description": {
+            "cooling": "Off: the room never cools, even when the system cools.",
+            "room_mode_entity": "Only with “Alone”: state cooling, cool or on means cooling.",
+            "dew_margin": "When cooling never below the dew point plus this margin (empty: as global).",
             "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
@@ -207,6 +215,10 @@
             "far_temperature": "Temperature when far away (empty: as global)",
             "vacation_temperature": "Temperature on vacation (empty: as global)",
             "surplus_delta": "Raise by the energy management (empty: as global)",
+            "cooling": "Cooling",
+            "cooling_mode": "Heating or cooling comes from",
+            "room_mode_entity": "Own entity for heating/cooling",
+            "dew_margin": "Margin to the dew point",
             "away_delay": "Set back only after an absence of (minutes, empty: at once)",
             "windows": "Window contacts or motorized windows that are not in the CCU group",
             "window_delay": "Window counts as open after (empty: 1 min)",
@@ -217,6 +229,9 @@
             "humidity_floor": "Humidity: then at least (empty: as global)"
           },
           "data_description": {
+            "cooling": "Off: the room never cools, even when the system cools.",
+            "room_mode_entity": "Only with “Alone”: state cooling, cool or on means cooling.",
+            "dew_margin": "When cooling never below the dew point plus this margin (empty: as global).",
             "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
@@ -245,6 +260,10 @@
             "far_temperature": "Temperature when far away (empty: as global)",
             "vacation_temperature": "Temperature on vacation (empty: as global)",
             "surplus_delta": "Raise by the energy management (empty: as global)",
+            "cooling": "Cooling",
+            "cooling_mode": "Heating or cooling comes from",
+            "room_mode_entity": "Own entity for heating/cooling",
+            "dew_margin": "Margin to the dew point",
             "away_delay": "Set back only after an absence of (minutes, empty: at once)",
             "windows": "Window contacts or motorized windows that are not in the CCU group",
             "window_delay": "Window counts as open after (empty: 1 min)",
@@ -255,6 +274,9 @@
             "humidity_floor": "Humidity: then at least (empty: as global)"
           },
           "data_description": {
+            "cooling": "Off: the room never cools, even when the system cools.",
+            "room_mode_entity": "Only with “Alone”: state cooling, cool or on means cooling.",
+            "dew_margin": "When cooling never below the dew point plus this margin (empty: as global).",
             "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
@@ -283,6 +305,10 @@
             "far_temperature": "Temperature when far away (empty: as global)",
             "vacation_temperature": "Temperature on vacation (empty: as global)",
             "surplus_delta": "Raise by the energy management (empty: as global)",
+            "cooling": "Cooling",
+            "cooling_mode": "Heating or cooling comes from",
+            "room_mode_entity": "Own entity for heating/cooling",
+            "dew_margin": "Margin to the dew point",
             "away_delay": "Set back only after an absence of (minutes, empty: at once)",
             "windows": "Window contacts or motorized windows that are not in the CCU group",
             "window_delay": "Window counts as open after (empty: 1 min)",
@@ -293,6 +319,55 @@
             "humidity_floor": "Humidity: then at least (empty: as global)"
           },
           "data_description": {
+            "cooling": "Off: the room never cools, even when the system cools.",
+            "room_mode_entity": "Only with “Alone”: state cooling, cool or on means cooling.",
+            "dew_margin": "When cooling never below the dew point plus this margin (empty: as global).",
+            "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
+            "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
+            "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
+            "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves."
+          }
+        },
+        "cooling": {
+          "title": "{room}: cooling",
+          "description": "{source}",
+          "data": {
+            "name": "Name",
+            "code": "Code (e.g. D 1)",
+            "climate": "Heating group or thermostat",
+            "control_thermostat": "Control sensor (thermostat in the group)",
+            "panels": "Panels (thermostats outside the group)",
+            "area": "Area (empty: as heating group)",
+            "heating_type": "Heating type",
+            "room_persons": "Persons that count here (empty: all)",
+            "temperature_sensors": "Temperature sensors (empty: heating group)",
+            "temperature_aggregation": "Combine temperature",
+            "humidity_sensors": "Humidity sensors (empty: heating group)",
+            "humidity_aggregation": "Combine humidity",
+            "min_temperature": "Minimum temperature",
+            "max_temperature": "Maximum temperature",
+            "work_delta": "Setback at work/school (empty: as global)",
+            "away_delta": "Setback when everybody is away (empty: as global)",
+            "far_temperature": "Temperature when far away (empty: as global)",
+            "vacation_temperature": "Temperature on vacation (empty: as global)",
+            "surplus_delta": "Raise by the energy management (empty: as global)",
+            "cooling": "Cooling",
+            "cooling_mode": "Heating or cooling comes from",
+            "room_mode_entity": "Own entity for heating/cooling",
+            "dew_margin": "Margin to the dew point",
+            "away_delay": "Set back only after an absence of (minutes, empty: at once)",
+            "windows": "Window contacts or motorized windows that are not in the CCU group",
+            "window_delay": "Window counts as open after (empty: 1 min)",
+            "surplus_max": "Raise in 1 K steps up to (empty: fixed raise)",
+            "guests": "Guests from the guest calendar count as present here",
+            "window_temperature": "Temperature with an open window (empty: 12 °C)",
+            "humidity_limit": "Humidity: too damp from (empty: as global)",
+            "humidity_floor": "Humidity: then at least (empty: as global)"
+          },
+          "data_description": {
+            "cooling": "Off: the room never cools, even when the system cools.",
+            "room_mode_entity": "Only with “Alone”: state cooling, cool or on means cooling.",
+            "dew_margin": "When cooling never below the dew point plus this margin (empty: as global).",
             "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
@@ -322,6 +397,10 @@
             "far_temperature": "Temperature when far away (empty: as global)",
             "vacation_temperature": "Temperature on vacation (empty: as global)",
             "surplus_delta": "Raise by the energy management (empty: as global)",
+            "cooling": "Cooling",
+            "cooling_mode": "Heating or cooling comes from",
+            "room_mode_entity": "Own entity for heating/cooling",
+            "dew_margin": "Margin to the dew point",
             "away_delay": "Set back only after an absence of (minutes, empty: at once)",
             "windows": "Window contacts or motorized windows that are not in the CCU group",
             "window_delay": "Window counts as open after (empty: 1 min)",
@@ -332,6 +411,9 @@
             "humidity_floor": "Humidity: then at least (empty: as global)"
           },
           "data_description": {
+            "cooling": "Off: the room never cools, even when the system cools.",
+            "room_mode_entity": "Only with “Alone”: state cooling, cool or on means cooling.",
+            "dew_margin": "When cooling never below the dew point plus this margin (empty: as global).",
             "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
@@ -372,6 +454,10 @@
             "suggestions": "Create these windows"
           }
         },
+        "window_suggest_none": {
+          "title": "No suggestions",
+          "description": "In the area “{area}” there are no window contacts or blinds that do not already belong to a window. Is the area under “General” right? Are the contacts and blinds (or their devices) in this area?"
+        },
         "window_remove": {
           "title": "Remove windows",
           "data": {
@@ -408,6 +494,12 @@
         "underfloor": "Underfloor heating (slow)",
         "radiator": "Radiator",
         "split": "Split unit or similar"
+      }
+    },
+    "cooling_mode": {
+      "options": {
+        "group": "Group: follows the actuator or the global heating/cooling",
+        "alone": "Alone: own entity for heating/cooling"
       }
     },
     "aggregation": {

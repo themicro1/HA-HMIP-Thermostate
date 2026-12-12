@@ -213,7 +213,13 @@ def suggest(
             unnamed += 1
             found.append(Suggestion(f"{fallback} {unnamed}".strip(), [entity_id]))
             continue
-        if any(same(cleaned, k) for k in known):
+        # A bare "Fenster" entered by hand hides only "Fenster", not
+        # "Fenster rechts" of a contact.
+        if any(
+            _fold(cleaned) == _fold(k)
+            or (_fold(k) not in WINDOW_WORDS and same(cleaned, k))
+            for k in known
+        ):
             continue
         for suggestion in found:
             if same(cleaned, suggestion.name):

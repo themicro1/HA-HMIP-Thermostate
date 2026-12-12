@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import deque
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict, replace
 from datetime import datetime, timedelta
 import logging
@@ -46,6 +46,8 @@ from .const import (
     CONF_CLIMATE,
     CONF_CODE,
     CONF_CONTROL_THERMOSTAT,
+    CONF_COOLING,
+    CONF_COOLING_MODE,
     CONF_DARK_BELOW,
     CONF_DEW_MARGIN,
     CONF_GLAZING,
@@ -65,6 +67,7 @@ from .const import (
     CONF_OUTDOOR_TEMPERATURE,
     CONF_PANELS,
     CONF_PERSONS,
+    CONF_ROOM_MODE_ENTITY,
     CONF_ROOM_PERSONS,
     CONF_SOLAR_RADIATION,
     CONF_SURPLUS_ENTITY,
@@ -75,6 +78,7 @@ from .const import (
     CONF_WINDOWS,
     CONF_WORK_DELTA,
     CONF_WORK_ZONES,
+    COOLING_ALONE,
     COOLING_FILL_DELTA,
     COOLING_PROFILE,
     DEFAULT_GLAZING,
@@ -100,6 +104,7 @@ from .const import (
     WEATHER_DOMAIN,
 )
 from .core import climate_math, engine, profiles, schedule, shading
+from .falmot import Falmot
 from .humidity import Humidity
 from .situation import Situation
 from .values import is_usable, number, window_open
@@ -155,6 +160,9 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         self.writer = Writer(hass, self)
         self.watchdog = Watchdog(hass, self)
         self.humidity = Humidity(hass, self)
+        # Heating or cooling of the floor heating actuators
+        self.falmot = Falmot(hass, self._on_falmot)
+        self._falmot_tracker: Callable[[], None] | None = None
         # The normal plan P1 of every room, also while another profile is active
         self._p1_store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.p1")
         self._p1: dict[str, Any] = {}
@@ -221,6 +229,25 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
 
     @callback
     def _on_started(self, _hass: HomeAssistant) -> None:
+        # The links of the actuators are known only once everything runs.
+        self.config_entry.async_on_unload(self.falmot.async_start())
+        self.config_entry.async_on_unload(self._stop_falmot_tracker)
+        self.recalculate()
+
+    @callback
+    def _stop_falmot_tracker(self) -> None:
+        if self._falmot_tracker is not None:
+            self._falmot_tracker()
+            self._falmot_tracker = None
+
+    @callback
+    def _on_falmot(self) -> None:
+        """Follow the modes of the actuators found."""
+        self._stop_falmot_tracker()
+        if entities := self.falmot.entities:
+            self._falmot_tracker = async_track_state_change_event(
+                self.hass, entities, self._on_state
+            )
         self.recalculate()
 
     @callback
@@ -277,6 +304,8 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
                 found.update(data.get(key, []))
             if data.get(CONF_CONTROL_THERMOSTAT):
                 found.add(data[CONF_CONTROL_THERMOSTAT])
+            if data.get(CONF_ROOM_MODE_ENTITY):
+                found.add(data[CONF_ROOM_MODE_ENTITY])
         return sorted(found)
 
     # --- Calculation --------------------------------------------------------
@@ -338,10 +367,49 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
     @property
     def mode(self) -> str:
         """Return heating or cooling as decided by the external entity."""
-        text = self._state_text(self.config_entry.options.get(CONF_MODE_ENTITY))
+        return self._mode_of(self.config_entry.options.get(CONF_MODE_ENTITY))
+
+    def _mode_of(self, entity_id: str | None) -> str:
+        text = self._state_text(entity_id)
         if text is not None and text.casefold() in ("cooling", "cool", "kühlen", "on"):
             return MODE_COOLING
         return MODE_HEATING
+
+    def _thermostats(self, data: Mapping[str, Any]) -> list[str]:
+        """Return the thermostats of a room, the group's members included."""
+        from .config_flow import find_members  # noqa: PLC0415, the flow imports us
+
+        found = [
+            data.get(CONF_CONTROL_THERMOSTAT),
+            *data.get(CONF_PANELS, []),
+            *(
+                e
+                for e in data.get(CONF_TEMPERATURE_SENSORS, [])
+                if e.startswith("climate.")
+            ),
+            data[CONF_CLIMATE],
+            *find_members(self.hass, data[CONF_CLIMATE]),
+        ]
+        return [e for e in dict.fromkeys(found) if e]
+
+    def room_mode(self, room_id: str) -> tuple[str, str, str | None]:
+        """Return heating or cooling of a room, where it comes from and the entity.
+
+        Off: never cooling. An actuator linked to the thermostats of the room
+        decides for it. Without one the room follows the global entity, or
+        its own one if it cools alone.
+        """
+        room = self.rooms.get(room_id)
+        data = room.data if room else {}
+        if not data.get(CONF_COOLING, True):
+            return MODE_HEATING, "off", None
+        if room and (falmot := self.falmot.of(self._thermostats(data))):
+            return self._mode_of(falmot), "falmot", falmot
+        if data.get(CONF_COOLING_MODE) == COOLING_ALONE:
+            own = data.get(CONF_ROOM_MODE_ENTITY)
+            return self._mode_of(own), "alone", own
+        entity = self.config_entry.options.get(CONF_MODE_ENTITY)
+        return self.mode, "global", entity
 
     def _state_text(self, entity_id: str | None) -> str | None:
         state = self.hass.states.get(entity_id) if entity_id else None
@@ -603,7 +671,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         room = temperature["result"]
         limit = self.situation.value(CONF_HUMIDITY_LIMIT, data)
         if (
-            self.mode != MODE_HEATING
+            self.room_mode(room_id)[0] != MODE_HEATING
             or value is None
             or value <= limit
             or room is None
@@ -839,7 +907,8 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         usable = is_usable(state)
         attributes: Mapping[str, Any] = state.attributes if state else {}
         plan_data = self._normal_plan(room_id, data, attributes) if usable else None
-        cooling_mode = self.mode == MODE_COOLING
+        mode, mode_source, mode_entity = self.room_mode(room_id)
+        cooling_mode = mode == MODE_COOLING
         cooling = cooling_mode and self.switch(SWITCH_COOLING, room_id)
         p4 = self._cooling_plan(room_id, data, attributes) if usable else None
         normal_plan = plan_data
@@ -870,9 +939,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         if cooling_mode and not cooling:
             plan = None
         point = schedule.next_switch_point(plan_data, now) if usable else None
-        situation = self.situation.update(
-            room_id, now, self.mode == MODE_HEATING, cooling
-        )
+        situation = self.situation.update(room_id, now, mode == MODE_HEATING, cooling)
         result = engine.calculate(
             plan,
             situation["requests"],
@@ -966,6 +1033,9 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             "p1": p1 if schedule.day_blocks(p1 := self._p1.get(room_id), 0) else None,
             "p4": p4 if schedule.day_blocks(p4, 0) else None,
             "cooling": cooling,
+            "mode": mode,
+            "mode_source": mode_source,
+            "mode_entity": mode_entity,
             "cooling_switch": self.switch(SWITCH_COOLING, room_id),
             "next_switch": (
                 {"at": point.at.isoformat(), "temperature": point.temperature}
