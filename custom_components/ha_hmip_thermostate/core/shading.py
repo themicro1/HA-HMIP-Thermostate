@@ -21,6 +21,8 @@ WARM_MARGIN = 0.5
 # estimated from that, at most this much.
 MAX_DIRECT = 900.0
 MIN_SIN_ELEVATION = 0.1
+# Roof windows lose more than the same glass upright.
+ROOF_U_EXTRA = 0.3
 
 
 @dataclass(frozen=True, slots=True)
@@ -151,7 +153,13 @@ def diffuse_balance(
     """
     views = [(1 + math.cos(math.radians(w.tilt))) / 2 for w in windows]
     gain = radiation * sum(views) / len(views) * g_value
-    return round(gain), round(u_value * max(0.0, difference))
+    return round(gain), round(_loss(windows, u_value, difference))
+
+
+def _loss(windows: list[Window], u_value: float, difference: float) -> float:
+    """Mean loss of the windows, roof windows a little more."""
+    values = [u_value + (ROOF_U_EXTRA if w.tilt < 90 else 0.0) for w in windows]
+    return sum(values) / len(values) * max(0.0, difference) if values else 0.0
 
 
 def balance(
@@ -177,4 +185,4 @@ def balance(
         direct * incidence(window, elevation, azimuth) * g_value for window in windows
     ]
     gain = sum(gains) / len(gains) if gains else 0.0
-    return round(gain), round(u_value * max(0.0, difference))
+    return round(gain), round(_loss(windows, u_value, difference))

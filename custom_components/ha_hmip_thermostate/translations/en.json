@@ -217,9 +217,12 @@
     "glazing": {
       "options": {
         "single": "Single glazing (U 5.8, g 0.85)",
+        "box_window": "Box or coupled window (U 2.5, g 0.75)",
         "old_double": "Old double glazing, before about 1995 (U 2.8, g 0.75)",
         "double": "Double low-e glazing (U 1.1, g 0.6)",
-        "triple": "Triple low-e glazing (U 0.6, g 0.5)"
+        "triple": "Triple low-e glazing (U 0.6, g 0.5)",
+        "solar_double": "Double solar control glazing (U 1.1, g 0.35)",
+        "solar_triple": "Triple solar control glazing (U 0.6, g 0.3)"
       }
     },
     "heating_type": {

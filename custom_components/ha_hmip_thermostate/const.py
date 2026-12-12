@@ -116,9 +116,12 @@ OFFSET_MAX_SPREAD: Final = 1.5
 # Kinds of windows: U value in W/m²K and g value
 GLAZING: Final = {
     "single": (5.8, 0.85),
+    "box_window": (2.5, 0.75),
     "old_double": (2.8, 0.75),
     "double": (1.1, 0.60),
     "triple": (0.6, 0.50),
+    "solar_double": (1.1, 0.35),
+    "solar_triple": (0.6, 0.30),
 }
 DEFAULT_GLAZING: Final = "double"
 

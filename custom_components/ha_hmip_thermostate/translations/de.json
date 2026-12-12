@@ -217,9 +217,12 @@
     "glazing": {
       "options": {
         "single": "Einfachglas (U 5,8, g 0,85)",
+        "box_window": "Kasten- oder Verbundfenster (U 2,5, g 0,75)",
         "old_double": "Altes Isolierglas, vor etwa 1995 (U 2,8, g 0,75)",
         "double": "Zweifach-Wärmeschutzglas (U 1,1, g 0,6)",
-        "triple": "Dreifach-Wärmeschutzglas (U 0,6, g 0,5)"
+        "triple": "Dreifach-Wärmeschutzglas (U 0,6, g 0,5)",
+        "solar_double": "Sonnenschutzglas zweifach (U 1,1, g 0,35)",
+        "solar_triple": "Sonnenschutzglas dreifach (U 0,6, g 0,3)"
       }
     },
     "heating_type": {

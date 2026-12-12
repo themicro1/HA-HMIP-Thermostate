@@ -92,9 +92,14 @@ Für Räume, bei denen du die **Himmelsrichtung der Fenster** einträgst, gibt e
 | Fenster | U-Wert | g-Wert |
 |---|---|---|
 | Einfachglas | 5,8 | 0,85 |
+| Kasten- oder Verbundfenster | 2,5 | 0,75 |
 | Altes Isolierglas (vor etwa 1995) | 2,8 | 0,75 |
 | Zweifach-Wärmeschutzglas (Vorgabe) | 1,1 | 0,60 |
 | Dreifach-Wärmeschutzglas | 0,6 | 0,50 |
+| Sonnenschutzglas zweifach | 1,1 | 0,35 |
+| Sonnenschutzglas dreifach | 0,6 | 0,30 |
+
+Dachfenster (mit Neigung eingetragen) verlieren 0,3 W/m²K mehr als dasselbe Glas senkrecht. Eine warme Kante wirkt nur am Glasrand und ändert die Bilanz um etwa 0,1 W/m²K, sie wird nicht eigens berücksichtigt.
 
 Die Außentemperatur kommt aus einem Sensor oder einer Wetter-Entität, ohne Auswahl aus der ersten Wetter-Entität (z. B. Met.no). Ohne Strahlung oder Außentemperatur gilt die einfache Regel: Sonne auf dem Fenster heißt auf. Tageslicht wird nicht bewertet, nur Wärme. Gewinn und Verlust stehen als Attribute am Sensor.
 

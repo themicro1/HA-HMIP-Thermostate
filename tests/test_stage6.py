@@ -96,3 +96,9 @@ def test_balance():
     assert recommend(radiation=150, outdoor=15.0).state == shading.OPEN
     # Warm enough: the balance does not matter.
     assert recommend(radiation=60, outdoor=-5.0, room=22.0).state == shading.OPEN
+
+
+def test_roof_window_loses_more():
+    upright = shading.diffuse_balance([shading.Window(180)], 0, 20, 1.1, 0.6)
+    roof = shading.diffuse_balance([shading.Window(180, 35)], 0, 20, 1.1, 0.6)
+    assert (upright[1], roof[1]) == (22, 28)
