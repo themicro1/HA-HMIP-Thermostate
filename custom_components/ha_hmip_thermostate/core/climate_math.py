@@ -40,6 +40,35 @@ def dew_point(temperature: float, humidity: float) -> float | None:
     return 243.12 * gamma / (17.62 - gamma)
 
 
+def weather_dew_point(attributes: Mapping[str, object]) -> float | None:
+    """Return the dew point in °C from the attributes of a weather entity.
+
+    Uses the attribute dew_point if the weather integration provides it
+    (Met.no does), otherwise the Magnus formula on temperature and humidity.
+    """
+
+    def finite(value: object) -> float | None:
+        try:
+            result = float(value)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            return None
+        return result if math.isfinite(result) else None
+
+    fahrenheit = str(attributes.get("temperature_unit", "")).endswith("F")
+
+    def celsius(value: float) -> float:
+        return (value - 32) * 5 / 9 if fahrenheit else value
+
+    dew = finite(attributes.get("dew_point"))
+    if dew is not None:
+        return celsius(dew)
+    temperature = finite(attributes.get("temperature"))
+    humidity = finite(attributes.get("humidity"))
+    if temperature is None or humidity is None:
+        return None
+    return dew_point(celsius(temperature), humidity)
+
+
 def absolute_humidity(temperature: float, humidity: float) -> float | None:
     """Return the absolute humidity in g/m³."""
     if not 0 < humidity <= 100:

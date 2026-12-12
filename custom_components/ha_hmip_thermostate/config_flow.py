@@ -188,7 +188,7 @@ def options_schema(hass: HomeAssistant, selected: Iterable[str] = ()) -> vol.Sch
             _default(CONF_HUMIDITY_LIMIT): _number(40, 90, 1, "%"),
             _default(CONF_HUMIDITY_FLOOR): _temperature(),
             _default(CONF_HUMIDITY_BELOW): _temperature(),
-            vol.Optional(CONF_OUTDOOR_DEW_POINT): _entity("sensor"),
+            vol.Optional(CONF_OUTDOOR_DEW_POINT): _entity(["sensor", "weather"]),
             vol.Optional(CONF_RAIN_SENSOR): _entity("binary_sensor"),
             vol.Optional(CONF_VACATION_CALENDAR): _entity("calendar"),
             vol.Optional(CONF_GUEST_CALENDAR): _entity("calendar"),

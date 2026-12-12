@@ -29,7 +29,6 @@ from .const import (
     CONF_CONTROL_THERMOSTAT,
     CONF_DEHUMIDIFIER,
     CONF_HUMIDITY_LIMIT,
-    CONF_OUTDOOR_DEW_POINT,
     CONF_RAIN_SENSOR,
     CONF_VENTILATION,
     DOMAIN,
@@ -40,7 +39,6 @@ from .const import (
     SWITCH_HUMIDITY,
     SWITCH_OFFSET,
 )
-from .values import number
 
 if TYPE_CHECKING:
     from .hub import Hub
@@ -138,14 +136,15 @@ class Humidity:
 
     def _window_allowed(self, data: Mapping[str, Any]) -> bool:
         options = self._hub.config_entry.options
-        outdoor = options.get(CONF_OUTDOOR_DEW_POINT)
         rain = options.get(CONF_RAIN_SENSOR)
-        outdoor_state = self.hass.states.get(outdoor) if outdoor else None
-        rain_state = self.hass.states.get(rain) if rain else None
+        if not rain:
+            # Without a rain sensor the windows stay closed.
+            return False
+        rain_state = self.hass.states.get(rain)
         room = self._hub.room_dew_point(data)
         return window_allowed(
             room,
-            number(outdoor_state.state) if outdoor_state else None,
+            self._hub.outdoor_dew_point(),
             rain_state is not None and rain_state.state == STATE_ON,
         )
 

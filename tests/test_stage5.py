@@ -1,5 +1,6 @@
 """Humidity and writing the offset."""
 
+import pytest
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_mock_service,
@@ -156,3 +157,68 @@ async def test_offset_is_written(hass, freezer, entry):
     for _ in range(10):
         await tick(hass, freezer, 60)
     assert len(written) == 1
+
+
+async def test_outdoor_dew_point_from_weather(hass, freezer, entry):
+    hub = entry.runtime_data
+    # Without a choice the first weather entity with a dew point is used.
+    hass.states.async_set("weather.home", "sunny", {"temperature": 2.0})
+    hass.states.async_set(
+        "weather.forecast_home",
+        "sunny",
+        {"temperature": 1.7, "humidity": 80, "dew_point": -1.4},
+    )
+    assert hub.outdoor_dew_point_entity() == "weather.forecast_home"
+    assert hub.outdoor_dew_point() == -1.4
+    # Chosen weather entity without dew point: Magnus formula
+    hass.states.async_set(
+        "weather.fusion", "sunny", {"temperature": 20.0, "humidity": 50}
+    )
+    await set_options(hass, freezer, entry, outdoor_dew_point="weather.fusion")
+    hub = entry.runtime_data
+    assert hub.outdoor_dew_point() == pytest.approx(9.3, abs=0.1)
+    hass.states.async_set("weather.fusion", "unavailable")
+    assert hub.outdoor_dew_point() is None
+    # A sensor still works.
+    hass.states.async_set("sensor.outside_dew", "5.0")
+    await set_options(hass, freezer, entry, outdoor_dew_point="sensor.outside_dew")
+    assert entry.runtime_data.outdoor_dew_point() == 5.0
+
+
+async def test_damp_room_with_weather_entity(hass, freezer, entry):
+    hass.states.async_set(
+        "weather.forecast_home", "sunny", {"temperature": 6.0, "dew_point": 5.0}
+    )
+    await set_options(hass, freezer, entry)
+    freezer.move_to("2026-12-11 23:00:00+00:00")
+    set_climate(hass, GROUP, 17.0, "auto", current_humidity=70)
+    await tick(hass, freezer, 61)
+    set_climate(
+        hass, GROUP, 17.0, "auto", current_humidity=70, current_temperature=19.0
+    )
+    await tick(hass, freezer, 6)
+    assert room_of(entry)["target"] == 18.0
+    # Air outside not drier
+    hass.states.async_set(
+        "weather.forecast_home", "rainy", {"temperature": 16.0, "dew_point": 15.0}
+    )
+    await tick(hass, freezer, 6)
+    assert room_of(entry)["target"] == 17.0
+
+
+async def test_no_windows_without_rain_sensor(hass, freezer, entry):
+    room = next(iter(entry.subentries.values()))
+    hass.states.async_set("cover.roof", "closed")
+    hass.states.async_set(
+        "weather.forecast_home", "sunny", {"temperature": 6.0, "dew_point": 5.0}
+    )
+    hass.config_entries.async_update_subentry(
+        entry, room, data={**room.data, "auto_windows": ["cover.roof"]}
+    )
+    await set_options(hass, freezer, entry, outdoor_dew_point="weather.forecast_home")
+    opened = async_mock_service(hass, "cover", "open_cover")
+    await turn(hass, "turn_off", DISPLAY_ONLY)
+    set_climate(hass, GROUP, 20.0, current_humidity=70)
+    await tick(hass, freezer, 6)
+    assert not opened
+    assert room_of(entry)["humidity_devices"]["window_allowed"] is False
