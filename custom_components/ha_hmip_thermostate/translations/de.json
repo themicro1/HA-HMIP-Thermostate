@@ -44,11 +44,7 @@
           "humidity_limit": "Feuchte: ab dieser relativen Feuchte gilt der Raum als zu feucht",
           "humidity_floor": "Feuchte: dann mindestens diese Temperatur (Heizen, auch bei Abwesenheit)",
           "humidity_below": "Feuchte: nur wenn der Raum kälter ist als",
-          "outdoor_dew_point": "Taupunkt draußen: Sensor oder Wetter-Entität (Feuchteschutz, Lüftung und Fenster nur, wenn er niedriger ist als im Raum). Leer = erste Wetter-Entität mit Taupunkt, z. B. Met.no",
-          "rain_sensor": "Regensensor (für automatische Fenster)",
-          "ventilation": "Lüftung bei zu hoher Feuchte",
-          "dehumidifier": "Entfeuchter bei zu hoher Feuchte",
-          "auto_windows": "Automatische Fenster (nur bei trockenerer Außenluft und ohne Regen)",
+          "outdoor_dew_point": "Taupunkt draußen: Sensor oder Wetter-Entität (Feuchteschutz und Lüften-Empfehlung nur, wenn er niedriger ist als im Raum). Leer = erste Wetter-Entität mit Taupunkt, z. B. Met.no",
           "window_directions": "Rollo: Himmelsrichtung der Fenster in Grad (Süd = 180), mehrere mit Komma, Dachfenster mit /Neigung, z. B. 180, 225/35",
           "solar_radiation": "Rollo: Sensor für die Sonnenstrahlung",
           "min_radiation": "Rollo: Sonne zählt ab dieser Strahlung",
@@ -93,11 +89,7 @@
           "humidity_limit": "Feuchte: ab dieser relativen Feuchte gilt der Raum als zu feucht",
           "humidity_floor": "Feuchte: dann mindestens diese Temperatur (Heizen, auch bei Abwesenheit)",
           "humidity_below": "Feuchte: nur wenn der Raum kälter ist als",
-          "outdoor_dew_point": "Taupunkt draußen: Sensor oder Wetter-Entität (Feuchteschutz, Lüftung und Fenster nur, wenn er niedriger ist als im Raum). Leer = erste Wetter-Entität mit Taupunkt, z. B. Met.no",
-          "rain_sensor": "Regensensor (für automatische Fenster)",
-          "ventilation": "Lüftung bei zu hoher Feuchte",
-          "dehumidifier": "Entfeuchter bei zu hoher Feuchte",
-          "auto_windows": "Automatische Fenster (nur bei trockenerer Außenluft und ohne Regen)",
+          "outdoor_dew_point": "Taupunkt draußen: Sensor oder Wetter-Entität (Feuchteschutz und Lüften-Empfehlung nur, wenn er niedriger ist als im Raum). Leer = erste Wetter-Entität mit Taupunkt, z. B. Met.no",
           "window_directions": "Rollo: Himmelsrichtung der Fenster in Grad (Süd = 180), mehrere mit Komma, Dachfenster mit /Neigung, z. B. 180, 225/35",
           "solar_radiation": "Rollo: Sensor für die Sonnenstrahlung",
           "min_radiation": "Rollo: Sonne zählt ab dieser Strahlung",
@@ -118,6 +110,9 @@
           "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“."
         }
       }
+    },
+    "error": {
+      "wrong_unit": "Dieser Sensor misst in einer anderen Einheit (z. B. K für eine Differenz). Erlaubt sind °C oder °F, bei Feuchte %."
     }
   },
   "config_subentries": {
@@ -165,9 +160,6 @@
             "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)",
             "humidity_limit": "Feuchte: zu feucht ab (leer: wie global)",
             "humidity_floor": "Feuchte: dann mindestens (leer: wie global)",
-            "ventilation": "Lüftung bei zu hoher Feuchte",
-            "dehumidifier": "Entfeuchter bei zu hoher Feuchte",
-            "auto_windows": "Automatische Fenster (nur bei trockenerer Außenluft und ohne Regen)",
             "edit_windows": "Rollo: Fenster und Verglasung bearbeiten (nächster Schritt)"
           },
           "data_description": {
@@ -207,9 +199,6 @@
             "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)",
             "humidity_limit": "Feuchte: zu feucht ab (leer: wie global)",
             "humidity_floor": "Feuchte: dann mindestens (leer: wie global)",
-            "ventilation": "Lüftung bei zu hoher Feuchte",
-            "dehumidifier": "Entfeuchter bei zu hoher Feuchte",
-            "auto_windows": "Automatische Fenster (nur bei trockenerer Außenluft und ohne Regen)",
             "edit_windows": "Rollo: Fenster und Verglasung bearbeiten (nächster Schritt)"
           },
           "data_description": {
@@ -252,6 +241,7 @@
         "already_used": "Diese Gruppe gehört schon zu einem anderen Raum.",
         "panel_is_group": "Die Heizungsgruppe selbst kann kein Bedienteil sein.",
         "window_directions": "Die Fensterrichtungen sind nicht lesbar. Beispiel: 180, 225/35",
+        "wrong_unit": "Dieser Sensor misst in einer anderen Einheit (z. B. K für eine Differenz). Erlaubt sind °C oder °F, bei Feuchte %.",
         "max_below_min": "Die Höchsttemperatur liegt unter der Mindesttemperatur."
       },
       "abort": {
@@ -455,6 +445,34 @@
       }
     },
     "binary_sensor": {
+      "ventilate": {
+        "name": "Lüften empfohlen",
+        "state_attributes": {
+          "humidity": {
+            "name": "Feuchte"
+          },
+          "limit": {
+            "name": "Grenze"
+          },
+          "outdoor_drier": {
+            "name": "Draußen trockener"
+          }
+        }
+      },
+      "dehumidify": {
+        "name": "Entfeuchten empfohlen",
+        "state_attributes": {
+          "humidity": {
+            "name": "Feuchte"
+          },
+          "limit": {
+            "name": "Grenze"
+          },
+          "outdoor_drier": {
+            "name": "Draußen trockener"
+          }
+        }
+      },
       "heat_pump_raise": {
         "name": "Wärmepumpe: Anhebung erwünscht",
         "state_attributes": {

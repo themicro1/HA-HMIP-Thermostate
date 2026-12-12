@@ -158,10 +158,10 @@ const TEXTS = {
     reason_humidity: "Too damp, at least {value}",
     tag_humidity: "damp",
     offset_hint_write: "The integration writes it, at most every 6 hours.",
-    humidity_devices: "Against humidity",
-    humidity_on: "on",
-    humidity_off: "off",
-    humidity_window_blocked: "Windows stay closed: air outside not drier or rain.",
+    humidity_advice: "Too damp: recommendation",
+    advice_ventilate: "Airing helps, the air outside is drier.",
+    advice_no_airing: "Airing does not help, the air outside is not drier.",
+    advice_dehumidify: "Dehumidifying helps.",
     guests_here: "Guests",
     tag_surplus: "EMS warmer",
     raise: "Temperature raise",
@@ -341,10 +341,10 @@ const TEXTS = {
     reason_humidity: "Zu feucht, mindestens {value}",
     tag_humidity: "feucht",
     offset_hint_write: "Die Integration schreibt ihn, höchstens alle 6 Stunden.",
-    humidity_devices: "Gegen Feuchte",
-    humidity_on: "an",
-    humidity_off: "aus",
-    humidity_window_blocked: "Fenster bleiben zu: draußen nicht trockener oder Regen.",
+    humidity_advice: "Zu feucht: Empfehlung",
+    advice_ventilate: "Lüften hilft, die Luft draußen ist trockener.",
+    advice_no_airing: "Lüften hilft nicht, die Luft draußen ist nicht trockener.",
+    advice_dehumidify: "Entfeuchten hilft.",
     guests_here: "Gäste",
     tag_surplus: "EMS wärmer",
     raise: "Temperaturanhebung",
@@ -1001,13 +1001,10 @@ class HmipThermostateCard extends HTMLElement {
       lines.push(this._t(room.offset_switch ? "offset_hint_write" : "offset_hint"));
       offset = `<div><b>${this._t("offset")}</b>${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("")}</div>`;
     }
-    const hd = room.humidity_devices;
-    if (hd) {
-      const rows = hd.devices
-        .map((d) => `<div class="row"><span>${escapeHtml(d.name)}</span><span>${this._t(d.on ? "humidity_on" : "humidity_off")}</span></div>`)
-        .join("");
-      const blocked = hd.devices.some((d) => d.kind === "window") && !hd.window_allowed;
-      offset += `<div><b>${this._t("humidity_devices")}</b>${rows}${blocked ? `<p>${escapeHtml(this._t("humidity_window_blocked"))}</p>` : ""}</div>`;
+    const ha = room.humidity_advice;
+    if (ha && ha.damp) {
+      const lines = [ha.ventilate ? this._t("advice_ventilate") : this._t("advice_no_airing"), this._t("advice_dehumidify")];
+      offset += `<div><b>${this._t("humidity_advice")}</b>${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("")}</div>`;
     }
     return this._fold(
       "sensors",

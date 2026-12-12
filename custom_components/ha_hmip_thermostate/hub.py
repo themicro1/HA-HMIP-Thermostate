@@ -40,7 +40,6 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_AREA,
-    CONF_AUTO_WINDOWS,
     CONF_AWAY_DELTA,
     CONF_BRIGHT_ABOVE,
     CONF_BRIGHTNESS,
@@ -48,7 +47,6 @@ from .const import (
     CONF_CODE,
     CONF_CONTROL_THERMOSTAT,
     CONF_DARK_BELOW,
-    CONF_DEHUMIDIFIER,
     CONF_DEW_MARGIN,
     CONF_GLAZING,
     CONF_GUEST_CALENDAR,
@@ -67,7 +65,6 @@ from .const import (
     CONF_OUTDOOR_TEMPERATURE,
     CONF_PANELS,
     CONF_PERSONS,
-    CONF_RAIN_SENSOR,
     CONF_ROOM_PERSONS,
     CONF_SOLAR_RADIATION,
     CONF_SURPLUS_ENTITY,
@@ -75,7 +72,6 @@ from .const import (
     CONF_TEMPERATURE_AGGREGATION,
     CONF_TEMPERATURE_SENSORS,
     CONF_VACATION_CALENDAR,
-    CONF_VENTILATION,
     CONF_WINDOWS,
     CONF_WORK_DELTA,
     CONF_WORK_ZONES,
@@ -220,7 +216,6 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         entry.async_on_unload(self._refresh.async_shutdown)
         entry.async_on_unload(self.writer.async_start())
         entry.async_on_unload(self.watchdog.async_start())
-        entry.async_on_unload(self.humidity.async_start())
         self.recalculate()
         entry.async_on_unload(async_at_started(self.hass, self._on_started))
 
@@ -266,7 +261,6 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             CONF_SURPLUS_ENTITY,
             CONF_VACATION_CALENDAR,
             CONF_GUEST_CALENDAR,
-            CONF_RAIN_SENSOR,
         ):
             if options.get(key):
                 found.add(options[key])
@@ -279,9 +273,6 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
                 CONF_HUMIDITY_SENSORS,
                 CONF_ROOM_PERSONS,
                 CONF_WINDOWS,
-                CONF_VENTILATION,
-                CONF_DEHUMIDIFIER,
-                CONF_AUTO_WINDOWS,
             ):
                 found.update(data.get(key, []))
             if data.get(CONF_CONTROL_THERMOSTAT):
@@ -965,7 +956,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             "active_profile": attributes.get("current_schedule_profile"),
             "write": self.switch(SWITCH_WRITE, room_id),
             "writing": self.writer.allowed(room_id),
-            "humidity_devices": self.humidity.state(room_id, data),
+            "humidity_advice": self.humidity.advice(room_id, data),
             "shading": self._shading(
                 room_id, data, cooling_mode, temperature["result"], result.target
             ),
