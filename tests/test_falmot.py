@@ -119,3 +119,56 @@ async def test_cooling_page_only_when_on(hass, entry):
         },
     )
     assert "cooling" not in result["menu_options"]
+
+
+async def test_contacts_linked_in_the_ccu(hass, entry):
+    hub = entry.runtime_data
+    room_id = next(iter(entry.subentries))
+    _actuator(hass)
+
+    async def peers(call):
+        return {"001CE4099DBF2A": ["00109D89A43CC6:1"]}
+
+    hass.services.async_register(
+        "homematicip_local",
+        "get_link_peers",
+        peers,
+        supports_response=SupportsResponse.ONLY,
+    )
+    owner = MockConfigEntry(domain="homematicip_local")
+    owner.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=owner.entry_id, identifiers={("homematicip_local", "panel")}
+    )
+    # The panel as a device of Homematic IP Local
+    hass.states.async_remove(PANEL)
+    er.async_get(hass).async_get_or_create(
+        "climate",
+        "homematicip_local",
+        "panel",
+        device_id=device.id,
+        suggested_object_id="panel",
+    )
+    set_climate(hass, PANEL, 21.5, max_temp=22.0, address="001CE4099DBF2A:1")
+    hass.states.async_set(
+        "binary_sensor.contact",
+        "off",
+        {
+            "device_class": "window",
+            "address": "00109D89A43CC6:1",
+            "friendly_name": "Kontakt",
+        },
+    )
+    await hub.falmot.async_refresh()
+    data = entry.subentries[room_id].data
+    assert hub.falmot.contacts(hub._thermostats(data)) == ["binary_sensor.contact"]
+
+    flow = hass.config_entries.subentries
+    result = await flow.async_init(
+        (entry.entry_id, "room"),
+        context={"source": "reconfigure", "subentry_id": room_id},
+    )
+    result = await flow.async_configure(
+        result["flow_id"], {"next_step_id": "window_sensors"}
+    )
+    assert "Kontakt" in result["description_placeholders"]["source"]

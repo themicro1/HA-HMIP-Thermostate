@@ -28,6 +28,7 @@ from homeassistant.helpers import (
 
 from .const import (
     CONF_AREA,
+    CONF_AUTO_FILL,
     CONF_AWAY_DELAY,
     CONF_AWAY_DELTA,
     CONF_AZIMUTH,
@@ -71,6 +72,7 @@ from .const import (
     CONF_ROOM_PERSONS,
     CONF_SOLAR_RADIATION,
     CONF_SUGGESTIONS,
+    CONF_SUN,
     CONF_SURPLUS_DELTA,
     CONF_SURPLUS_ENTITY,
     CONF_SURPLUS_MAX,
@@ -324,6 +326,7 @@ ROOM_SCHEMA = vol.Schema(
         vol.Optional(CONF_WINDOW_DELAY): _number(0, 60, 1, "min"),
         vol.Optional(CONF_WINDOW_TEMPERATURE): _temperature(),
         vol.Optional(CONF_COOLING, default=True): bool,
+        vol.Optional(CONF_AUTO_FILL, default=False): bool,
         vol.Required(CONF_COOLING_MODE, default=COOLING_GROUP): _choice(
             list(COOLING_MODES), "cooling_mode"
         ),
@@ -630,7 +633,12 @@ class RoomFlow(ConfigSubentryFlow):
             subentry = self._get_reconfigure_subentry()
             self._values = {
                 CONF_NAME: subentry.title,
-                **prefill(self.hass, subentry.data),
+                # Empty fields are filled in only on wish.
+                **(
+                    prefill(self.hass, subentry.data)
+                    if subentry.data.get(CONF_AUTO_FILL)
+                    else _area_only(self.hass, subentry.data)
+                ),
             }
             self._values.update(_hmip_limits(self.hass, self._values))
             self._own_id = subentry.subentry_id
@@ -734,7 +742,9 @@ class RoomFlow(ConfigSubentryFlow):
                             "cooling",
                         )
                 if page == "window_sensors":
-                    self._windows = shading.windows_of(values)
+                    # Read once: a second visit keeps what was added or removed.
+                    if self._windows is None:
+                        self._windows = shading.windows_of(values)
                     self._suggestions = None
                     return await self.async_step_windows()
                 return await self._next()
@@ -754,6 +764,23 @@ class RoomFlow(ConfigSubentryFlow):
             keys = (CONF_DEW_MARGIN,)
         schema = vol.Schema({k: v for k, v in schema.schema.items() if k in keys})
         source = ""
+        if page == "window_sensors":
+            linked = linked_contacts(self.hass, self._values)
+            german = self.hass.config.language.startswith("de")
+            source = (
+                (
+                    "In der CCU schon mit den Thermostaten verknüpft, zählen dort von selbst: "
+                    if german
+                    else "Already linked to the thermostats in the CCU, they count there by themselves: "
+                )
+                + ", ".join(self._entity_name(e) for e in linked)
+                if linked
+                else (
+                    "In der CCU ist kein Fensterkontakt mit den Thermostaten verknüpft."
+                    if german
+                    else "No window contact is linked to the thermostats in the CCU."
+                )
+            )
         if page == "cooling":
             german = self.hass.config.language.startswith("de")
             if falmot:
@@ -868,6 +895,7 @@ class RoomFlow(ConfigSubentryFlow):
                     user_input[CONF_GLAZING],
                     (user_input.get(CONF_WINDOW_NAME) or "").strip() or None,
                     tuple(user_input.get(CONF_WINDOW_ENTITIES) or ()),
+                    bool(user_input.get(CONF_SUN, True)),
                 )
             )
             if current is not None and self._suggestions:
@@ -893,6 +921,7 @@ class RoomFlow(ConfigSubentryFlow):
                         CONF_WINDOW_ENTITIES,
                         default=list(current.entity_ids) if current else [],
                     ): _entity(["binary_sensor", "cover"], multiple=True),
+                    vol.Optional(CONF_SUN, default=True): bool,
                     vol.Required(CONF_AZIMUTH, default=180): _number(0, 359, 1, "°"),
                     vol.Required(CONF_TILT, default=90): _number(0, 90, 1, "°"),
                     vol.Required(CONF_GLAZING, default=self._glazing()): _choice(
@@ -1026,7 +1055,8 @@ class RoomFlow(ConfigSubentryFlow):
             [(e, self._entity_name(e)) for e in entity_ids],
             remove=[r.strip() for r in remove if r and r.strip()],
             extra_words=[w for w in words if w],
-            known=[w.name for w in self._windows or [] if w.name],
+            # A window without contacts or blinds hides no suggestion.
+            known=[w.name for w in self._windows or [] if w.name and w.entities],
             fallback=fallback,
         )
 
@@ -1064,6 +1094,8 @@ class RoomFlow(ConfigSubentryFlow):
                 f"component.{DOMAIN}.selector.glazing.options.{glazing}", glazing
             )
             tilt = f", {roof} {w.tilt:.0f}°" if w.tilt < 90 else ""
+            if not w.sun:
+                tilt += ", ohne Sonne" if language.startswith("de") else ", no sun"
             title = f"{w.name} – " if w.name else ""
             points = (
                 (
@@ -1256,10 +1288,13 @@ def room_sources(hass: HomeAssistant, data: Mapping[str, Any]) -> dict[str, list
             temperature.append(entry.entity_id)
         elif device_class == "humidity" and unit == "%":
             humidity.append(entry.entity_id)
+    linked = set(linked_contacts(hass, data))
     windows = [
         entry.entity_id
         for entry, device_class in _in_area(hass, data, WINDOW_DOMAINS)
         if entry.platform != DOMAIN
+        # Linked to a thermostat in the CCU: they count there by themselves.
+        and entry.entity_id not in linked
         and (
             (entry.domain == "binary_sensor" and device_class in CONTACT_CLASSES)
             or (entry.domain == "cover" and device_class == "window")
@@ -1270,6 +1305,25 @@ def room_sources(hass: HomeAssistant, data: Mapping[str, Any]) -> dict[str, list
         CONF_HUMIDITY_SENSORS: humidity,
         CONF_WINDOWS: windows,
     }
+
+
+def _area_only(hass: HomeAssistant, data: Mapping[str, Any]) -> dict[str, Any]:
+    """Return the room with only its area filled in."""
+    filled = dict(data)
+    if not filled.get(CONF_AREA) and (area := room_area(hass, data)):
+        filled[CONF_AREA] = area.id
+    return filled
+
+
+def linked_contacts(hass: HomeAssistant, data: Mapping[str, Any]) -> list[str]:
+    """Return the window contacts linked to the thermostats of a room in the CCU."""
+    if CONF_CLIMATE not in data:
+        return []
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        hub = getattr(entry, "runtime_data", None)
+        if hub is not None and hasattr(hub, "falmot"):
+            return hub.falmot.contacts(hub._thermostats(data))  # noqa: SLF001
+    return []
 
 
 def prefill(hass: HomeAssistant, data: Mapping[str, Any]) -> dict[str, Any]:
@@ -1302,6 +1356,7 @@ PAGES: dict[str, tuple[str, ...]] = {
         CONF_TEMPERATURE_AGGREGATION,
         CONF_HUMIDITY_SENSORS,
         CONF_HUMIDITY_AGGREGATION,
+        CONF_AUTO_FILL,
     ),
     "presence": (
         CONF_ROOM_PERSONS,

@@ -25,6 +25,7 @@ from homeassistant.helpers import (
 
 from .config_flow import group_sources, room_sources
 from .const import (
+    CONF_AUTO_FILL,
     CONF_CLIMATE,
     CONF_HUMIDITY_SENSORS,
     CONF_TEMPERATURE_AGGREGATION,
@@ -201,7 +202,7 @@ async def async_check_sources(hass: HomeAssistant, entry: ConfigEntry) -> None:
     prefix = f"{ISSUE_SOURCES}_"
     wanted: set[str] = set()
     for room_id, room in entry.subentries.items():
-        if room.subentry_type != SUBENTRY_ROOM:
+        if room.subentry_type != SUBENTRY_ROOM or not room.data.get(CONF_AUTO_FILL):
             continue
         climate = room.data[CONF_CLIMATE]
         offered = known.get(climate)
