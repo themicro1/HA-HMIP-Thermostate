@@ -2,9 +2,17 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+import logging
+
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import config_validation as cv, device_registry as dr
+from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers import (
+    config_validation as cv,
+    device_registry as dr,
+    entity_registry as er,
+)
+from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 
@@ -19,11 +27,13 @@ from .const import (
 )
 from .hub import Hub, HubConfigEntry, room_area
 from .panel_sync import PanelSync
-from .repairs import async_check_group_sources
+from .repairs import async_check_group_sources, async_check_sources
 from .services import async_register_services
 from .websocket import async_register_commands
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
+_LOGGER = logging.getLogger(__name__)
+SOURCES_COOLDOWN = timedelta(minutes=1).total_seconds()
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
@@ -52,8 +62,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool:
     def _check(_hass: HomeAssistant) -> None:
         # The thermostats of the groups are known only once everything runs.
         async_check_group_sources(hass, entry)
+        hass.async_create_task(async_check_sources(hass, entry))
 
     entry.async_on_unload(async_at_started(hass, _check))
+
+    @callback
+    def _changed(_event: Event) -> None:
+        # Sensors and contacts come, go or move to another area.
+        if hass.is_running:
+            debounce.async_schedule_call()
+
+    debounce = Debouncer(
+        hass,
+        _LOGGER,
+        cooldown=SOURCES_COOLDOWN,
+        immediate=False,
+        function=lambda: async_check_sources(hass, entry),
+    )
+    entry.async_on_unload(debounce.async_cancel)
+    for event in (er.EVENT_ENTITY_REGISTRY_UPDATED, dr.EVENT_DEVICE_REGISTRY_UPDATED):
+        entry.async_on_unload(hass.bus.async_listen(event, _changed))
     return True
 
 

@@ -53,7 +53,7 @@
           "brightness": "Rollo: Helligkeitssensor (leer = Strahlungssensor)",
           "dark_below": "Rollo: dunkel unter (eher zu), in der Einheit des Sensors, Vorgabe 10 W/m²",
           "bright_above": "Rollo: hell über (eher auf), Vorgabe 60 W/m²",
-          "window_name_words": "Rollo: eigene Begriffe, die aus Namen von Kontakten und Rollläden entfernt werden (mit Komma getrennt)",
+          "window_name_words": "Fenster vorschlagen: eigene Wörter, die aus den Namen entfernt werden",
           "dew_margin": "Kühlen: Abstand zum Taupunkt",
           "vacation_calendar": "Urlaubskalender (optional)",
           "guest_calendar": "Gästekalender (optional)",
@@ -99,7 +99,7 @@
           "brightness": "Rollo: Helligkeitssensor (leer = Strahlungssensor)",
           "dark_below": "Rollo: dunkel unter (eher zu), in der Einheit des Sensors, Vorgabe 10 W/m²",
           "bright_above": "Rollo: hell über (eher auf), Vorgabe 60 W/m²",
-          "window_name_words": "Rollo: eigene Begriffe, die aus Namen von Kontakten und Rollläden entfernt werden (mit Komma getrennt)",
+          "window_name_words": "Fenster vorschlagen: eigene Wörter, die aus den Namen entfernt werden",
           "dew_margin": "Kühlen: Abstand zum Taupunkt",
           "vacation_calendar": "Urlaubskalender (optional)",
           "guest_calendar": "Gästekalender (optional)",
@@ -109,7 +109,8 @@
         },
         "data_description": {
           "work_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
-          "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“."
+          "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
+          "window_name_words": "Beim Vorschlagen von Fenstern werden typische Wörter wie Rollladen, Kontakt oder gekippt schon aus den Namen der Kontakte und Rollläden entfernt. Hier trägst du weitere ein, z. B. Hersteller oder eigene Abkürzungen. Mehrere Begriffe mit Komma trennen, ohne Anführungszeichen, Groß- und Kleinschreibung egal. Beispiel: Antrieb, Somfy, EG"
         }
       }
     },
@@ -594,6 +595,25 @@
         },
         "error": {
           "none_selected": "Wähle mindestens ein Thermostat aus oder ignoriere den Hinweis."
+        },
+        "abort": {
+          "room_gone": "Den Raum gibt es nicht mehr."
+        }
+      }
+    },
+    "sources": {
+      "title": "{room}: Fühler oder Fensterkontakte geändert",
+      "description": "Neu im Bereich: {new}. Nicht mehr vorhanden: {gone}.",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Fühler und Fensterkontakte von {room} anpassen",
+            "description": "Im Bereich von {room} sind Temperatur- oder Feuchtefühler oder Fensterkontakte dazugekommen, oder eingetragene gibt es nicht mehr. Angekreuztes wird übernommen bzw. entfernt. Was du abwählst, wird nicht noch einmal angeboten. Soll alles bleiben, wie es ist, ignoriere diesen Hinweis.",
+            "data": {
+              "add": "Neu, übernehmen",
+              "drop": "Nicht mehr vorhanden, entfernen"
+            }
+          }
         },
         "abort": {
           "room_gone": "Den Raum gibt es nicht mehr."
