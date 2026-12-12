@@ -49,6 +49,7 @@ from .const import (
     CONF_GUEST_ROOM,
     CONF_HEATING_TYPE,
     CONF_HUMIDITY_AGGREGATION,
+    CONF_HUMIDITY_BELOW,
     CONF_HUMIDITY_FLOOR,
     CONF_HUMIDITY_LIMIT,
     CONF_HUMIDITY_SENSORS,
@@ -573,15 +574,27 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         }
 
     def _humidity_floor(
-        self, room_id: str, data: Mapping[str, Any], humidity: Mapping[str, Any]
+        self,
+        room_id: str,
+        data: Mapping[str, Any],
+        humidity: Mapping[str, Any],
+        temperature: Mapping[str, Any],
     ) -> engine.Request | None:
-        """Damp rooms stay at least this warm while heating."""
+        """Damp rooms stay at least this warm while heating.
+
+        Only in cool rooms and only if the air outside is drier, otherwise
+        heating does not help against the humidity.
+        """
         value = humidity["result"]
+        room = temperature["result"]
         limit = self.situation.value(CONF_HUMIDITY_LIMIT, data)
         if (
             self.mode != MODE_HEATING
             or value is None
             or value <= limit
+            or room is None
+            or room >= self.situation.value(CONF_HUMIDITY_BELOW, data)
+            or not self.outdoor_drier(data)
             or not self.switch(SWITCH_HUMIDITY, room_id)
         ):
             return None
@@ -590,6 +603,18 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             reason="humidity",
             params={"humidity": round(value), "limit": limit},
         )
+
+    def outdoor_dew_point(self) -> float | None:
+        """Return the dew point outside, if there is a sensor."""
+        entity_id = self.config_entry.options.get(CONF_OUTDOOR_DEW_POINT)
+        state = self.hass.states.get(entity_id) if entity_id else None
+        return number(state.state) if state else None
+
+    def outdoor_drier(self, data: Mapping[str, Any]) -> bool:
+        """Return if the dew point outside is below the one of the room."""
+        outdoor = self.outdoor_dew_point()
+        room = self.room_dew_point(data)
+        return outdoor is not None and room is not None and outdoor < room
 
     def name_of(self, entity_id: str) -> str:
         """Return the friendly name of an entity."""
@@ -673,7 +698,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             minimum=low,
             maximum=high,
             step=number(attributes.get("target_temp_step")) or 0.5,
-            floor=self._humidity_floor(room_id, data, humidity),
+            floor=self._humidity_floor(room_id, data, humidity, temperature),
         )
         device_target = number(attributes.get("temperature")) if usable else None
         hvac = state.state if state is not None and usable else None

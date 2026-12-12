@@ -27,6 +27,7 @@ CONF_GUEST_CALENDAR: Final = "guest_calendar"
 CONF_DEW_MARGIN: Final = "dew_margin"
 CONF_HUMIDITY_LIMIT: Final = "humidity_limit"
 CONF_HUMIDITY_FLOOR: Final = "humidity_floor"
+CONF_HUMIDITY_BELOW: Final = "humidity_below"
 CONF_OUTDOOR_DEW_POINT: Final = "outdoor_dew_point"
 CONF_RAIN_SENSOR: Final = "rain_sensor"
 CONF_WATCHDOG_MINUTES: Final = "watchdog_minutes"
@@ -69,6 +70,7 @@ DEFAULTS: Final = {
     CONF_DEW_MARGIN: 3.0,
     CONF_HUMIDITY_LIMIT: 65.0,
     CONF_HUMIDITY_FLOOR: 18.0,
+    CONF_HUMIDITY_BELOW: 20.0,
     CONF_WATCHDOG_MINUTES: 10.0,
     CONF_AWAY_DELAY: 0.0,
     CONF_WINDOW_DELAY: 1.0,

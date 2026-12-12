@@ -172,7 +172,12 @@ class Humidity:
             for entity_id in entities:
                 ours = entity_id in self._ours
                 on = self._is_on(entity_id)
-                wanted_on = damp and (kind != "window" or window_ok)
+                # Airing helps only with drier air outside.
+                wanted_on = damp and (
+                    kind == "dehumidifier"
+                    or (kind == "window" and window_ok)
+                    or (kind == "ventilation" and hub.outdoor_drier(data))
+                )
                 stop = ours and (dry or (kind == "window" and not window_ok))
                 if wanted_on and not on and not ours:
                     await self._switch(entity_id, True, room_id)

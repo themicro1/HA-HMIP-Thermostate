@@ -15,7 +15,7 @@ Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (
 - Manuelle Änderungen am Thermostat erkennen, mit wählbarem Ende, sowie Partymodus
 - Temperaturanhebung, wenn das EMS „wärmer“ meldet (PV-Überschuss oder günstiger Strom, ein gemeinsames Signal): je Raum gar nicht, immer oder nur tagsüber, als feste Anhebung oder in 1-K-Stufen bis zu einem Maximum. Die nächste Stufe kommt erst, wenn die Hälfte der angehobenen Räume ihr Ziel erreicht hat.
 - Kühlen mit eigenem Wochenprogramm P4, nie unter Taupunkt + 3 K, je Raum abschaltbar (**noch nicht am Gerät getestet**, siehe [Kühlen](#kühlen))
-- Feuchteschutz: zu feuchte Räume bleiben mindestens 18 °C warm, Lüftung, Entfeuchter und automatische Fenster laufen bei zu hoher Feuchte
+- Feuchteschutz: zu feuchte, kühle Räume bleiben mindestens 18 °C warm, wenn die Luft draußen trockener ist, Lüftung, Entfeuchter und automatische Fenster laufen bei zu hoher Feuchte
 - Offset des Regel-Thermostats schreiben, wenn du es je Raum einschaltest
 - Binärsensor „Wärmepumpe: Anhebung erwünscht“, solange ein angehobener Raum sein Ziel noch nicht erreicht hat
 - Profile P2 (Arbeit/Schule) und P3 (alle weg) aus P1 berechnen
@@ -45,11 +45,12 @@ Ob geheizt oder gekühlt wird, entscheidet die Entität unter **Konfigurieren** 
 
 ## Feuchte
 
-Ab welcher relativen Feuchte ein Raum als zu feucht gilt (Vorgabe 65 %) und wie warm er dann mindestens bleibt (Vorgabe 18 °C), stellst du unter **Konfigurieren** ein, je Raum auch abweichend. Die Mindesttemperatur gilt beim Heizen, auch bei Abwesenheit, aber nicht bei offenem Fenster.
+Ab welcher relativen Feuchte ein Raum als zu feucht gilt (Vorgabe 65 %) und wie warm er dann mindestens bleibt (Vorgabe 18 °C), stellst du unter **Konfigurieren** ein, je Raum auch abweichend. Die Mindesttemperatur gilt beim Heizen, auch bei Abwesenheit, aber nur, wenn der Raum kälter als 20 °C ist (einstellbar) **und** der Taupunkt draußen niedriger ist als im Raum. Sonst bringt Heizen gegen die Feuchte nichts. Ohne Sensor für den Außentaupunkt (unter **Konfigurieren**) bleibt sie aus. Bei offenem Fenster gilt sie nicht.
 
 Je Raum kannst du Geräte gegen Feuchte auswählen:
 
-- **Lüftung** und **Entfeuchter** gehen an, solange der Raum zu feucht ist, und aus, wenn die Feuchte 5 % unter der Grenze liegt.
+- **Entfeuchter** gehen an, solange der Raum zu feucht ist, und aus, wenn die Feuchte 5 % unter der Grenze liegt.
+- **Lüftung** ebenso, aber nur, wenn der Taupunkt draußen niedriger ist als im Raum.
 - **Automatische Fenster** öffnen nur, wenn der Taupunkt draußen niedriger ist als im Raum und es nicht regnet. Taupunkt draußen und Regensensor wählst du unter **Konfigurieren**. Ohne sie bleiben die Fenster zu. Fängt es an zu regnen, schließen sie sofort.
 
 Die Integration schaltet nur zurück, was sie selbst eingeschaltet hat, und schaltet ein Gerät höchstens alle 10 Minuten ein. Im Modus „Nur anzeigen“ passiert nichts.

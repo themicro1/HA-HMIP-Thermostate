@@ -35,9 +35,17 @@ def test_window_allowed():
 
 
 async def test_damp_room_stays_warm(hass, freezer, entry):
+    hass.states.async_set("sensor.outside_dew", "5.0")
+    await set_options(hass, freezer, entry, outdoor_dew_point="sensor.outside_dew")
     freezer.move_to("2026-12-11 23:00:00+00:00")
+    # Warm enough: heating more does not help.
     set_climate(hass, GROUP, 17.0, "auto", current_humidity=70)
     await tick(hass, freezer, 61)
+    assert room_of(entry)["target"] == 17.0
+    set_climate(
+        hass, GROUP, 17.0, "auto", current_humidity=70, current_temperature=19.0
+    )
+    await tick(hass, freezer, 6)
     room = room_of(entry)
     assert room["plan"] == 17.0
     assert room["target"] == 18.0
@@ -45,6 +53,13 @@ async def test_damp_room_stays_warm(hass, freezer, entry):
     assert hass.states.get("sensor.hmip_wohnen_grund").state == (
         "Zu feucht, mindestens 18,0"
     )
+    # Air outside not drier
+    hass.states.async_set("sensor.outside_dew", "15.0")
+    await tick(hass, freezer, 6)
+    assert room_of(entry)["target"] == 17.0
+    hass.states.async_set("sensor.outside_dew", "5.0")
+    await tick(hass, freezer, 6)
+    assert room_of(entry)["target"] == 18.0
     # Not wanted in this room
     await turn(hass, "turn_off", "switch.hmip_wohnen_feuchteschutz")
     await tick(hass, freezer, 6)
