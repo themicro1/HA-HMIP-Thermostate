@@ -80,12 +80,19 @@ Für Räume, bei denen du die **Himmelsrichtung der Fenster** einträgst, gibt e
 
 | Lage | Empfehlung |
 |---|---|
-| Raum braucht Wärme, Sonne bringt mehr, als das Fenster verliert | auf |
-| Raum braucht Wärme, Fenster verliert mehr, als Sonne oder Himmelslicht bringen | zu |
+| Nacht, oder dunkler als die Dunkel-Schwelle | zu |
+| Raum braucht Wärme, Sonne oder Himmelslicht bringen mehr, als das Fenster verliert | auf |
+| Raum braucht Wärme, Fenster verliert mehr | zu (bei Tag oder hell erst, wenn es mindestens 20 W/m² mehr verliert) |
 | Sonne auf dem Fenster, Raum mindestens 0,5 K über Soll oder Kühlen | schattieren |
 | keine Sonne, Raum warm genug | auf |
-| Nacht beim Heizen | zu (hält die Wärme drin) |
-| Nacht beim Kühlen | auf |
+
+**Je Fenster und für den Raum:** Mit mehreren Fenstern gibt es zusätzlich je Fenster einen Sensor („Rollo-Empfehlung Fenster 1 (180)“). Der Raum-Sensor fasst zusammen: schattieren, sobald ein Fenster es braucht, auf, sobald eines mehr bringt als es verliert, zu nur, wenn alle zu sind.
+
+**Gewichtung und Hysterese:**
+
+- Nachts oder dunkler als „dunkel unter“ (Vorgabe 10 W/m²) eher zu, tags oder heller als „hell über“ (Vorgabe 60 W/m²) eher auf. Die Helligkeit kommt aus einem eigenen Sensor (z. B. Lux, dann die Schwellen in Lux einstellen) oder aus dem Strahlungssensor. Zwischen den beiden Schwellen bleibt es, wie es war.
+- Ein Wechsel nach der Wärmebilanz braucht 5 W/m² Vorsprung.
+- Eine neue Empfehlung wird erst gezeigt, wenn sie 15 Minuten lang gilt. Das Attribut „Wechselt bald zu“ zeigt sie vorher an.
 
 **Wärmebilanz je m² Fenster:** Die Fläche kürzt sich heraus, der Rahmen wird vernachlässigt. Gewinn = Sonne auf dem Fenster × g-Wert, Verlust = U-Wert × (innen − außen). Die direkte Sonne wird aus der waagerecht gemessenen Strahlung, der Sonnenhöhe und dem Einfallswinkel geschätzt (höchstens 900 W/m²). Bei Bewölkung oder ohne Sonne auf dem Fenster zählt nur das Himmelslicht (senkrechte Fenster sehen den halben Himmel). Die Art der Fenster wählst du unter **Konfigurieren**, je Raum abweichend:
 
@@ -117,7 +124,7 @@ Die Außentemperatur kommt aus einem Sensor oder einer Wetter-Entität, ohne Aus
 1. Vorher ein Backup von Home Assistant machen.
 2. Im Marketplace (früher HACS) als eigenes Repository hinzufügen und herunterladen, oder den Ordner `custom_components/ha_hmip_thermostate` nach `/config/custom_components/` kopieren.
 3. Home Assistant neu starten.
-4. **Einstellungen → Geräte & Dienste → Integration hinzufügen → HA HMIP Thermostate.** Personen ankreuzen, Heizungsgruppen auswählen. Jede Gruppe wird ein Raum, Name, Regelfühler und Bedienteile werden automatisch zugeordnet.
+4. **Einstellungen → Geräte & Dienste → Integration hinzufügen → HA HMIP Thermostate.** Personen ankreuzen, Heizungsgruppen auswählen. Jede Gruppe wird ein Raum, Name, Regelfühler und Bedienteile werden automatisch zugeordnet. Messen in einer Gruppe mehrere Thermostate die Temperatur (mehrere Heizkörperthermostate oder Wandthermostat und Heizkörperthermostate), werden alle als Temperaturfühler mit „Mittelwert“ eingetragen. Einzelne lassen sich über „Raum ändern“ abwählen. Für Räume, die schon vorher angelegt waren, erscheint stattdessen unter **Einstellungen → Reparaturen** ein Hinweis, über den man die Thermostate übernehmen oder es beim Wert der Gruppe lassen kann.
 5. Die Zuordnung je Raum über „Raum ändern“ prüfen, Fühler und Personen ergänzen.
 6. Karte auf ein Dashboard legen:
 

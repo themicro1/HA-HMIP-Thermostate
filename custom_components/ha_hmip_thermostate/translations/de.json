@@ -54,6 +54,9 @@
           "min_radiation": "Rollo: Sonne zählt ab dieser Strahlung",
           "outdoor_temperature": "Rollo: Temperatur draußen, Sensor oder Wetter-Entität (leer = erste Wetter-Entität, z. B. Met.no)",
           "glazing": "Rollo: Art der Fenster (für die Wärmebilanz)",
+          "brightness": "Rollo: Helligkeitssensor (leer = Strahlungssensor)",
+          "dark_below": "Rollo: dunkel unter (eher zu), in der Einheit des Sensors, Vorgabe 10 W/m²",
+          "bright_above": "Rollo: hell über (eher auf), Vorgabe 60 W/m²",
           "dew_margin": "Kühlen: Abstand zum Taupunkt",
           "vacation_calendar": "Urlaubskalender (optional)",
           "guest_calendar": "Gästekalender (optional)",
@@ -100,6 +103,9 @@
           "min_radiation": "Rollo: Sonne zählt ab dieser Strahlung",
           "outdoor_temperature": "Rollo: Temperatur draußen, Sensor oder Wetter-Entität (leer = erste Wetter-Entität, z. B. Met.no)",
           "glazing": "Rollo: Art der Fenster (für die Wärmebilanz)",
+          "brightness": "Rollo: Helligkeitssensor (leer = Strahlungssensor)",
+          "dark_below": "Rollo: dunkel unter (eher zu), in der Einheit des Sensors, Vorgabe 10 W/m²",
+          "bright_above": "Rollo: hell über (eher auf), Vorgabe 60 W/m²",
           "dew_margin": "Kühlen: Abstand zum Taupunkt",
           "vacation_calendar": "Urlaubskalender (optional)",
           "guest_calendar": "Gästekalender (optional)",
@@ -161,7 +167,7 @@
           "data_description": {
             "work_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
             "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
-            "temperature_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst.",
+            "temperature_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Hat die Gruppe mehrere Thermostate (z. B. mehrere Heizkörperthermostate oder Wandthermostat und Heizkörperthermostat), sind beim Anlegen alle vorausgewählt und werden gemittelt. Einzelne kannst du hier abwählen.",
             "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst."
           }
         },
@@ -197,7 +203,7 @@
           "data_description": {
             "work_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
             "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
-            "temperature_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst.",
+            "temperature_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Hat die Gruppe mehrere Thermostate (z. B. mehrere Heizkörperthermostate oder Wandthermostat und Heizkörperthermostat), sind beim Anlegen alle vorausgewählt und werden gemittelt. Einzelne kannst du hier abwählen.",
             "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst."
           }
         }
@@ -349,8 +355,7 @@
           "reason": {
             "name": "Grund",
             "state": {
-              "night_insulate": "Nacht: zu hält die Wärme drin",
-              "night": "Nacht",
+              "dark": "Nacht oder dunkel",
               "no_sun": "Keine Sonne auf den Fenstern",
               "cloudy": "Zu wenig Sonne",
               "sun_too_warm": "Sonne, Raum warm genug",
@@ -369,6 +374,42 @@
           },
           "clouds": {
             "name": "Bewölkung (%)"
+          },
+          "windows": {
+            "name": "Fenster"
+          }
+        }
+      },
+      "shading_window": {
+        "name": "Rollo-Empfehlung Fenster {number} ({direction})",
+        "state": {
+          "open": "Auf",
+          "closed": "Zu",
+          "shade": "Schattieren"
+        },
+        "state_attributes": {
+          "reason": {
+            "name": "Grund",
+            "state": {
+              "dark": "Nacht oder dunkel",
+              "no_sun": "Keine Sonne auf den Fenstern",
+              "cloudy": "Zu wenig Sonne",
+              "sun_too_warm": "Sonne, Raum warm genug",
+              "sun_heats": "Sonne bringt mehr, als das Fenster verliert",
+              "loss_exceeds_gain": "Fenster verliert mehr, als die Sonne bringt"
+            }
+          },
+          "sunny_windows": {
+            "name": "Fenster in der Sonne"
+          },
+          "gain": {
+            "name": "Sonnengewinn (W/m²)"
+          },
+          "loss": {
+            "name": "Wärmeverlust (W/m²)"
+          },
+          "pending": {
+            "name": "Wechselt bald zu"
           }
         }
       }
@@ -432,6 +473,28 @@
       },
       "offset_write": {
         "name": "Offset schreiben"
+      }
+    }
+  },
+  "issues": {
+    "group_sources": {
+      "title": "{room}: mehrere Thermostate in der Heizungsgruppe",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Temperatur aus allen Thermostaten mitteln",
+            "description": "In der Heizungsgruppe von {room} messen mehrere Thermostate die Temperatur. Bisher zählt nur der Wert der Gruppe. Die ausgewählten Thermostate werden als Temperaturfühler übernommen und gemittelt. Abwählen, was nicht zählen soll. Soll alles bleiben, wie es ist, ignoriere diesen Hinweis.",
+            "data": {
+              "temperature_sensors": "Thermostate, die zählen"
+            }
+          }
+        },
+        "error": {
+          "none_selected": "Wähle mindestens ein Thermostat aus oder ignoriere den Hinweis."
+        },
+        "abort": {
+          "room_gone": "Den Raum gibt es nicht mehr."
+        }
       }
     }
   }

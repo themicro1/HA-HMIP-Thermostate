@@ -27,6 +27,11 @@ MIN_SIN_ELEVATION = 0.1
 SKY_U_EXTRA = 0.5
 # Cloud cover in % when it is not known
 DEFAULT_CLOUDS = 50.0
+# By day or when bright the blinds rather stay open: they close only when the
+# window loses this much more than it gains (W/m²).
+BRIGHT_BIAS = 20.0
+# A change of the recommendation needs this much more (W/m²).
+HYSTERESIS = 5.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,15 +98,33 @@ def recommend(
     u_value: float = 1.1,
     g_value: float = 0.6,
     clouds: float | None = None,
+    brightness: float | None = None,
+    dark_below: float = 10.0,
+    bright_above: float = 60.0,
+    previous: Recommendation | None = None,
 ) -> Recommendation | None:
-    """Recommend open, closed or shade."""
+    """Recommend open, closed or shade.
+
+    Rather closed at night or when dark, rather open by day or when bright.
+    Between the two thresholds of the brightness the last state stays.
+    """
     if not windows or elevation is None or azimuth is None:
         return None
-    if elevation <= 0:
-        # At night closed blinds keep the heat in.
-        if not cooling:
-            return Recommendation(CLOSED, "night_insulate")
-        return Recommendation(OPEN, "night")
+    dark = elevation <= 0
+    bright = not dark
+    if brightness is not None:
+        was_dark = previous is not None and previous.reason == "dark"
+        dark = (
+            dark or brightness < dark_below or (was_dark and brightness < bright_above)
+        )
+        bright = not dark and brightness >= bright_above
+    if dark:
+        return Recommendation(CLOSED, "dark")
+    bias = BRIGHT_BIAS if bright else 0.0
+    if previous is not None and previous.state == OPEN:
+        bias += HYSTERESIS
+    elif previous is not None and previous.state == CLOSED:
+        bias -= HYSTERESIS
     sunny = tuple(
         i
         for i, window in enumerate(windows)
@@ -122,7 +145,7 @@ def recommend(
             u_value,
             g_value,  # type: ignore[arg-type,operator]
         )
-        if gain > loss:
+        if gain + bias > loss:
             return Recommendation(OPEN, reason, sunny, gain, loss)
         return Recommendation(CLOSED, "loss_exceeds_gain", sunny, gain, loss)
     if cooling or warm:
@@ -140,7 +163,7 @@ def recommend(
         g_value,
         clouds,
     )
-    if gain > loss:
+    if gain + bias > loss:
         return Recommendation(OPEN, "sun_heats", sunny, gain, loss)
     # The blind keeps more heat in than the sun brings.
     return Recommendation(CLOSED, "loss_exceeds_gain", sunny, gain, loss)
@@ -209,3 +232,17 @@ def balance(
     ]
     gain = sum(gains) / len(gains) if gains else 0.0
     return round(gain), round(_loss(windows, u_value, difference, clouds))
+
+
+def combine(results: list[Recommendation]) -> Recommendation | None:
+    """Return the recommendation of the room from the one of each window.
+
+    Shade as soon as one window needs it, open as soon as one brings more
+    than it loses, closed only if all are closed.
+    """
+    for state in (SHADE, OPEN, CLOSED):
+        found = [r for r in results if r.state == state]
+        if found:
+            sunny = tuple(sorted({i for r in results for i in r.sunny_windows}))
+            return Recommendation(state, found[0].reason, sunny)
+    return None
