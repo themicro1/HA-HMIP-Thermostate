@@ -30,9 +30,12 @@ from .const import (
     CONF_AUTO_WINDOWS,
     CONF_AWAY_DELAY,
     CONF_AWAY_DELTA,
+    CONF_BRIGHT_ABOVE,
+    CONF_BRIGHTNESS,
     CONF_CLIMATE,
     CONF_CODE,
     CONF_CONTROL_THERMOSTAT,
+    CONF_DARK_BELOW,
     CONF_DAY_END,
     CONF_DAY_START,
     CONF_DEHUMIDIFIER,
@@ -206,6 +209,9 @@ def options_schema(hass: HomeAssistant, selected: Iterable[str] = ()) -> vol.Sch
             vol.Optional(CONF_SOLAR_RADIATION): _entity("sensor"),
             _default(CONF_MIN_RADIATION): _number(0, 1000, 10, "W/m²"),
             vol.Optional(CONF_OUTDOOR_TEMPERATURE): _entity(["sensor", "weather"]),
+            vol.Optional(CONF_BRIGHTNESS): _entity("sensor"),
+            _default(CONF_DARK_BELOW): _number(0, 100000, 1, ""),
+            _default(CONF_BRIGHT_ABOVE): _number(0, 100000, 1, ""),
             vol.Required(CONF_GLAZING, default=DEFAULT_GLAZING): _choice(
                 list(GLAZING), "glazing"
             ),

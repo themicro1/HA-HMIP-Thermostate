@@ -4,7 +4,7 @@ from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "ha_hmip_thermostate"
-VERSION: Final = "0.7.0"
+VERSION: Final = "0.7.2"
 SUBENTRY_ROOM: Final = "room"
 
 # Global options
@@ -34,6 +34,9 @@ CONF_SOLAR_RADIATION: Final = "solar_radiation"
 CONF_MIN_RADIATION: Final = "min_radiation"
 CONF_OUTDOOR_TEMPERATURE: Final = "outdoor_temperature"
 CONF_GLAZING: Final = "glazing"
+CONF_BRIGHTNESS: Final = "brightness"
+CONF_DARK_BELOW: Final = "dark_below"
+CONF_BRIGHT_ABOVE: Final = "bright_above"
 CONF_WATCHDOG_MINUTES: Final = "watchdog_minutes"
 WEATHER_DOMAIN: Final = "weather"
 DEFAULT_DAY_START: Final = "06:00:00"
@@ -78,6 +81,9 @@ DEFAULTS: Final = {
     CONF_HUMIDITY_FLOOR: 18.0,
     CONF_HUMIDITY_BELOW: 20.0,
     CONF_MIN_RADIATION: 200.0,
+    # In W/m² of the radiation sensor; set lux values for a light sensor
+    CONF_DARK_BELOW: 10.0,
+    CONF_BRIGHT_ABOVE: 60.0,
     CONF_WATCHDOG_MINUTES: 10.0,
     CONF_AWAY_DELAY: 0.0,
     CONF_WINDOW_DELAY: 1.0,
@@ -124,6 +130,9 @@ GLAZING: Final = {
     "solar_triple": (0.6, 0.30),
 }
 DEFAULT_GLAZING: Final = "double"
+
+# A new recommendation for the blinds must last this long
+SHADING_HOLD: Final = timedelta(minutes=15)
 
 # Global switches
 SWITCH_ACTIVE: Final = "active"

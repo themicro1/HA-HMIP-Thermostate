@@ -54,6 +54,9 @@
           "min_radiation": "Rollo: Sonne zählt ab dieser Strahlung",
           "outdoor_temperature": "Rollo: Temperatur draußen, Sensor oder Wetter-Entität (leer = erste Wetter-Entität, z. B. Met.no)",
           "glazing": "Rollo: Art der Fenster (für die Wärmebilanz)",
+          "brightness": "Rollo: Helligkeitssensor (leer = Strahlungssensor)",
+          "dark_below": "Rollo: dunkel unter (eher zu), in der Einheit des Sensors, Vorgabe 10 W/m²",
+          "bright_above": "Rollo: hell über (eher auf), Vorgabe 60 W/m²",
           "dew_margin": "Kühlen: Abstand zum Taupunkt",
           "vacation_calendar": "Urlaubskalender (optional)",
           "guest_calendar": "Gästekalender (optional)",
@@ -100,6 +103,9 @@
           "min_radiation": "Rollo: Sonne zählt ab dieser Strahlung",
           "outdoor_temperature": "Rollo: Temperatur draußen, Sensor oder Wetter-Entität (leer = erste Wetter-Entität, z. B. Met.no)",
           "glazing": "Rollo: Art der Fenster (für die Wärmebilanz)",
+          "brightness": "Rollo: Helligkeitssensor (leer = Strahlungssensor)",
+          "dark_below": "Rollo: dunkel unter (eher zu), in der Einheit des Sensors, Vorgabe 10 W/m²",
+          "bright_above": "Rollo: hell über (eher auf), Vorgabe 60 W/m²",
           "dew_margin": "Kühlen: Abstand zum Taupunkt",
           "vacation_calendar": "Urlaubskalender (optional)",
           "guest_calendar": "Gästekalender (optional)",
@@ -349,8 +355,7 @@
           "reason": {
             "name": "Grund",
             "state": {
-              "night_insulate": "Nacht: zu hält die Wärme drin",
-              "night": "Nacht",
+              "dark": "Nacht oder dunkel",
               "no_sun": "Keine Sonne auf den Fenstern",
               "cloudy": "Zu wenig Sonne",
               "sun_too_warm": "Sonne, Raum warm genug",
@@ -369,6 +374,42 @@
           },
           "clouds": {
             "name": "Bewölkung (%)"
+          },
+          "windows": {
+            "name": "Fenster"
+          }
+        }
+      },
+      "shading_window": {
+        "name": "Rollo-Empfehlung Fenster {number} ({direction})",
+        "state": {
+          "open": "Auf",
+          "closed": "Zu",
+          "shade": "Schattieren"
+        },
+        "state_attributes": {
+          "reason": {
+            "name": "Grund",
+            "state": {
+              "dark": "Nacht oder dunkel",
+              "no_sun": "Keine Sonne auf den Fenstern",
+              "cloudy": "Zu wenig Sonne",
+              "sun_too_warm": "Sonne, Raum warm genug",
+              "sun_heats": "Sonne bringt mehr, als das Fenster verliert",
+              "loss_exceeds_gain": "Fenster verliert mehr, als die Sonne bringt"
+            }
+          },
+          "sunny_windows": {
+            "name": "Fenster in der Sonne"
+          },
+          "gain": {
+            "name": "Sonnengewinn (W/m²)"
+          },
+          "loss": {
+            "name": "Wärmeverlust (W/m²)"
+          },
+          "pending": {
+            "name": "Wechselt bald zu"
           }
         }
       }

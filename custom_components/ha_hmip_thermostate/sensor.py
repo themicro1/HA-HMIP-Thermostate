@@ -35,8 +35,17 @@ async def async_setup_entry(
             ReasonSensor(hub, room_id, texts),
             DewPointSensor(hub, "dew_point", room_id),
         ]
-        if hub.rooms[room_id].data.get(CONF_WINDOW_DIRECTIONS):
+        if directions := hub.rooms[room_id].data.get(CONF_WINDOW_DIRECTIONS):
             entities.append(ShadingSensor(hub, "shading", room_id))
+            try:
+                windows = shading.parse_windows(directions)
+            except ValueError:
+                windows = []
+            if len(windows) > 1:
+                entities.extend(
+                    WindowShadingSensor(hub, room_id, index, window)
+                    for index, window in enumerate(windows)
+                )
         async_add_entities(entities, config_subentry_id=room_id)
 
 
@@ -132,4 +141,41 @@ class ShadingSensor(HubEntity, SensorEntity):
             "gain": found.get("gain"),
             "loss": found.get("loss"),
             "clouds": found.get("clouds"),
+            "windows": found.get("windows", []),
         }
+
+
+class WindowShadingSensor(HubEntity, SensorEntity):
+    """What the blind of one window should do."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = shading.STATES
+
+    def __init__(
+        self, hub: Hub, room_id: str, index: int, window: shading.Window
+    ) -> None:
+        """Initialize."""
+        super().__init__(hub, "shading_window", room_id)
+        self._index = index
+        self._attr_unique_id = f"{room_id}_shading_window_{index}"
+        self._attr_translation_placeholders = {
+            "number": str(index + 1),
+            "direction": f"{window.azimuth:.0f}"
+            + (f"/{window.tilt:.0f}" if window.tilt < 90 else ""),
+        }
+
+    def _window(self) -> dict[str, Any]:
+        found = self.room["shading"] or {}
+        items = found.get("windows", [])
+        return items[self._index] if self._index < len(items) else {}
+
+    @property
+    def native_value(self) -> str | None:
+        """Return open, closed or shade."""
+        return self._window().get("state")
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return why."""
+        item = self._window()
+        return {key: item.get(key) for key in ("reason", "gain", "loss", "pending")}

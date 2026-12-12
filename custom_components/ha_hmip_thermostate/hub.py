@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import deque
 from collections.abc import Iterable, Mapping
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import datetime, timedelta
 import logging
 import math
@@ -42,9 +42,12 @@ from .const import (
     CONF_AREA,
     CONF_AUTO_WINDOWS,
     CONF_AWAY_DELTA,
+    CONF_BRIGHT_ABOVE,
+    CONF_BRIGHTNESS,
     CONF_CLIMATE,
     CONF_CODE,
     CONF_CONTROL_THERMOSTAT,
+    CONF_DARK_BELOW,
     CONF_DEHUMIDIFIER,
     CONF_DEW_MARGIN,
     CONF_GLAZING,
@@ -85,6 +88,7 @@ from .const import (
     MODE_COOLING,
     MODE_HEATING,
     OFFSET_MAX_SPREAD,
+    SHADING_HOLD,
     SUBENTRY_ROOM,
     SWITCH_ABSENCE,
     SWITCH_ACTIVE,
@@ -163,6 +167,8 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         # The cooling program P4 of every room
         self._p4: dict[str, Any] = {}
         self._fetching_p4: set[str] = set()
+        # Shown blind recommendation per window: shown, since, (pending, since)
+        self._shades: dict[str, tuple[Any, datetime, Any]] = {}
         self._surplus: dict[str, Any] = {"active": False, "stage": 0}
         self._offset_samples: dict[str, deque[tuple[datetime, float]]] = {
             key: deque() for key in self.rooms
@@ -645,6 +651,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
 
     def _shading(
         self,
+        room_id: str,
         data: Mapping[str, Any],
         cooling: bool,
         room: float | None,
@@ -660,30 +667,89 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         glazing = data.get(CONF_GLAZING) or options.get(CONF_GLAZING)
         u_value, g_value = GLAZING.get(glazing or "", GLAZING[DEFAULT_GLAZING])
         radiation_id = options.get(CONF_SOLAR_RADIATION)
-        radiation = self.hass.states.get(radiation_id) if radiation_id else None
-        result = shading.recommend(
-            windows,
-            number(sun.attributes.get("elevation")) if sun else None,
-            number(sun.attributes.get("azimuth")) if sun else None,
-            cooling=cooling,
-            room=room,
-            target=target,
-            radiation=number(radiation.state) if radiation else None,
-            min_radiation=self.situation.value(CONF_MIN_RADIATION, data),
-            outdoor=self.outdoor_temperature(),
-            u_value=u_value,
-            g_value=g_value,
-            clouds=self.cloud_coverage(),
+        radiation_state = self.hass.states.get(radiation_id) if radiation_id else None
+        radiation = number(radiation_state.state) if radiation_state else None
+        brightness_id = options.get(CONF_BRIGHTNESS)
+        brightness_state = (
+            self.hass.states.get(brightness_id) if brightness_id else None
         )
-        if result is None:
+        brightness = number(brightness_state.state) if brightness_state else radiation
+        clouds = self.cloud_coverage()
+        outdoor = self.outdoor_temperature()
+        now = dt_util.utcnow()
+        results: list[shading.Recommendation] = []
+        items: list[dict[str, Any]] = []
+        for index, window in enumerate(windows):
+            key = f"{room_id}:{index}"
+            shown = self._shades.get(key)
+            found = shading.recommend(
+                [window],
+                number(sun.attributes.get("elevation")) if sun else None,
+                number(sun.attributes.get("azimuth")) if sun else None,
+                cooling=cooling,
+                room=room,
+                target=target,
+                radiation=radiation,
+                min_radiation=self.situation.value(CONF_MIN_RADIATION, data),
+                outdoor=outdoor,
+                u_value=u_value,
+                g_value=g_value,
+                clouds=clouds,
+                brightness=brightness,
+                dark_below=self.situation.value(CONF_DARK_BELOW, data),
+                bright_above=self.situation.value(CONF_BRIGHT_ABOVE, data),
+                previous=shown[0] if shown else None,
+            )
+            if found is None:
+                return None
+            # A new state must last a while before it is shown.
+            if shown is None or found.state == shown[0].state:
+                shown = (found, now, None)
+            elif shown[2] is None or shown[2][0].state != found.state:
+                shown = (shown[0], shown[1], (found, now))
+            elif now - shown[2][1] >= SHADING_HOLD:
+                shown = (found, now, None)
+            else:
+                shown = (
+                    replace(shown[0], gain=found.gain, loss=found.loss),
+                    shown[1],
+                    shown[2],
+                )
+            self._shades[key] = shown
+            result = shown[0]
+            results.append(result)
+            items.append(
+                {
+                    "window": index + 1,
+                    "azimuth": window.azimuth,
+                    "tilt": window.tilt,
+                    "state": result.state,
+                    "reason": result.reason,
+                    "sunny": bool(result.sunny_windows),
+                    "gain": result.gain,
+                    "loss": result.loss,
+                    "pending": shown[2][0].state if shown[2] else None,
+                }
+            )
+        room_result = shading.combine(results)
+        if room_result is None:
             return None
         return {
-            "state": result.state,
-            "reason": result.reason,
-            "sunny_windows": list(result.sunny_windows),
-            "gain": result.gain,
-            "loss": result.loss,
-            "clouds": self.cloud_coverage(),
+            "state": room_result.state,
+            "reason": room_result.reason,
+            "sunny_windows": [i["window"] - 1 for i in items if i["sunny"]],
+            "gain": round(
+                sum(i["gain"] for i in items if i["gain"] is not None) / len(items)
+            )
+            if any(i["gain"] is not None for i in items)
+            else None,
+            "loss": round(
+                sum(i["loss"] for i in items if i["loss"] is not None) / len(items)
+            )
+            if any(i["loss"] is not None for i in items)
+            else None,
+            "clouds": clouds,
+            "windows": items,
         }
 
     def cloud_coverage(self) -> float | None:
@@ -902,7 +968,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             "writing": self.writer.allowed(room_id),
             "humidity_devices": self.humidity.state(room_id, data),
             "shading": self._shading(
-                data, cooling_mode, temperature["result"], result.target
+                room_id, data, cooling_mode, temperature["result"], result.target
             ),
             "humidity_switch": self.switch(SWITCH_HUMIDITY, room_id),
             "offset_switch": self.switch(SWITCH_OFFSET, room_id),

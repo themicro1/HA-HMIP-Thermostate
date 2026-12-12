@@ -54,6 +54,9 @@
           "min_radiation": "Blinds: the sun counts from this radiation",
           "outdoor_temperature": "Blinds: temperature outside, sensor or weather entity (empty = first weather entity, e.g. Met.no)",
           "glazing": "Blinds: kind of windows (for the heat balance)",
+          "brightness": "Blinds: brightness sensor (empty = radiation sensor)",
+          "dark_below": "Blinds: dark below (rather closed), in the unit of the sensor, default 10 W/m²",
+          "bright_above": "Blinds: bright above (rather open), default 60 W/m²",
           "dew_margin": "Cooling: distance to the dew point",
           "vacation_calendar": "Vacation calendar (optional)",
           "guest_calendar": "Guest calendar (optional)",
@@ -100,6 +103,9 @@
           "min_radiation": "Blinds: the sun counts from this radiation",
           "outdoor_temperature": "Blinds: temperature outside, sensor or weather entity (empty = first weather entity, e.g. Met.no)",
           "glazing": "Blinds: kind of windows (for the heat balance)",
+          "brightness": "Blinds: brightness sensor (empty = radiation sensor)",
+          "dark_below": "Blinds: dark below (rather closed), in the unit of the sensor, default 10 W/m²",
+          "bright_above": "Blinds: bright above (rather open), default 60 W/m²",
           "dew_margin": "Cooling: distance to the dew point",
           "vacation_calendar": "Vacation calendar (optional)",
           "guest_calendar": "Guest calendar (optional)",
@@ -349,8 +355,7 @@
           "reason": {
             "name": "Reason",
             "state": {
-              "night_insulate": "Night: closed keeps the heat in",
-              "night": "Night",
+              "dark": "Night or dark",
               "no_sun": "No sun on the windows",
               "cloudy": "Too little sun",
               "sun_too_warm": "Sun, room warm enough",
@@ -369,6 +374,42 @@
           },
           "clouds": {
             "name": "Cloud cover (%)"
+          },
+          "windows": {
+            "name": "Windows"
+          }
+        }
+      },
+      "shading_window": {
+        "name": "Blinds recommendation window {number} ({direction})",
+        "state": {
+          "open": "Open",
+          "closed": "Closed",
+          "shade": "Shade"
+        },
+        "state_attributes": {
+          "reason": {
+            "name": "Reason",
+            "state": {
+              "dark": "Night or dark",
+              "no_sun": "No sun on the windows",
+              "cloudy": "Too little sun",
+              "sun_too_warm": "Sun, room warm enough",
+              "sun_heats": "The sun brings more than the window loses",
+              "loss_exceeds_gain": "The window loses more than the sun brings"
+            }
+          },
+          "sunny_windows": {
+            "name": "Windows in the sun"
+          },
+          "gain": {
+            "name": "Solar gain (W/m²)"
+          },
+          "loss": {
+            "name": "Heat loss (W/m²)"
+          },
+          "pending": {
+            "name": "Changes soon to"
           }
         }
       }
