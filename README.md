@@ -2,7 +2,7 @@
 
 Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (CCU/OpenCCU). Sie zeigt pro Raum, welcher Sollwert nach dem Wochenprogramm der CCU gilt und **warum**. Spätere Stufen legen Abweichungen für Anwesenheit, Fenster, PV, Urlaub und Kühlen darüber.
 
-**Stand: Stufe 4.** Die Integration rechnet, zeigt an und schreibt auf die Thermostate, aber nur in Räumen, in denen du „Auf Thermostate schreiben“ einschaltest. Anfangs ist das überall aus.
+**Stand: Stufe 5.** Die Integration rechnet, zeigt an und schreibt auf die Thermostate, aber nur in Räumen, in denen du „Auf Thermostate schreiben“ einschaltest. Anfangs ist das überall aus.
 
 ## Was sie kann
 
@@ -15,6 +15,8 @@ Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (
 - Manuelle Änderungen am Thermostat erkennen, mit wählbarem Ende, sowie Partymodus
 - Temperaturanhebung, wenn das EMS „wärmer“ meldet (PV-Überschuss oder günstiger Strom, ein gemeinsames Signal): je Raum gar nicht, immer oder nur tagsüber, als feste Anhebung oder in 1-K-Stufen bis zu einem Maximum. Die nächste Stufe kommt erst, wenn die Hälfte der angehobenen Räume ihr Ziel erreicht hat.
 - Kühlen mit eigenem Wochenprogramm P4, nie unter Taupunkt + 3 K, je Raum abschaltbar (**noch nicht am Gerät getestet**, siehe [Kühlen](#kühlen))
+- Feuchteschutz: zu feuchte, kühle Räume bleiben mindestens 18 °C warm, wenn die Luft draußen trockener ist, Lüftung, Entfeuchter und automatische Fenster laufen bei zu hoher Feuchte
+- Offset des Regel-Thermostats schreiben, wenn du es je Raum einschaltest
 - Binärsensor „Wärmepumpe: Anhebung erwünscht“, solange ein angehobener Raum sein Ziel noch nicht erreicht hat
 - Profile P2 (Arbeit/Schule) und P3 (alle weg) aus P1 berechnen
 - Raumtemperatur, Feuchte und ungünstigster Taupunkt aus mehreren Fühlern
@@ -40,6 +42,30 @@ Ob geheizt oder gekühlt wird, entscheidet die Entität unter **Konfigurieren** 
 - **Untergrenze:** Taupunkt im Raum + 3 K (unter **Konfigurieren** änderbar).
 - **Spiegelbildlich:** Abwesenheit hebt um die Absenkwerte an, das EMS-Signal senkt ab (fest oder in Stufen, bis zur Taupunktgrenze). Fenster offen, Urlaub und „weiter weg“ schalten das Kühlen praktisch ab (so warm wie erlaubt).
 - Räume mit ausgeschaltetem Schalter „Kühlen“ bleiben auf Heizen und zeigen „Kühlen aus“.
+
+## Feuchte
+
+Ab welcher relativen Feuchte ein Raum als zu feucht gilt (Vorgabe 65 %) und wie warm er dann mindestens bleibt (Vorgabe 18 °C), stellst du unter **Konfigurieren** ein, je Raum auch abweichend. Die Mindesttemperatur gilt beim Heizen, auch bei Abwesenheit, aber nur, wenn der Raum kälter als 20 °C ist (einstellbar) **und** der Taupunkt draußen niedriger ist als im Raum. Sonst bringt Heizen gegen die Feuchte nichts. Ohne Sensor für den Außentaupunkt (unter **Konfigurieren**) bleibt sie aus. Bei offenem Fenster gilt sie nicht.
+
+Je Raum kannst du Geräte gegen Feuchte auswählen:
+
+- **Entfeuchter** gehen an, solange der Raum zu feucht ist, und aus, wenn die Feuchte 5 % unter der Grenze liegt.
+- **Lüftung** ebenso, aber nur, wenn der Taupunkt draußen niedriger ist als im Raum.
+- **Automatische Fenster** öffnen nur, wenn der Taupunkt draußen niedriger ist als im Raum und es nicht regnet. Taupunkt draußen und Regensensor wählst du unter **Konfigurieren**. Ohne sie bleiben die Fenster zu. Fängt es an zu regnen, schließen sie sofort.
+
+Die Integration schaltet nur zurück, was sie selbst eingeschaltet hat, und schaltet ein Gerät höchstens alle 10 Minuten ein. Im Modus „Nur anzeigen“ passiert nichts.
+
+## Offset schreiben
+
+Der Offset-Vorschlag (Raumfühler gegen Regel-Thermostat, Median über 30 Minuten) wird geschrieben, wenn du im Raum **Offset schreiben** einschaltest. Regeln:
+
+- nur in 0,5-K-Schritten, im Bereich −3,5 bis +3,5 K
+- höchstens alle 6 Stunden und nur bei mindestens 0,5 K Abweichung
+- nicht, wenn die Fühler in den 30 Minuten um mehr als 1,5 K schwanken (Kochen, Sonne)
+- geschrieben wird `TEMPERATURE_OFFSET` im MASTER-Parametersatz, Kanal 1. Die Integration prüft vorher, ob es den Parameter gibt.
+- Am Anschlag kommt eine Meldung: Der Fühler sitzt dann vermutlich ungünstig.
+
+Der Schalter ist anfangs aus, damit bestehende Offsets (z. B. E 2 +1,5 K) nicht ungefragt überschrieben werden.
 
 ## Aktionen
 
@@ -90,6 +116,8 @@ area: e_esszimmer
 | Automatik (je Raum) | ein | Der Raum macht mit |
 | Abwesenheit berücksichtigen (je Raum) | ein | Aus: Der Raum wird bei Abwesenheit nicht abgesenkt. Eine einzelne Absenkung schaltest du mit 0 K ab. |
 | Kühlen (je Raum) | ein | Der Raum macht beim Kühlen mit |
+| Feuchteschutz (je Raum) | ein | Mindesttemperatur und Geräte gegen Feuchte |
+| Offset schreiben (je Raum, nur mit Regel-Thermostat) | aus | Schreibt den Offset-Vorschlag auf das Regel-Thermostat |
 | Watchdog-Herzschlag | aus | Meldet der CCU alle 2 Minuten, dass Home Assistant läuft |
 | Auf Thermostate schreiben (je Raum) | aus | Profile, aktives Profil und Sollwerte des Raums schreiben |
 | Bedienteil-Abgleich (je Raum) | aus | Sollwert, Modus und Boost zwischen Gruppe und Bedienteilen angleichen |

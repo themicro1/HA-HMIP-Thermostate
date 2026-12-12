@@ -9,12 +9,15 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
+    CONF_CONTROL_THERMOSTAT,
     CONF_PANELS,
     SWITCH_ABSENCE,
     SWITCH_ACTIVE,
     SWITCH_AUTOMATIC,
     SWITCH_COOLING,
     SWITCH_DISPLAY_ONLY,
+    SWITCH_HUMIDITY,
+    SWITCH_OFFSET,
     SWITCH_PANEL_SYNC,
     SWITCH_VACATION,
     SWITCH_WATCHDOG,
@@ -44,6 +47,9 @@ async def async_setup_entry(
         keys = [SWITCH_AUTOMATIC, SWITCH_WRITE, SWITCH_ABSENCE, SWITCH_COOLING]
         if room.data.get(CONF_PANELS):
             keys.append(SWITCH_PANEL_SYNC)
+        keys.append(SWITCH_HUMIDITY)
+        if room.data.get(CONF_CONTROL_THERMOSTAT):
+            keys.append(SWITCH_OFFSET)
         async_add_entities(
             [HubSwitch(hub, key, room_id) for key in keys],
             config_subentry_id=room_id,

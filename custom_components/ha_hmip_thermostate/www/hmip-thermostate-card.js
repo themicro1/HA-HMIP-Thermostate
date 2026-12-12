@@ -151,6 +151,14 @@ const TEXTS = {
     tag_vacation_cooling: "vacation",
     tag_presence_far_cooling: "far away",
     cooling_room: "Cooling",
+    step_humidity: "Humidity",
+    reason_humidity: "Too damp, at least {value}",
+    tag_humidity: "damp",
+    offset_hint_write: "The integration writes it, at most every 6 hours.",
+    humidity_devices: "Against humidity",
+    humidity_on: "on",
+    humidity_off: "off",
+    humidity_window_blocked: "Windows stay closed: air outside not drier or rain.",
     guests_here: "Guests",
     tag_surplus: "EMS warmer",
     raise: "Temperature raise",
@@ -323,6 +331,14 @@ const TEXTS = {
     tag_vacation_cooling: "Urlaub",
     tag_presence_far_cooling: "weiter weg",
     cooling_room: "Kühlen",
+    step_humidity: "Feuchte",
+    reason_humidity: "Zu feucht, mindestens {value}",
+    tag_humidity: "feucht",
+    offset_hint_write: "Die Integration schreibt ihn, höchstens alle 6 Stunden.",
+    humidity_devices: "Gegen Feuchte",
+    humidity_on: "an",
+    humidity_off: "aus",
+    humidity_window_blocked: "Fenster bleiben zu: draußen nicht trockener oder Regen.",
     guests_here: "Gäste",
     tag_surplus: "EMS wärmer",
     raise: "Temperaturanhebung",
@@ -975,8 +991,16 @@ class HmipThermostateCard extends HTMLElement {
         lines = [this._t(o.current === o.suggested ? "offset_fine" : "offset_text", values)];
         if (o.limit_reached) lines.push(this._t("offset_limit"));
       }
-      lines.push(this._t("offset_hint"));
+      lines.push(this._t(room.offset_switch ? "offset_hint_write" : "offset_hint"));
       offset = `<div><b>${this._t("offset")}</b>${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("")}</div>`;
+    }
+    const hd = room.humidity_devices;
+    if (hd) {
+      const rows = hd.devices
+        .map((d) => `<div class="row"><span>${escapeHtml(d.name)}</span><span>${this._t(d.on ? "humidity_on" : "humidity_off")}</span></div>`)
+        .join("");
+      const blocked = hd.devices.some((d) => d.kind === "window") && !hd.window_allowed;
+      offset += `<div><b>${this._t("humidity_devices")}</b>${rows}${blocked ? `<p>${escapeHtml(this._t("humidity_window_blocked"))}</p>` : ""}</div>`;
     }
     return this._fold(
       "sensors",
