@@ -60,6 +60,7 @@ from .const import (
     CONF_MIN_RADIATION,
     CONF_MODE_ENTITY,
     CONF_OUTDOOR_DEW_POINT,
+    CONF_OUTDOOR_TEMPERATURE,
     CONF_PANELS,
     CONF_PERSONS,
     CONF_RAIN_SENSOR,
@@ -72,6 +73,8 @@ from .const import (
     CONF_VACATION_CALENDAR,
     CONF_VENTILATION,
     CONF_WINDOW_DIRECTIONS,
+    CONF_WINDOW_G,
+    CONF_WINDOW_U,
     CONF_WINDOWS,
     CONF_WORK_DELTA,
     CONF_WORK_ZONES,
@@ -664,6 +667,9 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             target=target,
             radiation=number(radiation.state) if radiation else None,
             min_radiation=self.situation.value(CONF_MIN_RADIATION, data),
+            outdoor=self.outdoor_temperature(),
+            u_value=self.situation.value(CONF_WINDOW_U, data),
+            g_value=self.situation.value(CONF_WINDOW_G, data),
         )
         if result is None:
             return None
@@ -671,7 +677,38 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             "state": result.state,
             "reason": result.reason,
             "sunny_windows": list(result.sunny_windows),
+            "gain": result.gain,
+            "loss": result.loss,
         }
+
+    def outdoor_temperature(self) -> float | None:
+        """Return the temperature outside from a sensor or a weather entity.
+
+        Without a choice the first weather entity is used, e.g. Met.no.
+        """
+        entity_id = self.config_entry.options.get(CONF_OUTDOOR_TEMPERATURE)
+        if entity_id:
+            state = self.hass.states.get(entity_id)
+        else:
+            state = next(
+                iter(
+                    sorted(
+                        self.hass.states.async_all(WEATHER_DOMAIN),
+                        key=lambda s: s.entity_id,
+                    )
+                ),
+                None,
+            )
+        if not is_usable(state):
+            return None
+        if state.domain != WEATHER_DOMAIN:
+            return number(state.state)
+        value = number(state.attributes.get("temperature"))
+        if value is not None and str(
+            state.attributes.get("temperature_unit", "")
+        ).endswith("F"):
+            value = (value - 32) * 5 / 9
+        return value
 
     def outdoor_dew_point(self) -> float | None:
         """Return the dew point outside from a sensor or a weather entity."""

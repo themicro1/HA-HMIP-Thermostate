@@ -32,6 +32,9 @@ CONF_OUTDOOR_DEW_POINT: Final = "outdoor_dew_point"
 CONF_RAIN_SENSOR: Final = "rain_sensor"
 CONF_SOLAR_RADIATION: Final = "solar_radiation"
 CONF_MIN_RADIATION: Final = "min_radiation"
+CONF_OUTDOOR_TEMPERATURE: Final = "outdoor_temperature"
+CONF_WINDOW_U: Final = "window_u"
+CONF_WINDOW_G: Final = "window_g"
 CONF_WATCHDOG_MINUTES: Final = "watchdog_minutes"
 WEATHER_DOMAIN: Final = "weather"
 DEFAULT_DAY_START: Final = "06:00:00"
@@ -76,6 +79,9 @@ DEFAULTS: Final = {
     CONF_HUMIDITY_FLOOR: 18.0,
     CONF_HUMIDITY_BELOW: 20.0,
     CONF_MIN_RADIATION: 200.0,
+    # Usual double glazing; triple glazing is about 0.7 and 0.5
+    CONF_WINDOW_U: 1.3,
+    CONF_WINDOW_G: 0.6,
     CONF_WATCHDOG_MINUTES: 10.0,
     CONF_AWAY_DELAY: 0.0,
     CONF_WINDOW_DELAY: 1.0,

@@ -8,9 +8,9 @@ import pytest
 from custom_components.ha_hmip_thermostate.core.climate_math import (
     aggregate,
     dew_point,
-    weather_dew_point,
     round_step,
     suggest_offset,
+    weather_dew_point,
     worst_dew_point,
 )
 from custom_components.ha_hmip_thermostate.core.engine import Request, calculate

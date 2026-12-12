@@ -80,11 +80,14 @@ Für Räume, bei denen du die **Himmelsrichtung der Fenster** einträgst, gibt e
 
 | Lage | Empfehlung |
 |---|---|
-| Sonne auf dem Fenster, Raum braucht Wärme | auf (Sonne heizt mit) |
+| Raum braucht Wärme, Sonne bringt mehr, als das Fenster verliert | auf |
+| Raum braucht Wärme, Fenster verliert mehr, als Sonne oder Himmelslicht bringen | zu |
 | Sonne auf dem Fenster, Raum mindestens 0,5 K über Soll oder Kühlen | schattieren |
-| keine Sonne auf den Fenstern oder bewölkt | auf |
+| keine Sonne, Raum warm genug | auf |
 | Nacht beim Heizen | zu (hält die Wärme drin) |
 | Nacht beim Kühlen | auf |
+
+**Wärmebilanz je m² Fenster:** Gewinn = Sonne auf dem Fenster × g-Wert × 0,7 (Glasanteil), Verlust = U-Wert × (innen − außen). Die direkte Sonne auf das Fenster wird aus der waagerecht gemessenen Strahlung, der Sonnenhöhe und dem Einfallswinkel geschätzt (höchstens 900 W/m²). Bei Bewölkung oder ohne Sonne auf dem Fenster zählt nur das Himmelslicht (senkrechte Fenster sehen den halben Himmel). U- und g-Wert stellst du unter **Konfigurieren** ein (Vorgabe 2-fach-Verglasung: U 1,3, g 0,6; 3-fach etwa U 0,7, g 0,5), je Raum abweichend. Die Außentemperatur kommt aus einem Sensor oder einer Wetter-Entität, ohne Auswahl aus der ersten Wetter-Entität (z. B. Met.no). Ohne Strahlung oder Außentemperatur gilt die einfache Regel: Sonne auf dem Fenster heißt auf. Tageslicht wird nicht bewertet, nur Wärme. Gewinn und Verlust stehen als Attribute am Sensor.
 
 ## Aktionen
 

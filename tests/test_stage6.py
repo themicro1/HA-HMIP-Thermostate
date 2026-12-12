@@ -73,3 +73,24 @@ async def test_shading_sensor(hass, freezer, entry):
     set_climate(hass, GROUP, 20.0, "auto", current_temperature=21.0)
     await tick(hass, freezer, 6)
     assert hass.states.get("sensor.hmip_wohnen_rollo_empfehlung").state == "shade"
+
+
+def test_balance():
+    # Winter noon, sun from the south, 0 °C outside: the sun wins clearly.
+    sunny = recommend(elevation=17, radiation=300, outdoor=0.0)
+    assert sunny.state == shading.OPEN
+    assert sunny.gain > 300 and sunny.loss == 26
+    # Sun just grazing the window and a cold night outside: the loss wins.
+    grazing = recommend(
+        azimuth=100, elevation=5, radiation=210, outdoor=-15.0, u_value=2.8
+    )
+    assert grazing.reason == "loss_exceeds_gain"
+    assert grazing.state == shading.CLOSED
+    # Overcast and cold: only light from the sky
+    grey = recommend(radiation=60, outdoor=-5.0)
+    assert grey.state == shading.CLOSED
+    assert (grey.gain, grey.loss) == (13, 32)
+    # Overcast but mild: the sky light is enough.
+    assert recommend(radiation=150, outdoor=15.0).state == shading.OPEN
+    # Warm enough: the balance does not matter.
+    assert recommend(radiation=60, outdoor=-5.0, room=22.0).state == shading.OPEN

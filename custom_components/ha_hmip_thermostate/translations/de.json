@@ -52,6 +52,9 @@
           "window_directions": "Rollo: Himmelsrichtung der Fenster in Grad (Süd = 180), mehrere mit Komma, Dachfenster mit /Neigung, z. B. 180, 225/35",
           "solar_radiation": "Rollo: Sensor für die Sonnenstrahlung",
           "min_radiation": "Rollo: Sonne zählt ab dieser Strahlung",
+          "outdoor_temperature": "Rollo: Temperatur draußen, Sensor oder Wetter-Entität (leer = erste Wetter-Entität, z. B. Met.no)",
+          "window_u": "Rollo: U-Wert der Fenster (2-fach etwa 1,3, 3-fach etwa 0,7)",
+          "window_g": "Rollo: g-Wert der Fenster (2-fach etwa 0,6, 3-fach etwa 0,5)",
           "dew_margin": "Kühlen: Abstand zum Taupunkt",
           "vacation_calendar": "Urlaubskalender (optional)",
           "guest_calendar": "Gästekalender (optional)",
@@ -96,6 +99,9 @@
           "window_directions": "Rollo: Himmelsrichtung der Fenster in Grad (Süd = 180), mehrere mit Komma, Dachfenster mit /Neigung, z. B. 180, 225/35",
           "solar_radiation": "Rollo: Sensor für die Sonnenstrahlung",
           "min_radiation": "Rollo: Sonne zählt ab dieser Strahlung",
+          "outdoor_temperature": "Rollo: Temperatur draußen, Sensor oder Wetter-Entität (leer = erste Wetter-Entität, z. B. Met.no)",
+          "window_u": "Rollo: U-Wert der Fenster (2-fach etwa 1,3, 3-fach etwa 0,7)",
+          "window_g": "Rollo: g-Wert der Fenster (2-fach etwa 0,6, 3-fach etwa 0,5)",
           "dew_margin": "Kühlen: Abstand zum Taupunkt",
           "vacation_calendar": "Urlaubskalender (optional)",
           "guest_calendar": "Gästekalender (optional)",
@@ -339,11 +345,18 @@
               "no_sun": "Keine Sonne auf den Fenstern",
               "cloudy": "Zu wenig Sonne",
               "sun_too_warm": "Sonne, Raum warm genug",
-              "sun_heats": "Sonne heizt mit"
+              "sun_heats": "Sonne bringt mehr, als das Fenster verliert",
+              "loss_exceeds_gain": "Fenster verliert mehr, als die Sonne bringt"
             }
           },
           "sunny_windows": {
             "name": "Fenster in der Sonne"
+          },
+          "gain": {
+            "name": "Sonnengewinn (W/m²)"
+          },
+          "loss": {
+            "name": "Wärmeverlust (W/m²)"
           }
         }
       }

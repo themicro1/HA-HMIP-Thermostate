@@ -17,6 +17,12 @@ STATES = [OPEN, CLOSED, SHADE]
 MIN_INCIDENCE = 0.2
 # Warmer than the target by this: the room needs no sun.
 WARM_MARGIN = 0.5
+# Share of glass in the window area, the rest is frame
+GLASS_SHARE = 0.7
+# The sensors measure on a horizontal area. The direct sun on a window is
+# estimated from that, at most this much.
+MAX_DIRECT = 900.0
+MIN_SIN_ELEVATION = 0.1
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,6 +40,9 @@ class Recommendation:
     state: str
     reason: str
     sunny_windows: tuple[int, ...] = ()
+    # W per m² of window, if they could be calculated
+    gain: float | None = None
+    loss: float | None = None
 
 
 def parse_windows(text: str | None) -> list[Window]:
@@ -76,6 +85,9 @@ def recommend(
     target: float | None,
     radiation: float | None = None,
     min_radiation: float = 200.0,
+    outdoor: float | None = None,
+    u_value: float = 1.3,
+    g_value: float = 0.6,
 ) -> Recommendation | None:
     """Recommend open, closed or shade."""
     if not windows or elevation is None or azimuth is None:
@@ -90,11 +102,81 @@ def recommend(
         for i, window in enumerate(windows)
         if incidence(window, elevation, azimuth) >= MIN_INCIDENCE
     )
-    if not sunny:
-        return Recommendation(OPEN, "no_sun")
-    if radiation is not None and radiation < min_radiation:
-        return Recommendation(OPEN, "cloudy", sunny)
+    known = radiation is not None and outdoor is not None and room is not None
     warm = room is not None and target is not None and room >= target + WARM_MARGIN
+    weak = radiation is not None and radiation < min_radiation
+    if not sunny or weak:
+        reason = "cloudy" if sunny else "no_sun"
+        if cooling or warm or not known:
+            return Recommendation(OPEN, reason, sunny)
+        # Only light from the sky: does it bring more than the window loses?
+        gain, loss = diffuse_balance(
+            windows,
+            radiation,
+            room - outdoor,
+            u_value,
+            g_value,  # type: ignore[arg-type,operator]
+        )
+        if gain > loss:
+            return Recommendation(OPEN, reason, sunny, gain, loss)
+        return Recommendation(CLOSED, "loss_exceeds_gain", sunny, gain, loss)
     if cooling or warm:
         return Recommendation(SHADE, "sun_too_warm", sunny)
-    return Recommendation(OPEN, "sun_heats", sunny)
+    if not known:
+        return Recommendation(OPEN, "sun_heats", sunny)
+    # Energy balance of the sunny windows, per m² of window
+    gain, loss = balance(
+        [windows[i] for i in sunny],
+        elevation,
+        azimuth,
+        radiation,
+        room - outdoor,
+        u_value,
+        g_value,
+    )
+    if gain > loss:
+        return Recommendation(OPEN, "sun_heats", sunny, gain, loss)
+    # The blind keeps more heat in than the sun brings.
+    return Recommendation(CLOSED, "loss_exceeds_gain", sunny, gain, loss)
+
+
+def diffuse_balance(
+    windows: list[Window],
+    radiation: float,
+    difference: float,
+    u_value: float,
+    g_value: float,
+) -> tuple[float, float]:
+    """Gain from the light of the sky against the loss, in W per m² of window.
+
+    A window sees the part of the sky its tilt allows, a wall window half.
+    """
+    views = [(1 + math.cos(math.radians(w.tilt))) / 2 for w in windows]
+    gain = radiation * sum(views) / len(views) * g_value * GLASS_SHARE
+    return round(gain), round(u_value * max(0.0, difference))
+
+
+def balance(
+    windows: list[Window],
+    elevation: float,
+    azimuth: float,
+    radiation: float,
+    difference: float,
+    u_value: float,
+    g_value: float,
+) -> tuple[float, float]:
+    """Return gain and loss through the windows in W per m² of window.
+
+    Gain: direct sun on the window times g value and share of glass.
+    Loss: U value times the difference inside minus outside.
+    """
+    direct = min(
+        MAX_DIRECT,
+        radiation / max(MIN_SIN_ELEVATION, math.sin(math.radians(elevation))),
+    )
+    gains = [
+        direct * incidence(window, elevation, azimuth) * g_value * GLASS_SHARE
+        for window in windows
+    ]
+    gain = sum(gains) / len(gains) if gains else 0.0
+    return round(gain), round(u_value * max(0.0, difference))

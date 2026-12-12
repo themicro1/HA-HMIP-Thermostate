@@ -54,6 +54,7 @@ from .const import (
     CONF_MODE_ENTITY,
     CONF_NAME,
     CONF_OUTDOOR_DEW_POINT,
+    CONF_OUTDOOR_TEMPERATURE,
     CONF_PANELS,
     CONF_PERSONS,
     CONF_PREHEAT,
@@ -71,7 +72,9 @@ from .const import (
     CONF_WATCHDOG_MINUTES,
     CONF_WINDOW_DELAY,
     CONF_WINDOW_DIRECTIONS,
+    CONF_WINDOW_G,
     CONF_WINDOW_TEMPERATURE,
+    CONF_WINDOW_U,
     CONF_WINDOWS,
     CONF_WORK_DELTA,
     CONF_WORK_ZONES,
@@ -201,6 +204,9 @@ def options_schema(hass: HomeAssistant, selected: Iterable[str] = ()) -> vol.Sch
             _default(CONF_WATCHDOG_MINUTES): _number(5, 1440, 1, "min"),
             vol.Optional(CONF_SOLAR_RADIATION): _entity("sensor"),
             _default(CONF_MIN_RADIATION): _number(0, 1000, 10, "W/m²"),
+            vol.Optional(CONF_OUTDOOR_TEMPERATURE): _entity(["sensor", "weather"]),
+            _default(CONF_WINDOW_U): _number(0.5, 6, 0.1, "W/m²K"),
+            _default(CONF_WINDOW_G): _number(0.1, 0.9, 0.05, ""),
         }
     )
 
@@ -262,6 +268,8 @@ ROOM_SCHEMA = vol.Schema(
         ),
         vol.Optional(CONF_AUTO_WINDOWS): _entity("cover", multiple=True),
         vol.Optional(CONF_WINDOW_DIRECTIONS): sel.TextSelector(),
+        vol.Optional(CONF_WINDOW_U): _number(0.5, 6, 0.1, "W/m²K"),
+        vol.Optional(CONF_WINDOW_G): _number(0.1, 0.9, 0.05, ""),
     }
 )
 
