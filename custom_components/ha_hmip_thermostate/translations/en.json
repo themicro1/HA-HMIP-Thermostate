@@ -53,6 +53,7 @@
           "brightness": "Blinds: brightness sensor (empty = radiation sensor)",
           "dark_below": "Blinds: dark below (rather closed), in the unit of the sensor, default 10 W/m²",
           "bright_above": "Blinds: bright above (rather open), default 60 W/m²",
+          "window_name_words": "Blinds: own words removed from names of contacts and blinds (comma separated)",
           "dew_margin": "Cooling: distance to the dew point",
           "vacation_calendar": "Vacation calendar (optional)",
           "guest_calendar": "Guest calendar (optional)",
@@ -98,6 +99,7 @@
           "brightness": "Blinds: brightness sensor (empty = radiation sensor)",
           "dark_below": "Blinds: dark below (rather closed), in the unit of the sensor, default 10 W/m²",
           "bright_above": "Blinds: bright above (rather open), default 60 W/m²",
+          "window_name_words": "Blinds: own words removed from names of contacts and blinds (comma separated)",
           "dew_margin": "Cooling: distance to the dew point",
           "vacation_calendar": "Vacation calendar (optional)",
           "guest_calendar": "Guest calendar (optional)",
@@ -212,6 +214,7 @@
           "title": "Windows for the blinds recommendation",
           "description": "Windows entered:\n{windows}",
           "menu_options": {
+            "window_suggest": "Suggest windows from contacts and blinds of the room",
             "window_add": "Add a window",
             "window_remove": "Remove windows",
             "windows_done": "Done, save the room"
@@ -219,7 +222,9 @@
         },
         "window_add": {
           "title": "Add a window",
+          "description": "{source}",
           "data": {
+            "window_name": "Name",
             "azimuth": "Direction",
             "tilt": "Tilt",
             "glazing": "Glazing"
@@ -228,6 +233,13 @@
             "azimuth": "Where the window faces: north 0°, east 90°, south 180°, west 270°.",
             "tilt": "90° for an upright window, less for a roof window (e.g. 35°), 0° for a flat roof window.",
             "glazing": "Preset with the glazing chosen last."
+          }
+        },
+        "window_suggest": {
+          "title": "Suggest windows",
+          "description": "Found among the window contacts and blinds of the room (same area). Typical words like shutter, contact or tilted are removed from the names, the contact and the blind of the same window are combined. For every selected window the next step asks for direction, tilt and glazing.",
+          "data": {
+            "suggestions": "Create these windows"
           }
         },
         "window_remove": {
@@ -412,6 +424,39 @@
       },
       "shading_window": {
         "name": "Blinds recommendation window {number} ({direction})",
+        "state": {
+          "open": "Open",
+          "closed": "Closed",
+          "shade": "Shade"
+        },
+        "state_attributes": {
+          "reason": {
+            "name": "Reason",
+            "state": {
+              "dark": "Night or dark",
+              "no_sun": "No sun on the windows",
+              "cloudy": "Too little sun",
+              "sun_too_warm": "Sun, room warm enough",
+              "sun_heats": "The sun brings more than the window loses",
+              "loss_exceeds_gain": "The window loses more than the sun brings"
+            }
+          },
+          "sunny_windows": {
+            "name": "Windows in the sun"
+          },
+          "gain": {
+            "name": "Solar gain (W/m²)"
+          },
+          "loss": {
+            "name": "Heat loss (W/m²)"
+          },
+          "pending": {
+            "name": "Changes soon to"
+          }
+        }
+      },
+      "shading_window_named": {
+        "name": "Blinds recommendation {name}",
         "state": {
           "open": "Open",
           "closed": "Closed",

@@ -44,6 +44,9 @@ class Window:
     tilt: float = 90.0
     # Kind of glazing, None: as the room or the global setting
     glazing: str | None = None
+    name: str | None = None
+    # Contacts and blinds the window was suggested from
+    entities: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,6 +90,8 @@ def windows_of(data: Mapping[str, Any]) -> list[Window]:
                 float(item["azimuth"]) % 360,
                 float(item.get("tilt", 90.0)),
                 item.get("glazing"),
+                item.get("name"),
+                tuple(item.get("entities", ())),
             )
             for item in items
         ]
@@ -100,9 +105,19 @@ def windows_of(data: Mapping[str, Any]) -> list[Window]:
 
 def window_items(windows: list[Window]) -> list[dict[str, Any]]:
     """Return the windows as they are stored."""
-    return [
-        {"azimuth": w.azimuth, "tilt": w.tilt, "glazing": w.glazing} for w in windows
-    ]
+    items: list[dict[str, Any]] = []
+    for w in windows:
+        item: dict[str, Any] = {
+            "azimuth": w.azimuth,
+            "tilt": w.tilt,
+            "glazing": w.glazing,
+        }
+        if w.name:
+            item["name"] = w.name
+        if w.entities:
+            item["entities"] = list(w.entities)
+        items.append(item)
+    return items
 
 
 def incidence(window: Window, elevation: float, azimuth: float) -> float:

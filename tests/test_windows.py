@@ -1,9 +1,10 @@
 """Windows of a room with their own glazing, motorized windows as contacts."""
 
-from custom_components.ha_hmip_thermostate.core import shading
+from custom_components.ha_hmip_thermostate.core import shading, window_names
 from custom_components.ha_hmip_thermostate.values import window_open
 from homeassistant.core import State
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import area_registry as ar, entity_registry as er
 
 from .test_integration import auto as auto, room_of, tick
 
@@ -141,3 +142,88 @@ async def test_motorized_window_in_room(hass, freezer, auto):  # noqa: F811
     await tick(hass, freezer, 90)
     assert room_of(auto)["windows"][0]["state"] == "on"
     assert room_of(auto)["target"] == 12.0
+
+
+def test_window_names():
+    entities = [
+        ("cover.a", "O 4 Rolladen Fenster:Steuerung1"),
+        ("cover.b", "O 4 Rolladen Tür:Steuerung1"),
+        ("binary_sensor.c", "O 4 Fenster re Kontakt"),
+        ("cover.d", "Bea Roller shutter Terrasse"),
+        ("binary_sensor.e", "Terrasse geöffnet"),
+        ("cover.f", "O 4 Rolladen Fenster2:Steuerung1"),
+        ("cover.g", "Bea Jalousie"),
+    ]
+    found = window_names.suggest(entities, remove=["Bea"], fallback="Fenster")
+    assert [(s.name, s.entity_ids) for s in found] == [
+        ("Fenster re", ["cover.a", "binary_sensor.c"]),
+        ("Tür", ["cover.b"]),
+        ("Terrasse", ["cover.d", "binary_sensor.e"]),
+        ("Fenster2", ["cover.f"]),
+        ("Fenster 1", ["cover.g"]),
+    ]
+    # Windows entered already are not suggested again.
+    found = window_names.suggest(entities[:3], known=["Fenster re"])
+    assert [s.name for s in found] == ["Tür"]
+    # Own words
+    assert (
+        window_names.clean("Wohnen Markise Süd Antrieb", ["Wohnen"], ["Antrieb"])
+        == "Süd"
+    )
+    assert window_names.same("Terasse", "Terassentür")
+    assert not window_names.same("Fenster", "Tür")
+
+
+async def test_suggest_windows(hass, freezer, entry):
+    room = next(iter(entry.subentries.values()))
+    areas = ar.async_get(hass)
+    area = areas.async_get_or_create("1 - Wohnen")
+    hass.config_entries.async_update_subentry(
+        entry, room, data={**room.data, "area": area.id}
+    )
+    registry = er.async_get(hass)
+    for domain, key, name, device_class in (
+        ("cover", "shutter", "Wohnen Rollladen Süd", "shutter"),
+        ("binary_sensor", "contact", "Wohnen Süd Kontakt", "window"),
+        ("cover", "garage", "Garage", "garage"),
+    ):
+        entity = registry.async_get_or_create(
+            domain, "test", key, suggested_object_id=key
+        )
+        registry.async_update_entity(entity.entity_id, area_id=area.id)
+        hass.states.async_set(
+            entity.entity_id,
+            "closed",
+            {"friendly_name": name, "device_class": device_class},
+        )
+    await hass.async_block_till_done()
+    flow, result, room = await _reconfigure(
+        hass, entry, {"edit_windows": True, "area": area.id}
+    )
+    assert result["menu_options"][0] == "window_suggest"
+    result = await flow.async_configure(
+        result["flow_id"], {"next_step_id": "window_suggest"}
+    )
+    options = result["data_schema"].schema
+    key = next(k for k in options if k == "suggestions")
+    assert key.default() == ["0"]
+    result = await flow.async_configure(result["flow_id"], {"suggestions": ["0"]})
+    assert result["step_id"] == "window_add"
+    default = next(
+        k for k in result["data_schema"].schema if k == "window_name"
+    ).default()
+    assert default == "Süd"
+    result = await flow.async_configure(
+        result["flow_id"],
+        {"window_name": "Süd", "azimuth": 180, "tilt": 90, "glazing": "double"},
+    )
+    # Nothing left to suggest
+    assert "window_suggest" not in result["menu_options"]
+    assert "Süd" in result["description_placeholders"]["windows"]
+    result = await flow.async_configure(
+        result["flow_id"], {"next_step_id": "windows_done"}
+    )
+    await hass.async_block_till_done()
+    item = entry.subentries[room.subentry_id].data["window_list"][0]
+    assert item["name"] == "Süd"
+    assert sorted(item["entities"]) == ["binary_sensor.contact", "cover.shutter"]
