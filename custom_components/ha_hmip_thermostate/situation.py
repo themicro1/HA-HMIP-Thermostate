@@ -254,6 +254,9 @@ class Situation:
             ) == value:
                 # The panel only follows the group.
                 continue
+            if self._window_open(sub.data, now, delayed=False):
+                # The thermostat lowers itself for the open window: not manual.
+                continue
             planned = self._planned(group, now)
             if not planned:
                 continue
@@ -548,11 +551,18 @@ class Situation:
             return None
         return party
 
-    def _window_open(self, data: Mapping[str, Any], now: datetime) -> bool:
-        delay = timedelta(minutes=self.value(CONF_WINDOW_DELAY, data))
+    def _contacts(self, data: Mapping[str, Any]) -> list[str]:
+        """Return the contacts of a room: entered ones and those linked in the CCU."""
+        linked = self._hub.falmot.contacts(self._hub._thermostats(data))  # noqa: SLF001
+        return [*data.get(CONF_WINDOWS, []), *linked]
+
+    def _window_open(
+        self, data: Mapping[str, Any], now: datetime, delayed: bool = True
+    ) -> bool:
+        delay = timedelta(minutes=self.value(CONF_WINDOW_DELAY, data) if delayed else 0)
         return any(
             (state := self.hass.states.get(e)) is not None
             and window_open(state)
             and now - state.last_changed >= delay
-            for e in data.get(CONF_WINDOWS, [])
+            for e in self._contacts(data)
         )

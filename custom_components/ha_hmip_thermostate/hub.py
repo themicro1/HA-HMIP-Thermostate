@@ -244,7 +244,11 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
     def _on_falmot(self) -> None:
         """Follow the modes of the actuators found."""
         self._stop_falmot_tracker()
-        if entities := self.falmot.entities:
+        # The actuators and the window contacts linked in the CCU
+        entities = {*self.falmot.entities}
+        for sub in self.rooms.values():
+            entities.update(self.falmot.contacts(self._thermostats(sub.data)))
+        if entities := sorted(entities):
             self._falmot_tracker = async_track_state_change_event(
                 self.hass, entities, self._on_state
             )
@@ -1064,7 +1068,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
                         else None
                     ),
                 }
-                for e in data.get(CONF_WINDOWS, [])
+                for e in self.situation._contacts(data)  # noqa: SLF001
             ],
             "temperature": temperature,
             "humidity": humidity,
