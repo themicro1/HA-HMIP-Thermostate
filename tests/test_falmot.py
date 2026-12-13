@@ -172,3 +172,64 @@ async def test_contacts_linked_in_the_ccu(hass, entry):
         result["flow_id"], {"next_step_id": "window_sensors"}
     )
     assert "Kontakt" in result["description_placeholders"]["source"]
+
+
+async def test_open_linked_window_is_not_manual(hass, freezer, entry):
+    """The CCU lowers the group for a linked contact: that is no manual change."""
+    from .conftest import GROUP
+    from .test_integration import room_of, tick
+
+    freezer.move_to("2026-12-11 11:00:00+00:00")
+    hub = entry.runtime_data
+
+    async def peers(call):
+        return {"001CE4099DBF2A": ["00109D89A43CC6:1"]}
+
+    hass.services.async_register(
+        "homematicip_local",
+        "get_link_peers",
+        peers,
+        supports_response=SupportsResponse.ONLY,
+    )
+    owner = MockConfigEntry(domain="homematicip_local")
+    owner.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=owner.entry_id, identifiers={("homematicip_local", "panel")}
+    )
+    hass.states.async_remove(PANEL)
+    er.async_get(hass).async_get_or_create(
+        "climate",
+        "homematicip_local",
+        "panel",
+        device_id=device.id,
+        suggested_object_id="panel",
+    )
+    set_climate(hass, PANEL, 20.0, address="001CE4099DBF2A:1")
+    set_climate(hass, GROUP, 20.0, state="auto")
+    hass.states.async_set(
+        "binary_sensor.contact",
+        "off",
+        {"device_class": "window", "address": "00109D89A43CC6:1"},
+    )
+    await hub.falmot.async_refresh()
+    await tick(hass, freezer, 61)
+    # Opened: the CCU sets the window temperature at once.
+    hass.states.async_set(
+        "binary_sensor.contact",
+        "on",
+        {"device_class": "window", "address": "00109D89A43CC6:1"},
+    )
+    set_climate(hass, GROUP, 12.0, state="auto")
+    await tick(hass, freezer, 61)
+    room = room_of(entry)
+    assert room["reason"] == "window"
+    assert "binary_sensor.contact" in [w["entity_id"] for w in room["windows"]]
+    # Closed again: back to the plan, nothing manual left.
+    hass.states.async_set(
+        "binary_sensor.contact",
+        "off",
+        {"device_class": "window", "address": "00109D89A43CC6:1"},
+    )
+    set_climate(hass, GROUP, 20.0, state="auto")
+    await tick(hass, freezer, 61)
+    assert room_of(entry)["reason"] == "plan"
