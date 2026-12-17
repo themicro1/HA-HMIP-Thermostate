@@ -17,6 +17,7 @@ from .const import (
     SWITCH_AUTOMATIC,
     SWITCH_COOLING,
     SWITCH_DISPLAY_ONLY,
+    SWITCH_HIDE,
     SWITCH_HUMIDITY,
     SWITCH_OFFSET,
     SWITCH_PANEL_SYNC,
@@ -42,6 +43,7 @@ async def async_setup_entry(
             SWITCH_DISPLAY_ONLY,
             SWITCH_VACATION,
             SWITCH_WATCHDOG,
+            SWITCH_HIDE,
         )
     )
     for room_id, room in hub.rooms.items():
@@ -67,6 +69,7 @@ CONFIG_SWITCHES = {
     SWITCH_HUMIDITY,
     SWITCH_OFFSET,
     SWITCH_WATCHDOG,
+    SWITCH_HIDE,
 }
 
 

@@ -95,6 +95,7 @@ from .const import (
     SWITCH_COOLING,
     SWITCH_DEFAULTS,
     SWITCH_DISPLAY_ONLY,
+    SWITCH_HIDE,
     SWITCH_HUMIDITY,
     SWITCH_OFFSET,
     SWITCH_PANEL_SYNC,
@@ -105,6 +106,7 @@ from .const import (
 )
 from .core import climate_math, engine, profiles, schedule, shading
 from .falmot import Falmot
+from .hiding import Hider
 from .humidity import Humidity
 from .situation import Situation
 from .values import is_usable, number, window_open
@@ -161,6 +163,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         self.writer = Writer(hass, self)
         self.watchdog = Watchdog(hass, self)
         self.humidity = Humidity(hass, self)
+        self.hider = Hider(hass, self)
         # Heating or cooling of the floor heating actuators
         self.falmot = Falmot(hass, self._on_falmot)
         self._falmot_tracker: Callable[[], None] | None = None
@@ -195,6 +198,8 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         """Change and store a switch."""
         self._switches[self._switch_id(key, room_id)] = on
         await self._store.async_save(self._switches)
+        if key == SWITCH_HIDE:
+            await self.hider.async_apply(on)
         self.recalculate()
 
     # --- Life cycle ---------------------------------------------------------
@@ -233,6 +238,12 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         # The links of the actuators are known only once everything runs.
         self.config_entry.async_on_unload(self.falmot.async_start())
         self.config_entry.async_on_unload(self._stop_falmot_tracker)
+        # The thermostats of the groups are known only once everything runs.
+        self.config_entry.async_create_background_task(
+            self.hass,
+            self.hider.async_apply(self.switch(SWITCH_HIDE)),
+            "hide thermostats",
+        )
         self.recalculate()
 
     @callback

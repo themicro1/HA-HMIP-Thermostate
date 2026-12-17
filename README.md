@@ -89,6 +89,20 @@ Dazu gibt es je Raum den Sensor **Ventilöffnung** (größter Wert, Attribut `so
 
 Homematic IP Local legt die Ventil-Sensoren von Gruppen und TRVs **deaktiviert** an. Ist im Raum nur ein deaktivierter Sensor zu finden, sagt die Karte, welcher, damit du ihn dort aktivieren kannst.
 
+## Klima-Entität je Raum
+
+Jeder Raum hat eine eigene Klima-Entität auf seinem Gerät „HMIP <Raum>“. Antippen öffnet den Thermostat-Dialog von Home Assistant mit Ring, Soll − / + und Modus.
+
+- **Ist:** Temperatur und Feuchte aus den Fühlern des Raums, wie auf der Karte.
+- **Soll:** was die Integration für den Raum will. Schreibt sie im Raum nicht, das Soll der Heizungsgruppe.
+- **Heizt/Kühlt/Ruht:** aus der Ventilöffnung, ohne Ventilwert aus der Gruppe.
+- **Soll ändern:** wie eine manuelle Änderung auf der Karte, mit denselben Endbedingungen (Stunden, Schaltpunkt, Abwesenheit). Darf die Integration im Raum nicht schreiben, geht der Wert direkt an die Heizungsgruppe, wie in der HmIP-App.
+- **Modi:** *Auto* = Plan, eine manuelle Änderung oder Party endet. *Heizen* (beim Kühlen *Kühlen*) hält das aktuelle Soll fest. *Aus* schaltet die Heizungsgruppe aus.
+- **Preset:** nur *Boost*, an die Gruppe durchgereicht. Die Wochenprogramme schaltet die Integration selbst.
+- Attribute: `reason` (Grund), `until` (bis wann), `device_target` (Soll an der Gruppe), `writing`.
+
+**HmIP-Thermostate ausblenden** (Schalter, anfangs ein): Heizungsgruppen und Thermostate der Räume werden in Home Assistant ausgeblendet (nicht im automatischen Bereichs-Dashboard) und Assist, Alexa und Google nicht mehr angeboten. So gibt es je Bereich nur noch die Klima-Entität des Raums. Geändert wird nur, was die Integration selbst geändert hat: Ein Thermostat, das du selbst ausgeblendet oder nicht freigegeben hast, bleibt so. Schalter aus oder Integration entfernen macht alles rückgängig. Die Integration selbst liest und schreibt die Thermostate weiter.
+
 ## Offset schreiben
 
 Der Offset-Vorschlag (Raumfühler gegen Regel-Thermostat, Median über 30 Minuten) wird geschrieben, wenn du im Raum **Offset schreiben** einschaltest. Regeln:
@@ -239,6 +253,7 @@ Ohne Ventilwert zählt der Abstand von Raumtemperatur und Soll: ab 0,3 K „heiz
 | Kühlen (je Raum) | ein | Der Raum macht beim Kühlen mit |
 | Feuchteschutz (je Raum) | ein | Mindesttemperatur und Geräte gegen Feuchte |
 | Offset schreiben (je Raum, nur mit Regel-Thermostat) | aus | Schreibt den Offset-Vorschlag auf das Regel-Thermostat |
+| HmIP-Thermostate ausblenden | ein | Gruppen und Thermostate der Räume ausblenden und Sprachassistenten nicht anbieten, rückgängig mit aus |
 | Watchdog-Herzschlag | aus | Meldet der CCU alle 2 Minuten, dass Home Assistant läuft |
 | Auf Thermostate schreiben (je Raum) | aus | Profile, aktives Profil und Sollwerte des Raums schreiben |
 | Bedienteil-Abgleich (je Raum) | aus | Sollwert, Modus und Boost zwischen Gruppe und Bedienteilen angleichen |
