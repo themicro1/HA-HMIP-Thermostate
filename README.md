@@ -24,7 +24,8 @@ Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (
 - Offset-Vorschlag für den Regelfühler (nur Anzeige)
 - Ventilöffnung je Raum aus Heizungsgruppe, Fußbodenheizungsaktor (FALMOT) und Heizkörperthermostaten (nur Anzeige), siehe [Ventilöffnung](#ventilöffnung)
 - Abgleich von Bedienteilen (Thermostate außerhalb der Gruppe) in beide Richtungen: Sollwert, Modus und Boost, anfangs aus
-- Karten für das ganze Haus und für einen Raum
+- Karten für das ganze Haus und für einen Raum, kompakt mit Zahnrad, farbig markiert nach Abweichung und Heizleistung, siehe [Karten](#karten)
+- Wochenprogramme P1 und P4 direkt in der Raumkarte bearbeiten, P4 aus P1 mit wählbarer Differenz füllen
 - Deutsch und Englisch
 
 Zonen, Werte und Uhrzeiten stehen unter **Konfigurieren**, Abweichungen je Raum unter „Raum ändern“.
@@ -52,7 +53,7 @@ Ob ein Raum heizt oder kühlt, entscheidet je Raum (Raum ändern → Kühlen):
 
 Beim Kühlen gilt:
 
-- **Grundwert ist P4.** Du pflegst P4 in der CCU wie P1. Zum Start füllt die Aktion `ha_hmip_thermostate.fill_cooling_profile` P4 einmalig mit P1 + 2 K, in der Gruppe und in den Bedienteilen. Danach bleibt P4 unberührt, nur die Bedienteile bekommen Änderungen der Gruppe.
+- **Grundwert ist P4.** Du pflegst P4 in der CCU oder in der Raumkarte wie P1. Zum Start füllt die Aktion `ha_hmip_thermostate.fill_cooling_profile` (oder in der Raumkarte „P1 → P4 mit Differenz …“) P4 mit P1 plus einer Differenz (Vorgabe 2 K), in der Gruppe und in den Bedienteilen. Danach bleibt P4 unberührt, nur die Bedienteile bekommen Änderungen der Gruppe.
 - **Umschalten (ohne FALMOT):** In Räumen mit „Auf Thermostate schreiben“ stellt die Integration Gruppe und Bedienteile auf Kühlen (Parameter HEATING_COOLING) und aktiviert P4. Zurück beim Heizen entsprechend.
 - **Untergrenze:** Taupunkt im Raum + 3 K (unter **Konfigurieren** änderbar).
 - **Spiegelbildlich:** Abwesenheit hebt um die Absenkwerte an, das EMS-Signal senkt ab (fest oder in Stufen, bis zur Taupunktgrenze). Fenster offen, Urlaub und „weiter weg“ schalten das Kühlen praktisch ab (so warm wie erlaubt).
@@ -192,8 +193,39 @@ area: e_esszimmer
 | Option | Bedeutung |
 |---|---|
 | `area` | Bereich. Bei einem offenen Raum passt jeder seiner Bereiche. |
-| `compact: true` | Zeigt nur eine Kachel, die Einzelheiten erscheinen beim Antippen. |
+| `compact: true` | Kompakte Karte: Ist, Soll mit − / +, Grund, Feuchte, Ventil, Automatik. Das Zahnrad dreht sie auf die Einstellungen des Raums, „Details“ öffnet die ganze Raumansicht. |
 | `room` | Statt `area`: Name oder Kürzel des Raums, falls ein Bereich mehrere Räume hat. |
+
+## Karten
+
+**Markierung:** Jede Raumkachel, die kompakte Karte und der Kopf der Raumansicht sind dezent markiert.
+
+| Rand | Bedeutung |
+|---|---|
+| unauffällig | Soll wie im Plan |
+| blau | abgesenkt (Arbeit/Schule, alle weg, weiter weg, Urlaub …) |
+| orange | erhöht (EMS wärmer, Vorheizen, Feuchteschutz …) |
+| lila | manuell, übersteuert oder Party |
+| türkis | Fenster offen |
+| rot gestrichelt | Störung: keine Werte, kein Wochenprogramm, am Gerät aus |
+
+Abgesenkt und erhöht vergleichen Soll und Plan, beim Kühlen also mit P4.
+
+| Hintergrund | Bedeutung |
+|---|---|
+| kräftig orange | heizt stark: Ventil ab 60 % |
+| leicht orange | heizt: Ventil ab 5 % |
+| neutral | tut nichts |
+| leicht blau | kühlt: Ventil ab 5 % |
+| kräftig blau | kühlt stark: Ventil ab 60 % |
+
+Ohne Ventilwert zählt der Abstand von Raumtemperatur und Soll: ab 0,3 K „heizt“ (bzw. „kühlt“), ab 1,5 K „stark“. Der Zustand steht zusätzlich als Text auf der Karte, unten zeigt ein Balken den größten Ventilwert.
+
+**Kompakte Karte:** − und + stellen eine manuelle Übersteuerung ein. Sie wird 1,5 Sekunden nach dem letzten Tippen gesendet und gilt bis zu den Bedingungen unter „Manuell und Party“. Hinter dem Zahnrad liegen die Schalter des Raums (Auf Thermostate schreiben, Abwesenheit, Feuchteschutz, Kühlen, Bedienteil-Abgleich, Offset schreiben) und die Temperaturanhebung.
+
+**Wochenprogramm bearbeiten:** Unter „Zeitplan“ einen Tag antippen. Je Zeitraum lassen sich das Ende (5-Minuten-Raster) und die Temperatur ändern, Zeiträume teilen oder löschen (höchstens 13 je Tag) und der Tag auf andere Tage übernehmen. „In CCU speichern“ schreibt das ganze Wochenprogramm in die Gruppe und ihre Bedienteile, auch wenn „Auf Thermostate schreiben“ aus ist: Es ist eine ausdrückliche Änderung von dir. P2 und P3 rechnet die Integration danach wie gewohnt neu. In Räumen mit dem Schalter „Kühlen“ gibt es die Reiter P1 und P4 und den Knopf **P1 → P4 mit Differenz …**: Differenz in 0,5-K-Schritten wählen, Vorschau für heute ansehen, dann „P4 überschreiben“. Jedes Speichern ist viel Funkverkehr (Duty Cycle), deshalb nur gezielt speichern.
+
+**Geräteseite in Home Assistant:** Selten gebrauchte Schalter stehen unter „Konfiguration“, der Taupunkt unter „Diagnose“. Beides ist auf der Geräteseite eingeklappt und erscheint nicht als Kachel im automatischen Bereichs-Dashboard. Vorne bleiben Automatik, Temperaturanhebung, Soll, Grund, Ventilöffnung und die Empfehlungen.
 
 ## Schalter
 

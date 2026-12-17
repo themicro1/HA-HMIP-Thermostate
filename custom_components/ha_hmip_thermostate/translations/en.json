@@ -590,11 +590,15 @@
     },
     "fill_cooling_profile": {
       "name": "Fill cooling program P4",
-      "description": "Writes P1 plus 2 K once as cooling program P4 to the group and panels. Then you keep P4 in the CCU.",
+      "description": "Writes P1 plus a difference (2 K by default) as cooling profile P4 to the group and the panels. Replaces the previous P4.",
       "fields": {
         "device_id": {
           "name": "Room",
           "description": "Device of the room."
+        },
+        "delta": {
+          "name": "Difference",
+          "description": "How much warmer P4 is than P1."
         }
       }
     },

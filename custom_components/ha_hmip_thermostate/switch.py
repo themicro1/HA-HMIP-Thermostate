@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -56,8 +57,27 @@ async def async_setup_entry(
         )
 
 
+# Set once per room and rarely changed: on the device page under
+# "Configuration", not as tiles on the dashboard of the area.
+CONFIG_SWITCHES = {
+    SWITCH_WRITE,
+    SWITCH_ABSENCE,
+    SWITCH_COOLING,
+    SWITCH_PANEL_SYNC,
+    SWITCH_HUMIDITY,
+    SWITCH_OFFSET,
+    SWITCH_WATCHDOG,
+}
+
+
 class HubSwitch(HubEntity, SwitchEntity):
     """Switch stored by the hub, so it survives a restart."""
+
+    def __init__(self, hub: Any, key: str, room_id: str | None = None) -> None:
+        """Initialize."""
+        super().__init__(hub, key, room_id)
+        if key in CONFIG_SWITCHES:
+            self._attr_entity_category = EntityCategory.CONFIG
 
     @property
     def is_on(self) -> bool:

@@ -37,7 +37,7 @@ const TEXTS = {
     choose_area: "Please choose an area in the card settings.",
     no_room: "No room is set up in this area.",
     conf_area: "Area",
-    conf_compact: "Compact, details on tap",
+    conf_compact: "Compact with gear, more under “Details”",
     reason_plan: "Schedule {plan}",
     reason_manual: "Schedule {plan} · manual at the device {device}",
     reason_off: "Switched off at the device",
@@ -197,6 +197,54 @@ const TEXTS = {
     windows: "Windows",
     window_on: "open",
     window_off: "closed",
+    act_idle: "idle",
+    act_heat1: "heating",
+    act_heat2: "heating hard",
+    act_cool1: "cooling",
+    act_cool2: "cooling hard",
+    settings: "Settings",
+    details: "Details",
+    automatic: "Automatic",
+    lower: "Lower target",
+    higher: "Raise target",
+    sw_write: "Write to the thermostats",
+    sw_write_hint: "otherwise display only",
+    sw_absence: "Consider absence",
+    sw_absence_hint: "work/school, everybody away",
+    sw_humidity: "Humidity protection",
+    sw_humidity_hint: "minimum temperature when too damp",
+    sw_cooling: "Cooling",
+    sw_cooling_hint: "the room may cool (P4)",
+    sw_panel_sync: "Panel sync",
+    sw_panel_sync_hint: "panels outside the group",
+    sw_offset_write: "Write offset",
+    sw_offset_write_hint: "of the control thermostat",
+    room_settings: "Sensors, windows and limits: Settings › Devices › HA HMIP Thermostate › Change room",
+    tab_p1: "P1 heating",
+    tab_p4: "P4 cooling",
+    edit_hint: "Tap a day to edit it.",
+    edit_day: "Edit {d} · {p}",
+    split: "Split a period",
+    remove: "Remove period",
+    warmer: "warmer",
+    colder: "colder",
+    until_time: "until",
+    copy_to: "Also use for these days",
+    discard: "Discard",
+    save: "Save to the CCU",
+    saving: "Saving …",
+    writes_group: "Writes to the group.",
+    writes_panels: "Writes to the group and {n} panels.",
+    writes_panel_one: "Writes to the group and its panel.",
+    too_many: "At most 13 periods per day.",
+    no_p4: "P4 is empty or not readable yet.",
+    fill_open: "P1 → P4 with difference …",
+    fill_title: "Fill P4 from P1",
+    fill_hint: "Fills the cooling program P4 from P1, shifted by the difference. Replaces the previous P4.",
+    fill_preview: "Preview {d}",
+    fill_go: "Replace P4",
+    difference: "Difference",
+    cancel: "Cancel",
   },
   de: {
     title: "HMIP Thermostate",
@@ -228,7 +276,7 @@ const TEXTS = {
     choose_area: "Bitte in den Karteneinstellungen einen Bereich auswählen.",
     no_room: "In diesem Bereich ist kein Raum eingerichtet.",
     conf_area: "Bereich",
-    conf_compact: "Kompakt, Einzelheiten beim Antippen",
+    conf_compact: "Kompakt mit Zahnrad, Einzelheiten unter „Details“",
     reason_plan: "Plan {plan}",
     reason_manual: "Plan {plan} · am Gerät manuell {device}",
     reason_off: "Am Gerät ausgeschaltet",
@@ -388,6 +436,54 @@ const TEXTS = {
     windows: "Fenster",
     window_on: "offen",
     window_off: "zu",
+    act_idle: "tut nichts",
+    act_heat1: "heizt",
+    act_heat2: "heizt stark",
+    act_cool1: "kühlt",
+    act_cool2: "kühlt stark",
+    settings: "Einstellungen",
+    details: "Details",
+    automatic: "Automatik",
+    lower: "Soll senken",
+    higher: "Soll erhöhen",
+    sw_write: "Auf Thermostate schreiben",
+    sw_write_hint: "sonst nur anzeigen",
+    sw_absence: "Abwesenheit berücksichtigen",
+    sw_absence_hint: "Arbeit/Schule, alle weg",
+    sw_humidity: "Feuchteschutz",
+    sw_humidity_hint: "Mindesttemperatur, wenn zu feucht",
+    sw_cooling: "Kühlen",
+    sw_cooling_hint: "Raum darf kühlen (P4)",
+    sw_panel_sync: "Bedienteil-Abgleich",
+    sw_panel_sync_hint: "Bedienteile außerhalb der Gruppe",
+    sw_offset_write: "Offset schreiben",
+    sw_offset_write_hint: "des Regel-Thermostats",
+    room_settings: "Fühler, Fenster und Grenzen: Einstellungen › Geräte › HA HMIP Thermostate › Raum ändern",
+    tab_p1: "P1 Heizen",
+    tab_p4: "P4 Kühlen",
+    edit_hint: "Tag antippen zum Bearbeiten.",
+    edit_day: "{d} bearbeiten · {p}",
+    split: "Zeitraum teilen",
+    remove: "Zeitraum löschen",
+    warmer: "wärmer",
+    colder: "kälter",
+    until_time: "bis",
+    copy_to: "Auch für diese Tage übernehmen",
+    discard: "Verwerfen",
+    save: "In CCU speichern",
+    saving: "Speichert …",
+    writes_group: "Schreibt in die Gruppe.",
+    writes_panels: "Schreibt in die Gruppe und {n} Bedienteile.",
+    writes_panel_one: "Schreibt in die Gruppe und ihr Bedienteil.",
+    too_many: "Höchstens 13 Zeiträume je Tag.",
+    no_p4: "P4 ist noch leer oder nicht lesbar.",
+    fill_open: "P1 → P4 mit Differenz …",
+    fill_title: "P4 aus P1 füllen",
+    fill_hint: "Füllt das Kühlprogramm P4 aus P1, um die Differenz verschoben. Überschreibt das bisherige P4.",
+    fill_preview: "Vorschau {d}",
+    fill_go: "P4 überschreiben",
+    difference: "Differenz",
+    cancel: "Abbrechen",
   },
 };
 
@@ -395,9 +491,11 @@ const STYLE = `
 :host { display: block; color: var(--primary-text-color);
   --up: #e67700; --up-bg: rgba(240,140,0,.16); --down: #1c7ed6; --down-bg: rgba(77,171,247,.18);
   --ok: #2b8a3e; --ok-bg: rgba(64,192,87,.16); --bad: #e03131; --bad-bg: rgba(224,49,49,.14);
-  --man: #7048e8; --man-bg: rgba(112,72,232,.15);
+  --man: #7048e8; --man-bg: rgba(112,72,232,.15); --win: #0c8599; --win-bg: rgba(21,170,191,.15);
+  --heat: #f08c00; --cool: #1c7ed6;
   --soft: var(--secondary-background-color); --muted: var(--secondary-text-color); }
-:host([dark]) { --up: #ffa94d; --down: #74c0fc; --ok: #69db7c; --bad: #ff8787; --man: #b197fc; }
+:host([dark]) { --up: #ffa94d; --down: #74c0fc; --ok: #69db7c; --bad: #ff8787; --man: #b197fc; --win: #66d9e8;
+  --heat: #ff922b; --cool: #4dabf7; }
 * { box-sizing: border-box; }
 .page { display: flex; flex-direction: column; gap: 16px; padding: 4px; }
 header.top { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: flex-end; }
@@ -421,8 +519,58 @@ p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
 .man { color: var(--man); background: var(--man-bg); }
 button { font: inherit; color: inherit; text-align: left; cursor: pointer; }
 button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
-.room { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 14px; border-top: 4px solid var(--divider-color); }
-.room.alarm { border-top-color: var(--bad); } .room.manual { border-top-color: var(--man); }
+.room { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 14px; overflow: hidden; }
+/* Edge: why the target differs from the plan. Background: what the valves do. */
+.marked { border-width: 2px; }
+.edge-down { border-color: var(--down); } .edge-up { border-color: var(--up); } .edge-man { border-color: var(--man); }
+.edge-win { border-color: var(--win); } .edge-bad { border-color: var(--bad); border-style: dashed; }
+.heat1 { --tint: rgba(255,140,0,.08); } .heat2 { --tint: rgba(255,140,0,.18); }
+.cool1 { --tint: rgba(64,150,255,.09); } .cool2 { --tint: rgba(64,150,255,.19); }
+.heat1, .heat2, .cool1, .cool2 { background: linear-gradient(var(--tint), var(--tint)), var(--ha-card-background, var(--card-background-color)); }
+.doing { font-size: 12px; color: var(--muted); } .doing b { font-weight: 600; }
+.heat1 .doing b, .heat2 .doing b { color: var(--heat); } .cool1 .doing b, .cool2 .doing b { color: var(--cool); }
+.vbar { display: block; height: 4px; margin: 2px -16px -14px; background: var(--soft); }
+.vbar i { display: block; height: 100%; background: var(--muted); }
+.heat1 .vbar i, .heat2 .vbar i { background: var(--heat); } .cool1 .vbar i, .cool2 .vbar i { background: var(--cool); }
+.tag.win { color: var(--win); background: var(--win-bg); }
+/* Compact card */
+.face { gap: 12px; }
+.face .head { align-items: center; } .face .head > b { flex: 1; min-width: 0; }
+.icon { flex: none; width: 44px; height: 44px; margin: -10px -12px -10px 0; border: 0; background: none; color: var(--muted); display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+.dial { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dial small { display: block; font-size: 12px; color: var(--muted); }
+.dial .ist { font-size: 34px; font-weight: 600; line-height: 1.1; white-space: nowrap; }
+.set { display: flex; align-items: center; gap: 8px; }
+.set > div { text-align: center; min-width: 72px; } .set b { font-size: 24px; color: var(--primary-color); white-space: nowrap; }
+.round { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--divider-color); background: var(--soft); font-size: 22px; line-height: 1; text-align: center; padding: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; } .chips span { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--soft); }
+.quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.quick button { min-height: 44px; border-radius: 10px; border: 0; background: var(--soft); font-weight: 600; font-size: 13px; text-align: center; }
+.quick button[aria-pressed="true"] { background: color-mix(in srgb, var(--primary-color) 18%, transparent); color: var(--primary-color); }
+.sw { display: flex; align-items: center; gap: 12px; min-height: 48px; width: 100%; border: 0; background: none; padding: 0; }
+.sw > span:first-child { flex: 1; display: flex; flex-direction: column; } .sw small { font-size: 12px; color: var(--muted); }
+.track { flex: none; width: 40px; height: 22px; border-radius: 999px; background: var(--divider-color); position: relative; }
+.track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--muted); transition: left .15s; }
+.sw[aria-checked="true"] .track { background: color-mix(in srgb, var(--primary-color) 45%, transparent); }
+.sw[aria-checked="true"] .track::after { left: 20px; background: var(--primary-color); }
+@media (prefers-reduced-motion: reduce) { .track::after { transition: none; } }
+/* Week program editor */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tabs button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--soft); font-size: 13px; }
+.tabs button[aria-pressed="true"] { background: var(--primary-color); color: var(--text-primary-color, #fff); font-weight: 600; }
+.week button.dayname { border: 0; background: none; padding: 0; font-size: 13px; min-height: 30px; }
+.week button.day { border: 0; padding: 0; width: 100%; }
+.week .picked { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+.blocks { display: flex; flex-direction: column; gap: 6px; }
+.block { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+.block .from { width: 48px; color: var(--muted); } .block .temp { width: 56px; text-align: center; font-weight: 600; }
+.block input[type="time"].field, .block .end { width: 132px; } .block .end { padding-left: 11px; }
+.small { width: 36px; height: 36px; font-size: 18px; }
+.days { display: flex; flex-wrap: wrap; gap: 6px; }
+.days button { min-width: 44px; min-height: 36px; border-radius: 8px; border: 0; background: var(--soft); text-align: center; font-size: 13px; }
+.days button[aria-pressed="true"] { background: color-mix(in srgb, var(--primary-color) 20%, transparent); color: var(--primary-color); font-weight: 600; }
+.go { border: 0; background: var(--primary-color); color: var(--text-primary-color, #fff); border-radius: 10px; padding: 8px 16px; min-height: 44px; font-weight: 600; }
+.box { border: 1px solid var(--divider-color); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .head b { font-size: 15px; } .code { font-size: 12px; color: var(--muted); }
 .vals { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
@@ -473,12 +621,62 @@ const escapeHtml = (value) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
   );
 
+const WEEKDAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
+const GEAR = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`;
+
+const toMinutes = (value) => {
+  const [h, m] = String(value).split(":");
+  return Number(h) * 60 + Number(m);
+};
+const hhmm = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+const half = (value) => Math.round(value * 2) / 2;
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+
+/* The gapless blocks [start, end, temperature] of a day of a CCU week
+   program, like core/schedule.py. */
+function dayBlocks(schedule, index) {
+  const day = schedule?.[WEEKDAYS[index]];
+  if (!day || day.base_temperature === undefined) return [];
+  const base = Number(day.base_temperature);
+  const periods = (day.periods || [])
+    .map((p) => [toMinutes(p.starttime), toMinutes(p.endtime), Number(p.temperature)])
+    .sort((a, b) => a[0] - b[0]);
+  const raw = [];
+  let position = 0;
+  for (let [start, end, t] of periods) {
+    start = Math.max(start, position);
+    if (end <= start) continue;
+    if (start > position) raw.push([position, start, base]);
+    raw.push([start, end, t]);
+    position = end;
+  }
+  if (position < 1440) raw.push([position, 1440, base]);
+  return merged(raw);
+}
+
+function merged(blocks) {
+  const result = [];
+  for (const block of blocks) {
+    const last = result[result.length - 1];
+    if (last && last[2] === block[2]) last[1] = block[1];
+    else result.push([...block]);
+  }
+  return result;
+}
+
 class HmipThermostateCard extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
     this._room = null;
+    this._flipped = new Set();
+    this._pending = {};
+    this._timers = {};
+    this._tab = {};
+    this._sched = null;
+    this._fill = null;
     this.shadowRoot.addEventListener("click", (event) => {
+      if (this._own(event.target)) return;
       const action = event.target.closest("[data-do]");
       if (action) this._act(action);
       const target = event.target.closest("[data-room],[data-back]");
@@ -501,6 +699,7 @@ class HmipThermostateCard extends HTMLElement {
       if (target.dataset.draft) this._draft[target.dataset.draft] = target.value;
     });
     this.shadowRoot.addEventListener("change", ({ target }) => {
+      if (target.dataset.schedEnd !== undefined) this._setEnd(Number(target.dataset.schedEnd), target);
       if (target.dataset.cond) this._conditions(target);
       if (target.dataset.raise) {
         target.blur();
@@ -543,11 +742,161 @@ class HmipThermostateCard extends HTMLElement {
     this._send({ action: "set_conditions", room_id: section.dataset.edit, conditions });
   }
 
-  _send(message) {
+  _send(message, done) {
     this._hass.connection.sendMessagePromise({ type: `${DOMAIN}/room`, ...message }).then(
-      () => this._setFailed(null),
-      () => this._setFailed(message.room_id)
+      () => {
+        done?.();
+        this._setFailed(null);
+      },
+      () => {
+        done?.();
+        this._setFailed(message.room_id);
+      }
     );
+  }
+
+  /* Buttons of the compact card and of the week program editor. */
+  _own(element) {
+    const button = element.closest("[data-flip],[data-switch],[data-step],[data-sched]");
+    if (!button) return false;
+    const { flip, switch: key, step, sched } = button.dataset;
+    if (flip !== undefined) {
+      if (this._flipped.has(flip)) this._flipped.delete(flip);
+      else this._flipped.add(flip);
+      this._render();
+      this.shadowRoot.querySelector(`[data-flip="${CSS.escape(flip)}"]`)?.focus({ preventScroll: true });
+    } else if (key !== undefined) {
+      this._send({ action: "set_switch", room_id: button.dataset.roomId, key, on: button.dataset.on === "true" });
+    } else if (step !== undefined) {
+      this._nudge(button.dataset.roomId, Number(step));
+    } else if (sched !== undefined) {
+      this._schedAct(sched, button);
+    }
+    return true;
+  }
+
+  /* − and + of the compact card: a manual override, sent once the
+     tapping stops. */
+  _nudge(roomId, delta) {
+    const room = this._data?.rooms[roomId];
+    if (!room) return;
+    const low = Math.max(room.limits.min ?? 5, 5);
+    const high = Math.min(room.limits.max ?? 30, 30);
+    const base = this._pending[roomId] ?? room.target ?? room.plan ?? 20;
+    this._pending[roomId] = clamp(half(base + delta), low, high);
+    this._render();
+    clearTimeout(this._timers[roomId]);
+    this._timers[roomId] = setTimeout(() => {
+      const temperature = this._pending[roomId];
+      this._send({ action: "set_override", room_id: roomId, temperature }, () => {
+        if (this._pending[roomId] === temperature) delete this._pending[roomId];
+      });
+    }, 1500);
+  }
+
+  _program(message, ok, fail) {
+    this._hass.connection.sendMessagePromise({ type: `${DOMAIN}/program`, ...message }).then(ok, fail);
+  }
+
+  _source(room, profile) {
+    return profile === "P4" ? room.p4 : room.p1;
+  }
+
+  _schedAct(what, button) {
+    const roomId = button.dataset.roomId ?? this._sched?.roomId ?? this._fill?.roomId;
+    const room = this._data?.rooms[roomId];
+    if (!room) return;
+    const ed = this._sched;
+    const i = Number(button.dataset.i);
+    const d = Number(button.dataset.d);
+    if (what === "tab") {
+      this._tab[roomId] = button.dataset.p;
+      if (ed?.roomId === roomId) this._sched = null;
+    } else if (what === "day") {
+      const day = Number(button.dataset.day);
+      const profile = button.dataset.p;
+      if (ed?.roomId === roomId && ed.day === day && ed.profile === profile) this._sched = null;
+      else
+        this._sched = {
+          roomId, profile, day, copy: [], busy: false, error: false,
+          blocks: dayBlocks(this._source(room, profile), day).map((b) => [...b]),
+        };
+    } else if (what === "temp" && ed) {
+      ed.blocks[i][2] = clamp(half(ed.blocks[i][2] + d), 5, 30);
+    } else if (what === "remove" && ed && ed.blocks.length > 1) {
+      if (i > 0) ed.blocks[i - 1][1] = ed.blocks[i][1];
+      else ed.blocks[1][0] = 0;
+      ed.blocks.splice(i, 1);
+    } else if (what === "split" && ed && ed.blocks.length < 13) {
+      let longest = 0;
+      ed.blocks.forEach((b, n) => {
+        if (b[1] - b[0] > ed.blocks[longest][1] - ed.blocks[longest][0]) longest = n;
+      });
+      const [start, end, t] = ed.blocks[longest];
+      const middle = start + Math.round((end - start) / 2 / 15) * 15;
+      if (middle > start && middle < end) ed.blocks.splice(longest, 1, [start, middle, t], [middle, end, t]);
+    } else if (what === "copy" && ed) {
+      const day = Number(button.dataset.day);
+      ed.copy = ed.copy.includes(day) ? ed.copy.filter((x) => x !== day) : [...ed.copy, day];
+    } else if (what === "discard") {
+      this._sched = null;
+    } else if (what === "save" && ed && !ed.busy) {
+      const source = this._source(room, ed.profile);
+      const week = [0, 1, 2, 3, 4, 5, 6].map((day) =>
+        merged(day === ed.day || ed.copy.includes(day) ? ed.blocks : dayBlocks(source, day))
+      );
+      ed.busy = true;
+      ed.error = false;
+      this._program(
+        { room_id: roomId, profile: ed.profile, week },
+        () => {
+          if (this._sched === ed) this._sched = null;
+          this._render();
+        },
+        () => {
+          ed.busy = false;
+          ed.error = true;
+          this._render();
+        }
+      );
+    } else if (what === "fill-open") {
+      this._fill = { roomId, delta: 2, busy: false, error: false };
+    } else if (what === "fill-delta" && this._fill) {
+      this._fill.delta = clamp(half(this._fill.delta + d), -5, 10);
+    } else if (what === "fill-cancel") {
+      this._fill = null;
+    } else if (what === "fill-go" && this._fill && !this._fill.busy) {
+      const fill = this._fill;
+      fill.busy = true;
+      fill.error = false;
+      this._program(
+        { room_id: roomId, profile: "P4", delta: fill.delta },
+        () => {
+          if (this._fill === fill) this._fill = null;
+          this._tab[roomId] = "P4";
+          this._render();
+        },
+        () => {
+          fill.busy = false;
+          fill.error = true;
+          this._render();
+        }
+      );
+    }
+    this._render();
+  }
+
+  /* End of a period typed in the editor: the next period starts there. */
+  _setEnd(index, input) {
+    const blocks = this._sched?.blocks;
+    input.blur();
+    if (!blocks?.[index + 1] || !input.value) return this._render();
+    const wanted = Math.round(toMinutes(input.value) / 5) * 5;
+    const end = clamp(wanted, blocks[index][0] + 5, blocks[index + 1][1] - 5);
+    blocks[index][1] = end;
+    blocks[index + 1][0] = end;
+    this._html = null;
+    this._render();
   }
 
   _setFailed(room_id) {
@@ -671,7 +1020,9 @@ class HmipThermostateCard extends HTMLElement {
     if (html === this._html) return;
     // Keep the keyboard focus over an update.
     const focused = this.shadowRoot.activeElement;
-    const selector = focused?.dataset.room
+    const selector = focused?.dataset.key
+      ? `[data-key="${CSS.escape(focused.dataset.key)}"]`
+      : focused?.dataset.room
       ? `[data-room="${CSS.escape(focused.dataset.room)}"]`
       : focused && "back" in focused.dataset
         ? "[data-back]"
@@ -755,26 +1106,119 @@ class HmipThermostateCard extends HTMLElement {
       ${sections.join("")}`;
   }
 
-  _tile(room) {
+  /* Edge: why the target differs from the plan. Background: how hard the
+     valves work, or without valves how far the room is from its target. */
+  _marks(room) {
+    const reason = room.reason;
+    const kind = reason.split("_")[0];
+    let edge = "";
+    if (["no_data", "plan_missing", "off"].includes(reason)) edge = "bad";
+    else if (["manual", "override", "party"].includes(kind)) edge = "man";
+    else if (kind === "window") edge = "win";
+    else if (room.target != null && room.plan != null && Math.abs(room.target - room.plan) >= 0.05)
+      edge = room.target < room.plan ? "down" : "up";
+    const cooling = room.mode === "cooling" && room.cooling;
+    const valve = this._hasValve(room) && room.valves.max != null ? room.valves.max : null;
+    let level = 0;
+    if (["no_data", "off", "cooling_off"].includes(reason)) level = 0;
+    else if (valve !== null) level = valve >= 60 ? 2 : valve >= 5 ? 1 : 0;
+    else if (room.target != null && room.temperature.result != null) {
+      const gap = cooling ? room.temperature.result - room.target : room.target - room.temperature.result;
+      level = gap >= 1.5 ? 2 : gap >= 0.3 ? 1 : 0;
+    }
+    const heat = level ? `${cooling ? "cool" : "heat"}${level}` : "";
+    return { css: `${edge ? `marked edge-${edge}` : ""} ${heat}`, doing: this._t(heat ? `act_${heat}` : "act_idle"), valve };
+  }
+
+  _doing(room, marks) {
+    const valve =
+      marks.valve !== null
+        ? ` · ${this._t(room.valves.single ? "valve" : "valve_max")} ${this._num(marks.valve, "%", 0)}`
+        : "";
+    return `<span class="doing"><b>${marks.doing}</b>${valve}</span>`;
+  }
+
+  _vbar(marks) {
+    if (marks.valve === null) return "";
+    return `<span class="vbar" aria-hidden="true"><i style="width:${clamp(marks.valve, 0, 100)}%"></i></span>`;
+  }
+
+  _tag(room) {
     const kind = room.reason.split("_")[0];
     const manual = ["manual", "override", "party"].includes(kind);
-    const css = room.reason === "no_data" ? "alarm" : manual ? "manual" : "";
-    const tagCss = manual
+    const css = manual
       ? "man"
-      : { no_data: "bad", plan_missing: "bad", window: "bad", vacation: "down" }[room.reason] ??
-        (kind === "presence" ? "down" : "");
-    const tags = [`<span class="tag ${tagCss}">${this._t(`tag_${room.reason}`)}</span>`];
+      : kind === "window"
+        ? "win"
+        : { no_data: "bad", plan_missing: "bad", off: "bad", vacation: "down" }[room.reason] ??
+          (kind === "presence" ? (room.reason === "presence_preheat" ? "up" : "down") : kind === "surplus" ? "up" : "");
+    return `<span class="tag ${css}">${this._t(`tag_${room.reason}`)}</span>`;
+  }
+
+  _tile(room) {
+    const marks = this._marks(room);
+    const tags = [this._tag(room)];
     if (room.panels.length === 1) tags.push(`<span class="tag">${this._t("tag_panels_one")}</span>`);
     else if (room.panels.length)
       tags.push(`<span class="tag">${this._t("tag_panels", { n: room.panels.length })}</span>`);
-    return `<button class="room ${css}" data-room="${escapeHtml(room.id)}">
+    return `<button class="room ${marks.css}" data-room="${escapeHtml(room.id)}">
       <span class="head"><b>${escapeHtml(room.name)}</b><span class="code">${escapeHtml(room.code)}</span></span>
       <span class="vals"><span class="ist">${this._deg(room.temperature.result)}</span>
-        <span class="soll">${this._t("target")} <b>${this._deg(room.target)}</b> · ${this._num(room.humidity.result, "%", 0)}${
-          this._hasValve(room) ? ` · ${this._t("valve")} ${this._num(room.valves.max, "%", 0)}` : ""
-        }</span></span>
+        <span class="soll">${this._t("target")} <b>${this._deg(room.target)}</b> · ${this._num(room.humidity.result, "%", 0)}</span></span>
       <span class="why">${this._reason(room)}</span>
-      <span class="tags">${tags.join("")}</span></button>`;
+      ${this._doing(room, marks)}
+      <span class="tags">${tags.join("")}</span>${this._vbar(marks)}</button>`;
+  }
+
+  /* Compact card: what is needed every day in front, the switches of the
+     room behind the gear. */
+  _face(room) {
+    if (this._flipped.has(room.id)) return this._backside(room);
+    const marks = this._marks(room);
+    const id = escapeHtml(room.id);
+    const target = this._pending[room.id] ?? room.target;
+    const chips = [
+      `${this._t("humidity")} ${this._num(room.humidity.result, "%", 0)}`,
+      `${this._t("dew")} ${this._deg(room.dew_point?.value)}`,
+    ];
+    const step = (delta, label, sign) =>
+      `<button class="round" data-step="${delta}" data-room-id="${id}" data-key="step-${id}-${delta}" aria-label="${this._t(label)}">${sign}</button>`;
+    return `<div class="room face ${marks.css}">
+      <div class="head"><b>${escapeHtml(room.name)}</b><span class="tags">${this._tag(room)}
+        <span class="code">${escapeHtml(room.code)}</span></span>
+        <button class="icon" data-flip="${id}" aria-label="${this._t("settings")}">${GEAR}</button></div>
+      <div class="dial"><div><small>${this._t("actual")}</small><span class="ist">${this._deg(room.temperature.result)}</span></div>
+        <div class="set">${step(-0.5, "lower", "−")}<div><small>${this._t("target")}</small><b>${this._deg(target)}</b></div>${step(0.5, "higher", "+")}</div></div>
+      <span class="why">${this._reason(room)}</span>
+      <div class="chips">${chips.map((c) => `<span>${c}</span>`).join("")}</div>
+      ${this._doing(room, marks)}
+      <div class="quick">
+        <button data-switch="automatic" data-room-id="${id}" data-on="${!room.automatic}" data-key="auto-${id}" aria-pressed="${room.automatic}">${this._t("automatic")}</button>
+        <button data-room="${id}">${this._t("details")}</button></div>
+      ${this._failed === room.id ? `<p class="failed" role="alert" style="padding:0">${this._t("failed")}</p>` : ""}
+      ${this._vbar(marks)}</div>`;
+  }
+
+  _backside(room) {
+    const id = escapeHtml(room.id);
+    const toggle = (key, on, show = true) =>
+      show
+        ? `<button class="sw" role="switch" aria-checked="${Boolean(on)}" data-switch="${key}" data-room-id="${id}" data-on="${!on}" data-key="sw-${id}-${key}">
+            <span>${this._t(`sw_${key}`)}<small>${this._t(`sw_${key}_hint`)}</small></span><span class="track"></span></button>`
+        : "";
+    const options = ["off", "always", "day"].map(
+      (mode) => `<option value="${mode}" ${mode === room.raise_mode ? "selected" : ""}>${this._t(`raise_${mode}`)}</option>`
+    );
+    return `<div class="room face">
+      <div class="head"><b>${this._t("settings")} · ${escapeHtml(room.name)}</b>
+        <button class="icon" data-flip="${id}" aria-label="${this._t("back")}">${GEAR}</button></div>
+      <div>${toggle("write", room.write)}${toggle("absence", room.absence)}${toggle("humidity", room.humidity_switch)}
+        ${toggle("cooling", room.cooling_switch)}${toggle("panel_sync", room.panel_sync, room.panels.length)}
+        ${toggle("offset_write", room.offset_switch, room.control_thermostat)}</div>
+      <label class="row"><span>${this._t("raise")}</span>
+        <select class="field" data-raise="${id}">${options.join("")}</select></label>
+      <p>${this._t("room_settings")}</p>
+      ${this._failed === room.id ? `<p class="failed" role="alert" style="padding:0">${this._t("failed")}</p>` : ""}</div>`;
   }
 
   _detail(room, back) {
@@ -801,14 +1245,16 @@ class HmipThermostateCard extends HTMLElement {
     ];
     if (this._hasValve(room))
       small.push([this._t(room.valves.single ? "valve" : "valve_max"), this._num(room.valves.max, "%", 0)]);
+    const marks = this._marks(room);
     return `${back ? `<button class="back" data-back>← ${back}</button>` : ""}
-      <header class="panel">
+      <header class="panel ${marks.css}">
         <div class="head"><h1>${escapeHtml(room.name)}</h1><span class="code">${escapeHtml(room.code)}</span></div>
         <div class="figures">
           ${big.map(([k, v, css]) => `<div class="${css}"><small>${k}</small><b>${v}</b></div>`).join("")}
           <div class="side">${small.map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join("")}</div>
         </div>
         ${this._chain(room)}
+        <span class="doing"><b>${marks.doing}</b></span>
         <div class="tags">${status.join("")}</div></header>
       <div class="cols"><div>${this._week(room)}</div>
       <div>${this._edit(room)}${this._raise(room)}${this._presence(room)}${this._sensors(room)}${this._more(room)}</div></div>`;
@@ -950,39 +1396,145 @@ class HmipThermostateCard extends HTMLElement {
     return `<b>${this._t("profiles")}</b>${rows.join("")}<p>${this._t(room.writing ? "profiles_written" : "profiles_note")}</p>`;
   }
 
+  _dayName(day) {
+    // 2024-01-01 was a Monday
+    return new Intl.DateTimeFormat(this._language, { weekday: "short", timeZone: "UTC" }).format(
+      new Date(Date.UTC(2024, 0, 1 + day))
+    );
+  }
+
+  _today() {
+    return (new Date(`${this._data.time.slice(0, 10)}T12:00:00Z`).getUTCDay() + 6) % 7;
+  }
+
+  _cells(blocks, profile, low, span) {
+    const [color, light, text] = profile === "P4" ? ["#1c7ed6", "#e7f5ff", "#08243f"] : ["#f08c00", "#fff3e0", "#3d1d00"];
+    return blocks
+      .map(([start, end, t]) => {
+        const share = Math.round((25 + (75 * (t - low)) / span));
+        const label = end - start >= 60 ? `${this._num(t)}°` : "";
+        return `<span style="flex:${end - start} 1 0;color:${text};background:color-mix(in srgb, ${color} ${share}%, ${light})" title="${this._deg(t)}">${label}</span>`;
+      })
+      .join("");
+  }
+
+  /* The week program P1 (or P4 for cooling): shown, and edited day by day. */
   _week(room) {
-    const all = room.week.flat().map((b) => b[2]);
-    const title = this._t("fold_schedule", { p: room.profile ?? "–" });
-    if (!all.length) return this._fold("schedule", title, "", `<p>${this._t("no_schedule")}</p>`, true);
+    const id = escapeHtml(room.id);
+    const both = room.cooling_switch;
+    const active = room.cooling ? "P4" : "P1";
+    const profile = both ? (this._tab[room.id] ?? active) : "P1";
+    const ed = this._sched?.roomId === room.id && this._sched.profile === profile ? this._sched : null;
+    const source = this._source(room, profile);
+    let week = source ? [0, 1, 2, 3, 4, 5, 6].map((day) => dayBlocks(source, day)) : null;
+    // Without a stored P1 the plan in use is still worth showing.
+    if (!week?.every((d) => d.length) && profile === active && room.week.every((d) => d.length)) week = room.week;
+    const title = this._t("fold_schedule", { p: profile });
+    const tabs = both
+      ? `<div class="tabs">${["P1", "P4"]
+          .map(
+            (p) =>
+              `<button data-sched="tab" data-p="${p}" data-room-id="${id}" data-key="tab-${id}-${p}" aria-pressed="${p === profile}">${this._t(p === "P1" ? "tab_p1" : "tab_p4")}</button>`
+          )
+          .join("")}</div>`
+      : "";
+    const fill = both && room.p1 ? this._fillBox(room) : "";
+    if (!week?.every((d) => d.length))
+      return this._fold("schedule", title, "", `${tabs}<p>${this._t(profile === "P4" ? "no_p4" : "no_schedule")}</p>${fill}`, true);
+    const shown = week.map((blocks, day) => (ed && ed.day === day ? ed.blocks : blocks));
+    const all = shown.flat().map((b) => b[2]);
     const low = Math.min(...all);
     const span = Math.max(...all) - low || 1;
     // The time of Home Assistant, not of the browser
     const [, hh, mm] = /T(\d\d):(\d\d)/.exec(this._data.time);
-    const today = (new Date(`${this._data.time.slice(0, 10)}T12:00:00Z`).getUTCDay() + 6) % 7;
-    const dayName = new Intl.DateTimeFormat(this._language, { weekday: "short", timeZone: "UTC" });
-    const rows = room.week.map((blocks, day) => {
-      const cells = blocks.map(([start, end, t]) => {
-        const alpha = (0.25 + (0.75 * (t - low)) / span).toFixed(2);
-        const label = end - start >= 60 ? `${this._num(t)}°` : "";
-        return `<span style="flex:${end - start} 1 0;background:color-mix(in srgb, #f08c00 ${Math.round(alpha * 100)}%, #fff3e0)" title="${this._deg(t)}">${label}</span>`;
-      });
+    const today = this._today();
+    const rows = shown.map((blocks, day) => {
       const marker =
-        day === today ? `<i class="now" style="left:${((+hh * 60 + +mm) / 14.4).toFixed(2)}%"></i>` : "";
-      // 2024-01-01 was a Monday
-      const name = dayName.format(new Date(Date.UTC(2024, 0, 1 + day)));
-      return `<span class="${day === today ? "today" : ""}">${name}</span><div class="day">${cells.join("")}${marker}</div>`;
+        day === today && profile === active ? `<i class="now" style="left:${((+hh * 60 + +mm) / 14.4).toFixed(2)}%"></i>` : "";
+      const picked = ed?.day === day ? "picked" : "";
+      const attrs = `data-sched="day" data-day="${day}" data-p="${profile}" data-room-id="${id}"`;
+      return `<button class="dayname ${day === today ? "today" : ""}" ${attrs} data-key="dn-${id}-${day}">${this._dayName(day)}</button>
+        <button class="day ${picked}" ${attrs} data-key="day-${id}-${day}" aria-label="${this._t("edit_day", { d: this._dayName(day), p: profile })}">${this._cells(blocks, profile, low, span)}${marker}</button>`;
     });
-    let next = this._t("no_next");
-    if (room.next_switch) {
-      // Wall clock time of Home Assistant
-      const at = new Date(`${room.next_switch.at.slice(0, 16)}:00Z`);
-      const d = new Intl.DateTimeFormat(this._language, {
-        weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC",
-      }).format(at);
-      next = this._t("next", { d, t: this._deg(room.next_switch.temperature) });
+    let next = "";
+    if (profile === active) {
+      next = this._t("no_next");
+      if (room.next_switch) {
+        // Wall clock time of Home Assistant
+        const at = new Date(`${room.next_switch.at.slice(0, 16)}:00Z`);
+        const d = new Intl.DateTimeFormat(this._language, {
+          weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC",
+        }).format(at);
+        next = this._t("next", { d, t: this._deg(room.next_switch.temperature) });
+      }
+      next = `<p>${next}</p>`;
     }
-    return this._fold("schedule", title, "", `<p>${next}</p>
-      <div class="week"><span></span><div class="hours">${[0, 6, 12, 18, 24].map((h) => `<span>${h}</span>`).join("")}</div>${rows.join("")}</div>`, true);
+    const editor = ed ? this._editor(room, ed) : `<p>${this._t("edit_hint")}</p>`;
+    return this._fold("schedule", title, "", `${tabs}${next}
+      <div class="week"><span></span><div class="hours">${[0, 6, 12, 18, 24].map((h) => `<span>${h}</span>`).join("")}</div>${rows.join("")}</div>
+      ${editor}${fill}`, true);
+  }
+
+  _writesTo(room) {
+    const n = room.panels.length;
+    return this._t(n === 1 ? "writes_panel_one" : n ? "writes_panels" : "writes_group", { n });
+  }
+
+  _editor(room, ed) {
+    const id = escapeHtml(room.id);
+    const temp = (i, d, label, sign) =>
+      `<button class="round small" data-sched="temp" data-i="${i}" data-d="${d}" data-key="t-${i}-${d}" aria-label="${this._t(label)}">${sign}</button>`;
+    const rows = ed.blocks.map(([start, end, t], i) => {
+      const last = i === ed.blocks.length - 1;
+      const until = last
+        ? '<span class="end">24:00</span>'
+        : `<input class="field" type="time" step="300" data-sched-end="${i}" data-key="end-${i}" value="${hhmm(end)}" aria-label="${this._t("until_time")}">`;
+      const remove =
+        ed.blocks.length > 1
+          ? `<button class="round small" data-sched="remove" data-i="${i}" data-key="rm-${i}" aria-label="${this._t("remove")}">×</button>`
+          : "";
+      return `<div class="block"><span class="from">${hhmm(start)}</span>${this._t("until_time")} ${until}
+        ${temp(i, -0.5, "colder", "−")}<span class="temp">${this._num(t)}°</span>${temp(i, 0.5, "warmer", "+")}${remove}</div>`;
+    });
+    const days = [0, 1, 2, 3, 4, 5, 6]
+      .filter((day) => day !== ed.day)
+      .map(
+        (day) =>
+          `<button data-sched="copy" data-day="${day}" data-key="cp-${day}" aria-pressed="${ed.copy.includes(day)}">${this._dayName(day)}</button>`
+      );
+    return `<div class="box" data-room-id="${id}"><b>${this._t("edit_day", { d: this._dayName(ed.day), p: ed.profile })}</b>
+      <div class="blocks">${rows.join("")}</div>
+      ${ed.blocks.length < 13 ? `<div><button class="act" data-sched="split" data-key="split">${this._t("split")}</button></div>` : `<p>${this._t("too_many")}</p>`}
+      <div class="body" style="gap:6px"><p>${this._t("copy_to")}</p><div class="days">${days.join("")}</div></div>
+      <p>${this._writesTo(room)}</p>
+      ${ed.error ? `<p class="failed" role="alert" style="padding:0">${this._t("failed")}</p>` : ""}
+      <div class="line"><button class="act" data-sched="discard">${this._t("discard")}</button>
+        <button class="go" data-sched="save" ${ed.busy ? "disabled" : ""}>${this._t(ed.busy ? "saving" : "save")}</button></div></div>`;
+  }
+
+  /* P4 from P1 with a difference, after a preview. */
+  _fillBox(room) {
+    const id = escapeHtml(room.id);
+    const fill = this._fill?.roomId === room.id ? this._fill : null;
+    if (!fill)
+      return `<div><button class="act" data-sched="fill-open" data-room-id="${id}" data-key="fill-${id}">${this._t("fill_open")}</button></div>`;
+    const today = this._today();
+    const low = Math.max(room.limits.min ?? 5, 5);
+    const high = Math.min(room.limits.max ?? 30, 30);
+    const blocks = merged(dayBlocks(room.p1, today).map(([a, b, t]) => [a, b, clamp(half(t + fill.delta), low, high)]));
+    const values = blocks.map((b) => b[2]);
+    const span = Math.max(...values) - Math.min(...values) || 1;
+    const delta = `${fill.delta > 0 ? "+" : ""}${this._num(fill.delta, "K")}`;
+    const step = (d, label, sign) =>
+      `<button class="round small" data-sched="fill-delta" data-d="${d}" data-room-id="${id}" data-key="fd-${d}" aria-label="${this._t(label)}">${sign}</button>`;
+    return `<div class="box"><b>${this._t("fill_title")}</b><p>${this._t("fill_hint")}</p>
+      <div class="line">${this._t("difference")} ${step(-0.5, "colder", "−")}<b>${delta}</b>${step(0.5, "warmer", "+")}</div>
+      <p>${this._t("fill_preview", { d: this._dayName(today) })}</p>
+      <div class="day">${this._cells(blocks, "P4", Math.min(...values), span)}</div>
+      <p>${this._writesTo(room)}</p>
+      ${fill.error ? `<p class="failed" role="alert" style="padding:0">${this._t("failed")}</p>` : ""}
+      <div class="line"><button class="act" data-sched="fill-cancel" data-room-id="${id}">${this._t("cancel")}</button>
+        <button class="go" data-sched="fill-go" data-room-id="${id}" ${fill.busy ? "disabled" : ""}>${this._t(fill.busy ? "saving" : "fill_go")}</button></div></div>`;
   }
 
   _hasValve(room) {
@@ -1094,11 +1646,11 @@ class HmipThermostateRoomCard extends HmipThermostateCard {
   }
 
   getCardSize() {
-    return this._config?.compact ? 3 : 12;
+    return this._config?.compact ? 5 : 12;
   }
 
   getGridOptions() {
-    return { columns: 12, min_columns: 6 };
+    return this._config?.compact ? { columns: 6, min_columns: 4 } : { columns: 12, min_columns: 6 };
   }
 
   _navigated() {
@@ -1116,7 +1668,7 @@ class HmipThermostateRoomCard extends HmipThermostateCard {
     return rooms
       .map((room) => {
         if (!compact) return this._detail(room);
-        return room.id === this._room ? this._detail(room, this._t("less")) : this._tile(room);
+        return room.id === this._room ? this._detail(room, this._t("less")) : this._face(room);
       })
       .join("");
   }

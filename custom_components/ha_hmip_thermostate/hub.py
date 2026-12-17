@@ -574,19 +574,33 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         self._p4[room_id] = dict(plan or {})
         self.recalculate()
 
-    async def async_fill_cooling(self, room_id: str) -> None:
-        """Fill P4 of a room once from P1 plus 2 K."""
+    async def async_fill_cooling(
+        self, room_id: str, delta: float = COOLING_FILL_DELTA
+    ) -> None:
+        """Fill P4 of a room from P1 plus a difference (2 K by default)."""
         sub = self.rooms[room_id]
         p1 = self._p1.get(room_id)
         state = self.hass.states.get(sub.data[CONF_CLIMATE])
         high = number(state.attributes.get("max_temp")) if state else None
-        week = profiles.shifted(p1, COOLING_FILL_DELTA, None, high)
+        low = number(state.attributes.get("min_temp")) if state else None
+        week = profiles.shifted(p1, delta, low, high)
         if week is None:
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="no_plan",
                 translation_placeholders={"room": sub.title},
             )
+        await self.async_write_program(room_id, COOLING_PROFILE, week)
+
+    async def async_write_program(
+        self, room_id: str, profile: str, week: dict[str, Any]
+    ) -> None:
+        """Write a week program to the group and the panels of a room.
+
+        Only on request of the user: P1 and P4 belong to the user, the
+        integration itself writes only P2 and P3 and copies to the panels.
+        """
+        sub = self.rooms[room_id]
         registry = er.async_get(self.hass)
         for entity_id in (sub.data[CONF_CLIMATE], *sub.data.get(CONF_PANELS, [])):
             entity = registry.async_get(entity_id)
@@ -597,12 +611,16 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
                 "set_schedule_profile",
                 {
                     "device_id": entity.device_id,
-                    "profile": COOLING_PROFILE,
+                    "profile": profile,
                     "simple_profile_data": week,
                 },
                 blocking=True,
             )
-        self._p4[room_id] = week
+        if profile == COOLING_PROFILE:
+            self._p4[room_id] = week
+        elif profile == "P1":
+            self._p1[room_id] = week
+            self._p1_store.async_delay_save(lambda: self._p1, 1)
         self.recalculate()
 
     def _sensors(self, data: Mapping[str, Any], quantity: str) -> dict[str, Any]:

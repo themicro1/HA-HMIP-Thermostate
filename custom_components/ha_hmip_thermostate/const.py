@@ -4,7 +4,7 @@ from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "ha_hmip_thermostate"
-VERSION: Final = "0.11.0"
+VERSION: Final = "0.12.0"
 SUBENTRY_ROOM: Final = "room"
 
 # Global options
