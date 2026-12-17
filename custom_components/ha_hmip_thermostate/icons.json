@@ -50,6 +50,9 @@
       "display_only": {
         "default": "mdi:eye-outline"
       },
+      "hide_thermostats": {
+        "default": "mdi:eye-off-outline"
+      },
       "watchdog": {
         "default": "mdi:shield-check-outline"
       },

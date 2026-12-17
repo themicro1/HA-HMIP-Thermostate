@@ -25,13 +25,20 @@ from .const import (
     REMOVED_ROOM_KEYS,
     SUBENTRY_ROOM,
 )
+from .hiding import async_restore
 from .hub import Hub, HubConfigEntry, room_area
 from .panel_sync import PanelSync
 from .repairs import async_check_group_sources, async_check_sources
 from .services import async_register_services
 from .websocket import async_register_commands
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
+PLATFORMS = [
+    Platform.BINARY_SENSOR,
+    Platform.CLIMATE,
+    Platform.SELECT,
+    Platform.SENSOR,
+    Platform.SWITCH,
+]
 _LOGGER = logging.getLogger(__name__)
 SOURCES_COOLDOWN = timedelta(minutes=1).total_seconds()
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -120,6 +127,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool
     """Unload the config entry."""
     await entry.runtime_data.situation.async_save()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: HubConfigEntry) -> None:
+    """Show the hidden thermostats again."""
+    await async_restore(hass)
 
 
 async def _async_reload(hass: HomeAssistant, entry: HubConfigEntry) -> None:

@@ -4,7 +4,7 @@ from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "ha_hmip_thermostate"
-VERSION: Final = "0.12.0"
+VERSION: Final = "0.13.0"
 SUBENTRY_ROOM: Final = "room"
 
 # Global options
@@ -163,6 +163,7 @@ SWITCH_DISPLAY_ONLY: Final = "display_only"
 SWITCH_VACATION: Final = "vacation"
 SWITCH_COOLING: Final = "cooling"
 SWITCH_WATCHDOG: Final = "watchdog"
+SWITCH_HIDE: Final = "hide_thermostats"
 # Room switches
 SWITCH_AUTOMATIC: Final = "automatic"
 SWITCH_ABSENCE: Final = "absence"
@@ -178,6 +179,7 @@ SWITCH_DEFAULTS: Final = {
     SWITCH_VACATION: False,
     SWITCH_COOLING: True,
     SWITCH_WATCHDOG: False,
+    SWITCH_HIDE: True,
     SWITCH_WRITE: False,
     SWITCH_AUTOMATIC: True,
     SWITCH_ABSENCE: True,

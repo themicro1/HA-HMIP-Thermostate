@@ -776,6 +776,24 @@
         }
       }
     },
+    "climate": {
+      "room": {
+        "state_attributes": {
+          "reason": {
+            "name": "Reason"
+          },
+          "until": {
+            "name": "Until"
+          },
+          "device_target": {
+            "name": "Target on the thermostat"
+          },
+          "writing": {
+            "name": "Writing"
+          }
+        }
+      }
+    },
     "select": {
       "raise": {
         "name": "Temperature raise",
@@ -819,6 +837,9 @@
       },
       "offset_write": {
         "name": "Write offset"
+      },
+      "hide_thermostats": {
+        "name": "Hide HmIP thermostats"
       }
     }
   },

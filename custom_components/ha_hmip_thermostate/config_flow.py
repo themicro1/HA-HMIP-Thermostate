@@ -278,10 +278,21 @@ def options_schema(hass: HomeAssistant, selected: Iterable[str] = ()) -> vol.Sch
 
 
 def room_schema(hass: HomeAssistant, selected: Iterable[str] = ()) -> vol.Schema:
-    """Return the form of a room."""
+    """Return the form of a room.
+
+    The climate entities of our own rooms are never a source of a room.
+    """
+    own = own_climates(hass)
+    schema = dict(ROOM_SCHEMA.schema)
+    for marker in list(schema):
+        selector = schema[marker]
+        if isinstance(selector, sel.EntitySelector) and own:
+            config = dict(selector.config)
+            config["exclude_entities"] = own
+            schema[marker] = sel.EntitySelector(sel.EntitySelectorConfig(**config))
     return vol.Schema(
         {
-            **ROOM_SCHEMA.schema,
+            **schema,
             vol.Optional(CONF_ROOM_PERSONS): _persons(hass, selected),
         }
     )
@@ -383,16 +394,27 @@ def _codes(label: str) -> set[str]:
     return {f"{match[1]} {n.strip()}" for n in match[2].split(",")}
 
 
+def own_climates(hass: HomeAssistant) -> list[str]:
+    """Return the climate entities of the rooms of this integration."""
+    return sorted(
+        entry.entity_id
+        for entry in er.async_get(hass).entities.values()
+        if entry.platform == DOMAIN and entry.domain == "climate"
+    )
+
+
 def find_members(hass: HomeAssistant, group: str) -> list[str]:
     """Return the thermostats in the room of a heating group."""
     if _model(hass, group) != MODEL_HEATING_GROUP:
         return []
     area = area_of(hass, group)
     codes = _codes(_label(hass, group))
+    own = set(own_climates(hass))
     return sorted(
         e
         for e in hass.states.async_entity_ids("climate")
         if e != group
+        and e not in own
         and _model(hass, e) != MODEL_HEATING_GROUP
         and (
             (area is not None and area_of(hass, e) == area)
