@@ -140,7 +140,7 @@ const TEXTS = {
     valve_falmot: "Floor heating actuator",
     valve_trv: "Radiator thermostat",
     valve_channel: "Channel {c}",
-    valve_disabled: "The valve sensor is disabled in Homematic IP Local: {names}. Enable it there to see the opening.",
+    valve_disabled: "Valve sensors disabled in Homematic IP Local: {names}. Enable them there to see their opening.",
     absolute_label: "Absolute humidity",
     limits_label: "Limits",
     heating: "Heating",
@@ -382,7 +382,7 @@ const TEXTS = {
     valve_falmot: "Fußbodenheizungsaktor",
     valve_trv: "Heizkörperthermostat",
     valve_channel: "Kanal {c}",
-    valve_disabled: "Der Ventil-Sensor ist in Homematic IP Local deaktiviert: {names}. Dort aktivieren, um die Öffnung zu sehen.",
+    valve_disabled: "In Homematic IP Local deaktivierte Ventil-Sensoren: {names}. Dort aktivieren, um ihre Öffnung zu sehen.",
     absolute_label: "Absolute Feuchte",
     limits_label: "Grenzen",
     heating: "Heizart",
@@ -1579,14 +1579,16 @@ class HmipThermostateCard extends HTMLElement {
   _valves(room) {
     const v = room.valves;
     if (!v) return "";
-    if (!v.items.length) {
-      if (!v.disabled.length) return "";
-      return `<div><b>${this._t("valves")}</b><p>${escapeHtml(this._t("valve_disabled", { names: v.disabled.join(", ") }))}</p></div>`;
-    }
+    // Disabled sensors are always named, so that a missing source is no riddle.
+    const hint = v.disabled.length
+      ? `<p>${escapeHtml(this._t("valve_disabled", { names: v.disabled.join(", ") }))}</p>`
+      : "";
+    if (!v.items.length) return hint ? `<div><b>${this._t("valves")}</b>${hint}</div>` : "";
     if (v.single) {
       // Several channels of one actuator are still worth a look.
       const only = v.items.find((i) => i.kind !== "group") ?? v.items[0];
-      if (only.channels.length < 2) return "";
+      if (only.channels.length < 2)
+        return hint ? `<div><div class="row"><b>${this._t("valves")}</b><span>${this._num(v.max, "%", 0)}</span></div>${hint}</div>` : "";
     }
     const pct = (value) => this._num(value, "%", 0);
     const rows = v.items
@@ -1604,7 +1606,7 @@ class HmipThermostateCard extends HTMLElement {
         return head + channels;
       })
       .join("");
-    return `<div><div class="row"><b>${this._t("valves")}</b><span>${this._t("max")} ${pct(v.max)}</span></div>${rows}</div>`;
+    return `<div><div class="row"><b>${this._t("valves")}</b><span>${this._t("max")} ${pct(v.max)}</span></div>${rows}${hint}</div>`;
   }
 
   _sensors(room) {

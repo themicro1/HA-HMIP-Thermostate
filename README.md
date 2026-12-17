@@ -87,7 +87,7 @@ Angezeigt wird:
 
 Dazu gibt es je Raum den Sensor **Ventilöffnung** (größter Wert, Attribut `sources` mit allen Quellen).
 
-Homematic IP Local legt die Ventil-Sensoren von Gruppen und TRVs **deaktiviert** an. Ist im Raum nur ein deaktivierter Sensor zu finden, sagt die Karte, welcher, damit du ihn dort aktivieren kannst.
+Homematic IP Local legt die Ventil-Sensoren von Gruppen und TRVs **deaktiviert** an. Findet die Integration im Raum deaktivierte Ventil-Sensoren, die Werte bringen würden, nennt die Karte sie unter „Fühler und Taupunkt“, auch wenn andere Quellen Werte liefern, damit du sie dort aktivieren kannst. Der Sensor einer Gruppe zählt nur, wenn im Raum ein Heizkörperthermostat ist; mit einem FALMOT allein liefert die Gruppe keinen Wert. Nach dem Aktivieren erscheinen die Werte ohne Neuladen der Integration.
 
 ## Klima-Entität je Raum
 

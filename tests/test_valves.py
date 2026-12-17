@@ -204,3 +204,40 @@ async def test_disabled_sensor_is_reported(hass, entry):
     assert valves["items"] == []
     assert valves["disabled"] == [sensor]
     assert valves["max"] is None
+
+
+async def test_disabled_sensor_is_watched(hass, entry):
+    """Once enabled, the sensor reports without a reload."""
+    owner = _owner(hass)
+    trv = _device(hass, owner, PANEL_SERIAL, "HMIP-eTRV", "etrv Test")
+    hass.states.async_remove(PANEL)
+    _climate(hass, trv, PANEL, f"{PANEL_SERIAL}:1")
+    sensor = _valve_sensor(hass, trv, "etrv_valve", None, disabled=True)
+    assert sensor in entry.runtime_data._watched_entities()  # noqa: SLF001
+
+
+async def test_disabled_group_without_trv_is_not_named(hass, entry):
+    """With a FALMOT alone the group reports nothing: no hint for it."""
+    owner = _owner(hass)
+    _falmot(hass, owner, {3: 20.0})
+    group = _device(hass, owner, "INT0000017", "HmIP-HEATING", "Gruppe Flur")
+    hass.states.async_remove(GROUP)
+    _climate(hass, group, GROUP, "INT0000017:1")
+    group_sensor = _valve_sensor(hass, group, "group_valve", None, disabled=True)
+    panel = _device(hass, owner, PANEL_SERIAL, "HmIPW-WTH", "Wandthermostat")
+    hass.states.async_remove(PANEL)
+    _climate(hass, panel, PANEL, f"{PANEL_SERIAL}:1")
+    _peers(hass, {3})
+
+    valves = await _refresh(hass, entry)
+    assert valves["disabled"] == []
+    assert [i["kind"] for i in valves["items"]] == ["falmot"]
+
+    # With a TRV in the room the group reports, so it is named.
+    hass.states.async_remove(PANEL)
+    er.async_get(hass).async_remove(PANEL)
+    trv = _device(hass, owner, "000397098A3C05", "HMIP-eTRV", "etrv Test")
+    _climate(hass, trv, PANEL, "000397098A3C05:1")
+    trv_sensor = _valve_sensor(hass, trv, "etrv_valve", None, disabled=True)
+    valves = await _refresh(hass, entry)
+    assert valves["disabled"] == sorted([group_sensor, trv_sensor])
