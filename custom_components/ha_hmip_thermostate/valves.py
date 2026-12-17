@@ -8,7 +8,9 @@ Three kinds of source report it, and they can differ:
 
 The values come from the entities of Homematic IP Local. Its valve sensors
 of groups and TRVs are disabled by default; a disabled one is reported, so
-that the card can say where to switch it on. Only read, never written.
+that the card can say where to switch it on. A group only reports a value
+when it has radiator thermostats; with a FALMOT alone it stays empty, so
+its disabled sensor is then not worth a mention. Only read, never written.
 """
 
 from __future__ import annotations
@@ -58,7 +60,10 @@ def _device_name(hass: HomeAssistant, device_id: str | None) -> str | None:
 
 
 def valve_sensors(hass: HomeAssistant, thermostats: Iterable[str]) -> list[str]:
-    """Return the enabled valve sensors of groups and TRVs of these thermostats."""
+    """Return the valve sensors of groups and TRVs of these thermostats.
+
+    Disabled ones too: once enabled they report without a reload.
+    """
     entities = er.async_get(hass)
     found = []
     for climate in thermostats:
@@ -67,7 +72,9 @@ def valve_sensors(hass: HomeAssistant, thermostats: Iterable[str]) -> list[str]:
             continue
         found.extend(
             sensor.entity_id
-            for sensor in er.async_entries_for_device(entities, entry.device_id)
+            for sensor in er.async_entries_for_device(
+                entities, entry.device_id, include_disabled_entities=True
+            )
             if _is_valve_sensor(sensor)
         )
     return sorted(set(found))
@@ -85,6 +92,8 @@ def room_valves(
     entities = er.async_get(hass)
     items: list[dict[str, Any]] = []
     disabled: list[str] = []
+    disabled_groups: list[str] = []
+    has_trv = False
     seen: set[str] = set()
     for climate in thermostats:
         entry = entities.async_get(climate)
@@ -96,12 +105,14 @@ def room_valves(
         ):
             if not _is_valve_sensor(sensor):
                 continue
+            group = _is_group(hass, climate)
+            has_trv = has_trv or not group
             if sensor.disabled_by is not None:
-                disabled.append(sensor.entity_id)
+                (disabled_groups if group else disabled).append(sensor.entity_id)
                 continue
             items.append(
                 {
-                    "kind": GROUP if _is_group(hass, climate) else TRV,
+                    "kind": GROUP if group else TRV,
                     "entity_id": sensor.entity_id,
                     "name": _device_name(hass, entry.device_id) or sensor.entity_id,
                     "value": _value(hass, sensor.entity_id),
@@ -137,6 +148,8 @@ def room_valves(
             }
         )
 
+    if has_trv:
+        disabled.extend(disabled_groups)
     if not items and not disabled:
         return None
     order = (GROUP, FALMOT, TRV)
