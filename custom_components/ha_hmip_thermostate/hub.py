@@ -108,6 +108,7 @@ from .falmot import Falmot
 from .humidity import Humidity
 from .situation import Situation
 from .values import is_usable, number, window_open
+from .valves import room_valves, valve_sensors
 from .watchdog import Watchdog
 from .writer import Writer
 
@@ -245,7 +246,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         """Follow the modes of the actuators found."""
         self._stop_falmot_tracker()
         # The actuators and the window contacts linked in the CCU
-        entities = {*self.falmot.entities}
+        entities = {*self.falmot.entities, *self.falmot.valve_entities}
         for sub in self.rooms.values():
             entities.update(self.falmot.contacts(self._thermostats(sub.data)))
         if entities := sorted(entities):
@@ -310,6 +311,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
                 found.add(data[CONF_CONTROL_THERMOSTAT])
             if data.get(CONF_ROOM_MODE_ENTITY):
                 found.add(data[CONF_ROOM_MODE_ENTITY])
+            found.update(valve_sensors(self.hass, self._thermostats(data)))
         return sorted(found)
 
     # --- Calculation --------------------------------------------------------
@@ -955,6 +957,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         device_target = number(attributes.get("temperature")) if usable else None
         hvac = state.state if state is not None and usable else None
         control = data.get(CONF_CONTROL_THERMOSTAT)
+        thermostats = self._thermostats(data)
 
         params: dict[str, Any] = {}
         if hvac is None:
@@ -1073,6 +1076,9 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             "temperature": temperature,
             "humidity": humidity,
             "dew_point": dew,
+            "valves": room_valves(
+                self.hass, thermostats, self.falmot.valves(thermostats)
+            ),
             "offset": self._offset(room_id, data),
             "persons": [self._person(e) for e in self.situation.persons(data)],
             "panels": [

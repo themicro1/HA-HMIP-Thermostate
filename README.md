@@ -22,6 +22,7 @@ Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (
 - Profile P2 (Arbeit/Schule) und P3 (alle weg) aus P1 berechnen
 - Raumtemperatur, Feuchte und ungünstigster Taupunkt aus mehreren Fühlern
 - Offset-Vorschlag für den Regelfühler (nur Anzeige)
+- Ventilöffnung je Raum aus Heizungsgruppe, Fußbodenheizungsaktor (FALMOT) und Heizkörperthermostaten (nur Anzeige), siehe [Ventilöffnung](#ventilöffnung)
 - Abgleich von Bedienteilen (Thermostate außerhalb der Gruppe) in beide Richtungen: Sollwert, Modus und Boost, anfangs aus
 - Karten für das ganze Haus und für einen Raum
 - Deutsch und Englisch
@@ -69,6 +70,23 @@ Für Lüftung, Entfeuchter und Fenster gibt es je Raum nur **Empfehlungen** als 
 - **Lüften empfohlen** ebenso, aber nur, wenn der Taupunkt draußen niedriger ist als im Raum.
 
 Attribute: Feuchte, Grenze und ob es draußen trockener ist. Was daraus folgt, entscheidet deine eigene Automation.
+
+## Ventilöffnung
+
+Wie weit die Ventile eines Raums offen sind, liest die Integration aus drei Quellen, die voneinander abweichen können:
+
+- **Heizungsgruppe:** Sensor „Ventil-Öffnungsgrad“ der Gruppe in Homematic IP Local.
+- **Fußbodenheizungsaktor (HmIPW-FALMOT):** „Level“ je Kanal. Welche Kanäle zum Raum gehören, steht in den Verknüpfungen der CCU (Kanal → Thermostat), gelesen beim Start und alle 6 Stunden, nur lesend.
+- **Heizkörperthermostat (eTRV):** Sensor „Ventil-Öffnungsgrad“ des Geräts.
+
+Angezeigt wird:
+
+- **Ein Ventilgerät** im Raum (ein FALMOT mit einem oder mehreren Kanälen, oder ein TRV): nur der größte Wert, im Kopf der Raumansicht und auf der Kachel. Hat der FALMOT mehrere Kanäle für den Raum, stehen sie unter „Fühler und Taupunkt“.
+- **Mehrere Ventilgeräte** (z. B. FALMOT und TRV, oder zwei TRVs): im Kopf „Ventil (max.)“, unter „Fühler und Taupunkt“ jede Quelle einzeln mit Gruppe, Gerät und Kanälen.
+
+Dazu gibt es je Raum den Sensor **Ventilöffnung** (größter Wert, Attribut `sources` mit allen Quellen).
+
+Homematic IP Local legt die Ventil-Sensoren von Gruppen und TRVs **deaktiviert** an. Ist im Raum nur ein deaktivierter Sensor zu finden, sagt die Karte, welcher, damit du ihn dort aktivieren kannst.
 
 ## Offset schreiben
 

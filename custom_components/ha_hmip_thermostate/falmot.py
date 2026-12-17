@@ -1,7 +1,8 @@
 """Direct links of the CCU: floor heating actuators and window contacts.
 
 A FALMOT switches between heating and cooling for the thermostats linked to
-it. Window contacts linked to a thermostat lower it by themselves. The CCU
+it. Each of its channels drives the valves of one zone; the channel says
+which thermostat it follows and how far its valves are open. Window contacts linked to a thermostat lower it by themselves. The CCU
 names these links, so both are found from the addresses of the thermostats
 of a room. Only read: nothing is written to the CCU.
 """
@@ -23,6 +24,7 @@ HMIP = "homematicip_local"
 MODEL = "FALMOT"
 REFRESH = timedelta(hours=6)
 COOLING = "cooling"
+LEVEL = "LEVEL"
 
 
 def _serial(address: str) -> str:
@@ -40,6 +42,8 @@ class Falmot:
         self._by_serial: dict[str, str] = {}
         # Serial of a thermostat -> serials of the devices linked to it
         self._peers: dict[str, set[str]] = {}
+        # Serial of a thermostat -> valve level entities of the channels it drives
+        self._valves: dict[str, set[str]] = {}
 
     @property
     def entities(self) -> list[str]:
@@ -93,17 +97,42 @@ class Falmot:
                 found.add(entry.device_id)
         return found
 
-    async def _peers_of(self, device_id: str) -> dict[str, list[str]]:
+    def _levels(self, device_id: str) -> list[tuple[str, str]]:
+        """Return the valve level entities of an actuator and their channel."""
+        entities = er.async_get(self.hass)
+        found = []
+        for entry in er.async_entries_for_device(entities, device_id):
+            state = self.hass.states.get(entry.entity_id)
+            if (
+                state is not None
+                and entry.domain in ("number", "sensor")
+                and state.attributes.get("parameter") == LEVEL
+                and ":" in (address := str(state.attributes.get("address") or ""))
+            ):
+                found.append((entry.entity_id, address))
+        return found
+
+    async def _peers_of(
+        self, device_id: str | None = None, channel: str | None = None
+    ) -> dict[str, list[str]]:
+        if channel is not None:
+            serial, number = channel.split(":", 1)
+            data: dict[str, object] = {
+                "device_address": serial,
+                "channel": int(number),
+            }
+        else:
+            data = {"device_id": device_id}
         try:
             response = await self.hass.services.async_call(
                 HMIP,
                 "get_link_peers",
-                {"device_id": device_id},
+                data,
                 blocking=True,
                 return_response=True,
             )
         except (HomeAssistantError, ValueError) as err:
-            _LOGGER.debug("Links of %s not readable: %s", device_id, err)
+            _LOGGER.debug("Links of %s not readable: %s", channel or device_id, err)
             return {}
         return {str(k): list(v or []) for k, v in (response or {}).items()}
 
@@ -112,17 +141,23 @@ class Falmot:
         if not self.hass.services.has_service(HMIP, "get_link_peers"):
             return
         found: dict[str, str] = {}
+        valves: dict[str, set[str]] = {}
         for device_id, mode in self._actuators():
             for peers in (await self._peers_of(device_id)).values():
                 for peer in peers:
                     found.setdefault(_serial(str(peer)), mode)
+            for level, channel in self._levels(device_id):
+                for peers in (await self._peers_of(channel=channel)).values():
+                    for peer in peers:
+                        valves.setdefault(_serial(str(peer)), set()).add(level)
         links: dict[str, set[str]] = {}
         for device_id in self._thermostat_devices():
             for own, peers in (await self._peers_of(device_id)).items():
                 links.setdefault(_serial(own), set()).update(_serial(p) for p in peers)
-        if found != self._by_serial or links != self._peers:
+        if found != self._by_serial or links != self._peers or valves != self._valves:
             self._by_serial = found
             self._peers = links
+            self._valves = valves
             self._on_change()
 
     def contacts(self, entity_ids: Iterable[str]) -> list[str]:
@@ -150,3 +185,18 @@ class Falmot:
             if address and (mode := self._by_serial.get(_serial(str(address)))):
                 return mode
         return None
+
+    def valves(self, entity_ids: Iterable[str]) -> list[str]:
+        """Return the valve levels of the channels these thermostats drive."""
+        found: set[str] = set()
+        for entity_id in entity_ids:
+            state = self.hass.states.get(entity_id)
+            address = state.attributes.get("address") if state else None
+            if address:
+                found |= self._valves.get(_serial(str(address)), set())
+        return sorted(found)
+
+    @property
+    def valve_entities(self) -> list[str]:
+        """Return the valve levels of all channels linked to a thermostat."""
+        return sorted({e for levels in self._valves.values() for e in levels})

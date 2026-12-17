@@ -9,7 +9,7 @@ from homeassistant.components.sensor import (
     SensorEntity,
     SensorStateClass,
 )
-from homeassistant.const import UnitOfTemperature
+from homeassistant.const import PERCENTAGE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -34,6 +34,7 @@ async def async_setup_entry(
             TargetSensor(hub, "target", room_id),
             ReasonSensor(hub, room_id, texts),
             DewPointSensor(hub, "dew_point", room_id),
+            ValveSensor(hub, "valve", room_id),
         ]
         if windows := shading.windows_of(hub.rooms[room_id].data):
             entities.append(ShadingSensor(hub, "shading", room_id))
@@ -113,6 +114,51 @@ class DewPointSensor(HubEntity, SensorEntity):
         """Return the dew point."""
         dew = self.room["dew_point"]
         return dew["value"] if dew else None
+
+
+class ValveSensor(HubEntity, SensorEntity):
+    """How far the valves of the room are open: the largest value."""
+
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 0
+    _unrecorded_attributes = frozenset({"sources", "disabled"})
+
+    @property
+    def available(self) -> bool:
+        """Return if the room has a valve that reports."""
+        return super().available and self.room.get("valves") is not None
+
+    @property
+    def native_value(self) -> float | None:
+        """Return the largest opening."""
+        valves = self.room.get("valves")
+        return valves["max"] if valves else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return every source."""
+        valves = self.room.get("valves") or {}
+        return {
+            "sources": [
+                {
+                    "kind": item["kind"],
+                    "name": item["name"],
+                    "value": item["value"],
+                    **(
+                        {
+                            "channels": {
+                                c["channel"]: c["value"] for c in item["channels"]
+                            }
+                        }
+                        if item["channels"]
+                        else {}
+                    ),
+                }
+                for item in valves.get("items", [])
+            ],
+            "disabled": valves.get("disabled", []),
+        }
 
 
 class ShadingSensor(HubEntity, SensorEntity):
