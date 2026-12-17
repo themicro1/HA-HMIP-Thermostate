@@ -622,6 +622,9 @@
       "dew_point": {
         "name": "Taupunkt"
       },
+      "valve": {
+        "name": "Ventilöffnung"
+      },
       "shading": {
         "name": "Rollo-Empfehlung",
         "state": {

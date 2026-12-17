@@ -132,6 +132,14 @@ const TEXTS = {
     inactive_now: "nothing active",
     absence_off: "Absence is not considered in this room.",
     dew: "Dew point",
+    valve: "Valve",
+    valve_max: "Valve (max.)",
+    valves: "Valve opening",
+    valve_group: "Group",
+    valve_falmot: "Floor heating actuator",
+    valve_trv: "Radiator thermostat",
+    valve_channel: "Channel {c}",
+    valve_disabled: "The valve sensor is disabled in Homematic IP Local: {names}. Enable it there to see the opening.",
     absolute_label: "Absolute humidity",
     limits_label: "Limits",
     heating: "Heating",
@@ -315,6 +323,14 @@ const TEXTS = {
     inactive_now: "nichts aktiv",
     absence_off: "Abwesenheit wird in diesem Raum nicht berücksichtigt.",
     dew: "Taupunkt",
+    valve: "Ventil",
+    valve_max: "Ventil (max.)",
+    valves: "Ventilöffnung",
+    valve_group: "Gruppe",
+    valve_falmot: "Fußbodenheizungsaktor",
+    valve_trv: "Heizkörperthermostat",
+    valve_channel: "Kanal {c}",
+    valve_disabled: "Der Ventil-Sensor ist in Homematic IP Local deaktiviert: {names}. Dort aktivieren, um die Öffnung zu sehen.",
     absolute_label: "Absolute Feuchte",
     limits_label: "Grenzen",
     heating: "Heizart",
@@ -754,7 +770,9 @@ class HmipThermostateCard extends HTMLElement {
     return `<button class="room ${css}" data-room="${escapeHtml(room.id)}">
       <span class="head"><b>${escapeHtml(room.name)}</b><span class="code">${escapeHtml(room.code)}</span></span>
       <span class="vals"><span class="ist">${this._deg(room.temperature.result)}</span>
-        <span class="soll">${this._t("target")} <b>${this._deg(room.target)}</b> · ${this._num(room.humidity.result, "%", 0)}</span></span>
+        <span class="soll">${this._t("target")} <b>${this._deg(room.target)}</b> · ${this._num(room.humidity.result, "%", 0)}${
+          this._hasValve(room) ? ` · ${this._t("valve")} ${this._num(room.valves.max, "%", 0)}` : ""
+        }</span></span>
       <span class="why">${this._reason(room)}</span>
       <span class="tags">${tags.join("")}</span></button>`;
   }
@@ -781,6 +799,8 @@ class HmipThermostateCard extends HTMLElement {
       [this._t("humidity"), this._num(room.humidity.result, "%", 0)],
       [this._t("dew"), this._deg(room.dew_point?.value)],
     ];
+    if (this._hasValve(room))
+      small.push([this._t(room.valves.single ? "valve" : "valve_max"), this._num(room.valves.max, "%", 0)]);
     return `${back ? `<button class="back" data-back>← ${back}</button>` : ""}
       <header class="panel">
         <div class="head"><h1>${escapeHtml(room.name)}</h1><span class="code">${escapeHtml(room.code)}</span></div>
@@ -965,6 +985,43 @@ class HmipThermostateCard extends HTMLElement {
       <div class="week"><span></span><div class="hours">${[0, 6, 12, 18, 24].map((h) => `<span>${h}</span>`).join("")}</div>${rows.join("")}</div>`, true);
   }
 
+  _hasValve(room) {
+    return !!room.valves?.items?.length;
+  }
+
+  /* Valve opening: with one valve device only its largest value (in the
+     header), with several every source and the largest value. */
+  _valves(room) {
+    const v = room.valves;
+    if (!v) return "";
+    if (!v.items.length) {
+      if (!v.disabled.length) return "";
+      return `<div><b>${this._t("valves")}</b><p>${escapeHtml(this._t("valve_disabled", { names: v.disabled.join(", ") }))}</p></div>`;
+    }
+    if (v.single) {
+      // Several channels of one actuator are still worth a look.
+      const only = v.items.find((i) => i.kind !== "group") ?? v.items[0];
+      if (only.channels.length < 2) return "";
+    }
+    const pct = (value) => this._num(value, "%", 0);
+    const rows = v.items
+      .map((i) => {
+        const head = `<div class="row"><span>${escapeHtml(i.name)} <small>· ${this._t(`valve_${i.kind}`)}</small></span><span>${pct(i.value)}</span></div>`;
+        const channels =
+          i.channels.length > 1
+            ? i.channels
+                .map(
+                  (c) =>
+                    `<div class="row" style="padding-left:12px"><span>${this._t("valve_channel", { c: escapeHtml(c.channel) })}</span><span style="font-weight:400">${pct(c.value)}</span></div>`
+                )
+                .join("")
+            : "";
+        return head + channels;
+      })
+      .join("");
+    return `<div><div class="row"><b>${this._t("valves")}</b><span>${this._t("max")} ${pct(v.max)}</span></div>${rows}</div>`;
+  }
+
   _sensors(room) {
     // The thermostat of the group only repeats the values of the group.
     const own = [room.climate, room.control_entity];
@@ -1010,7 +1067,7 @@ class HmipThermostateCard extends HTMLElement {
       "sensors",
       this._t("fold_sensors"),
       groupOnly ? "" : `${this._deg(room.temperature.result)} · ${this._num(room.humidity.result, "%", 0)}`,
-      `${list("temperature", "°C", 1)}${list("humidity", "%", 0)}<div>${dewHtml}</div>${offset}`
+      `${list("temperature", "°C", 1)}${list("humidity", "%", 0)}${this._valves(room)}<div>${dewHtml}</div>${offset}`
     );
   }
 }

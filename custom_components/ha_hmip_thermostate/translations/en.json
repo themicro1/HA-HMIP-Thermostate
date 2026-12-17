@@ -622,6 +622,9 @@
       "dew_point": {
         "name": "Dew point"
       },
+      "valve": {
+        "name": "Valve opening"
+      },
       "shading": {
         "name": "Blinds recommendation",
         "state": {
