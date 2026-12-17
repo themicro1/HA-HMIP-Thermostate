@@ -14,6 +14,7 @@
     "reason_vacation": "Vacation {value}",
     "reason_presence_work": "Schedule {plan} · work/school {value}",
     "reason_presence_away": "Schedule {plan} · everybody away {value}",
+    "reason_presence_away_persons": "Schedule {plan} · {persons} away {value}",
     "reason_presence_preheat": "Schedule {plan} · preheating {value}",
     "reason_presence_far": "Everybody far away {value}",
     "reason_cooling_off": "Cooling off",
@@ -22,6 +23,8 @@
     "reason_presence_far_cooling": "Far away, cooling off",
     "reason_surplus_stage": "Schedule {plan} · EMS warmer, step {stage}",
     "reason_surplus": "Schedule {plan} · EMS warmer +{value}",
+    "reason_add_surplus": "EMS {value}",
+    "reason_add_surplus_stage": "EMS step {stage}",
     "reason_no_data": "Group reports no values"
   },
   "config": {

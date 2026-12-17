@@ -98,3 +98,44 @@ async def test_vacation_calendar(hass, freezer, auto):  # noqa: F811
     assert room_of(auto)["target"] == 17.0
     assert auto.runtime_data.data["vacation"] is True
     assert auto.runtime_data.data["calendars"] == {"vacation": "on"}
+
+
+async def test_reason_names_room_persons_and_raise(hass, freezer, auto):  # noqa: F811
+    hass.states.async_set("binary_sensor.ems", "off")
+    hass.states.async_set("person.a", "home", {"friendly_name": "Anna Muster"})
+    hass.states.async_set("person.b", "not_home", {"friendly_name": "Bea Muster"})
+    await set_options(
+        hass,
+        freezer,
+        auto,
+        persons=["person.a", "person.b"],
+        surplus_entity="binary_sensor.ems",
+    )
+    # Only the person of the room counts, and the text names her.
+    await room_data(hass, auto, room_persons=["person.b"])
+    await tick(hass, freezer, 61)
+    assert room_of(auto)["reason"] == "presence_away"
+    text = hass.states.get("sensor.hmip_wohnen_grund").state
+    assert text == "Plan 20,0 · Bea weg −1,5"
+
+    # The energy management adds on top, the text shows it as well.
+    hass.states.async_set("binary_sensor.ems", "on")
+    await tick(hass, freezer, 61)
+    assert room_of(auto)["target"] == 19.5
+    assert room_of(auto)["reason_params"]["surplus"] == {"value": 1.0, "stage": None}
+    text = hass.states.get("sensor.hmip_wohnen_grund").state
+    assert text == "Plan 20,0 · Bea weg −1,5 · EMS +1,0"
+
+    # In steps up to a maximum
+    await room_data(hass, auto, surplus_max=22.5)
+    await tick(hass, freezer, 61)
+    text = hass.states.get("sensor.hmip_wohnen_grund").state
+    assert text == "Plan 20,0 · Bea weg −1,5 · EMS Stufe 1"
+
+    # Without persons of its own the room keeps “alle weg”.
+    await room_data(hass, auto, room_persons=[])
+    hass.states.async_set("person.a", "not_home", {"friendly_name": "Anna Muster"})
+    hass.states.async_set("binary_sensor.ems", "off")
+    await tick(hass, freezer, 61)
+    text = hass.states.get("sensor.hmip_wohnen_grund").state
+    assert text == "Plan 20,0 · alle weg −1,5"

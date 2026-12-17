@@ -106,6 +106,7 @@ const TEXTS = {
     reason_vacation: "Vacation {value}",
     reason_presence_work: "Schedule {plan} · work/school {value}",
     reason_presence_away: "Schedule {plan} · everybody away {value}",
+    reason_presence_away_persons: "Schedule {plan} · {persons} away {value}",
     reason_presence_preheat: "Schedule {plan} · preheating {value}",
     reason_presence_far: "Everybody far away {value}",
     tag_override: "manual",
@@ -146,6 +147,8 @@ const TEXTS = {
     raise_info: "When the energy management reports “warmer”",
     reason_surplus: "Schedule {plan} · EMS warmer {value}",
     reason_surplus_stage: "Schedule {plan} · EMS warmer, step {stage}",
+    reason_add_surplus: "EMS {value}",
+    reason_add_surplus_stage: "EMS step {stage}",
     tag_surplus_stage: "EMS warmer",
     ext_stage: "Step {stage}, {reached} of {raised} rooms at target",
     ext_vacation_calendar: "Vacation calendar",
@@ -345,6 +348,7 @@ const TEXTS = {
     reason_vacation: "Urlaub {value}",
     reason_presence_work: "Plan {plan} · Arbeit/Schule {value}",
     reason_presence_away: "Plan {plan} · alle weg {value}",
+    reason_presence_away_persons: "Plan {plan} · {persons} weg {value}",
     reason_presence_preheat: "Plan {plan} · Vorheizen {value}",
     reason_presence_far: "Alle weiter weg {value}",
     tag_override: "manuell",
@@ -385,6 +389,8 @@ const TEXTS = {
     raise_info: "Wenn das EMS „wärmer“ meldet",
     reason_surplus: "Plan {plan} · EMS wärmer {value}",
     reason_surplus_stage: "Plan {plan} · EMS wärmer, Stufe {stage}",
+    reason_add_surplus: "EMS {value}",
+    reason_add_surplus_stage: "EMS Stufe {stage}",
     tag_surplus_stage: "EMS wärmer",
     ext_stage: "Stufe {stage}, {reached} von {raised} Räumen am Ziel",
     ext_vacation_calendar: "Urlaubskalender",
@@ -1002,13 +1008,27 @@ class HmipThermostateCard extends HTMLElement {
   }
 
   _reason(room) {
-    return this._t(`reason_${room.reason}`, {
+    const persons = room.reason_params.persons;
+    const key = persons && TEXTS.en[`reason_${room.reason}_persons`]
+      ? `reason_${room.reason}_persons`
+      : `reason_${room.reason}`;
+    const text = this._t(key, {
+      persons,
       plan: this._num(room.plan),
       device: this._num(room.device_target),
       value: this._num(room.reason_params.value, room.reason_params.relative ? "K" : ""),
       until: room.reason_params.until?.slice(11, 16),
       stage: room.reason_params.stage,
     });
+    // The energy management may still add on top, e.g. while away.
+    const surplus = room.reason_params.surplus;
+    if (!surplus) return text;
+    const extra = surplus.stage
+      ? this._t("reason_add_surplus_stage", { stage: surplus.stage })
+      : this._t("reason_add_surplus", {
+          value: (surplus.value > 0 ? "+" : "") + this._num(surplus.value, "K"),
+        });
+    return `${text} · ${extra}`;
   }
 
   _stateText(value) {
