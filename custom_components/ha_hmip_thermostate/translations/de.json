@@ -14,6 +14,7 @@
     "reason_vacation": "Urlaub {value}",
     "reason_presence_work": "Plan {plan} · Arbeit/Schule {value}",
     "reason_presence_away": "Plan {plan} · alle weg {value}",
+    "reason_presence_away_persons": "Plan {plan} · {persons} weg {value}",
     "reason_presence_preheat": "Plan {plan} · Vorheizen {value}",
     "reason_presence_far": "Alle weiter weg {value}",
     "reason_cooling_off": "Kühlen aus",
@@ -22,6 +23,8 @@
     "reason_presence_far_cooling": "Weiter weg, Kühlen aus",
     "reason_surplus_stage": "Plan {plan} · EMS wärmer, Stufe {stage}",
     "reason_surplus": "Plan {plan} · EMS wärmer +{value}",
+    "reason_add_surplus": "EMS {value}",
+    "reason_add_surplus_stage": "EMS Stufe {stage}",
     "reason_no_data": "Gruppe meldet keine Werte"
   },
   "config": {

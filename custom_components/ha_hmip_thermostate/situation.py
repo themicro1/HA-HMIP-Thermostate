@@ -424,7 +424,16 @@ class Situation:
             return None
         if self._preheating(persons, now):
             return engine.Request(delta / 2, relative=True, reason="presence_preheat")
-        return engine.Request(delta, relative=True, reason=reason)
+        params = {}
+        if level == presence.AWAY and data.get(CONF_ROOM_PERSONS):
+            # Only the persons of this room count: name them.
+            params["persons"] = ", ".join(self._first_name(p) for p in persons)
+        return engine.Request(delta, relative=True, reason=reason, params=params)
+
+    def _first_name(self, entity_id: str) -> str:
+        state = self.hass.states.get(entity_id)
+        name = state.name if state is not None else entity_id.split(".", 1)[-1]
+        return name.split()[0] if name.split() else name
 
     @property
     def vacation(self) -> bool:

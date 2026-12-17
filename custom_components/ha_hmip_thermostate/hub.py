@@ -1018,6 +1018,19 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         ):
             reason = decided.reason
             params = dict(decided.params)
+            # The energy management may still add on top, e.g. while away.
+            if surplus := next(
+                (
+                    step
+                    for step in result.steps
+                    if step.state == "active" and step.key == engine.SURPLUS
+                ),
+                None,
+            ):
+                params["surplus"] = {
+                    "value": surplus.params.get("value"),
+                    "stage": surplus.params.get("stage"),
+                }
         elif surplus := next(
             (
                 step

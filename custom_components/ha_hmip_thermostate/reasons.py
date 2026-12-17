@@ -29,10 +29,12 @@ def _temperature(value: float | None, separator: str) -> str:
 
 def room_reason(texts: Mapping[str, str], room: Mapping[str, Any]) -> str:
     """Return the short reason of a room."""
+    params = room["reason_params"]
     key = f"reason_{room['reason']}"
+    if params.get("persons") and f"{key}_persons" in texts:
+        key = f"{key}_persons"
     separator = texts.get("decimal_separator", ".")
     text = texts.get(key, key)
-    params = room["reason_params"]
     value = params.get("value")
     until = dt_util.parse_datetime(params.get("until") or "")
     for name, shown in (
@@ -41,6 +43,24 @@ def room_reason(texts: Mapping[str, str], room: Mapping[str, Any]) -> str:
         ("value", _temperature(value, separator)),
         ("until", f"{until:%H:%M}" if until else ""),
         ("stage", str(params.get("stage", ""))),
+        ("persons", str(params.get("persons", ""))),
     ):
         text = text.replace(f"{{{name}}}", shown)
+    if surplus := params.get("surplus"):
+        text += " · " + _surplus(texts, surplus, separator)
     return text
+
+
+def _surplus(
+    texts: Mapping[str, str], surplus: Mapping[str, Any], separator: str
+) -> str:
+    """Return the part for a raise on top of the deciding step."""
+    if stage := surplus.get("stage"):
+        key = "reason_add_surplus_stage"
+        return texts.get(key, key).replace("{stage}", str(stage))
+    value = surplus.get("value")
+    shown = _temperature(value, separator)
+    if value is not None and value > 0:
+        shown = f"+{shown}"
+    key = "reason_add_surplus"
+    return texts.get(key, key).replace("{value}", shown)
