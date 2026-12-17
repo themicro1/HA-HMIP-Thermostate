@@ -590,11 +590,15 @@
     },
     "fill_cooling_profile": {
       "name": "Kühlprofil P4 befüllen",
-      "description": "Schreibt P1 plus 2 K einmalig als Kühlprofil P4 in Gruppe und Bedienteile. Danach pflegst du P4 in der CCU.",
+      "description": "Schreibt P1 plus eine Differenz (Vorgabe 2 K) als Kühlprofil P4 in Gruppe und Bedienteile. Überschreibt das bisherige P4.",
       "fields": {
         "device_id": {
           "name": "Raum",
           "description": "Gerät des Raums."
+        },
+        "delta": {
+          "name": "Differenz",
+          "description": "Um so viel ist P4 wärmer als P1."
         }
       }
     },

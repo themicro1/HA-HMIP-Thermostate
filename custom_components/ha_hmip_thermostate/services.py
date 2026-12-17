@@ -17,12 +17,17 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN
+from .const import COOLING_FILL_DELTA, DOMAIN
 from .core.override import party_end
 from .hub import Hub
 from .watchdog import script
 
 VALID_TEMPERATURE = vol.All(vol.Coerce(float), vol.Range(min=5, max=30))
+DELTA = "delta"
+# P4 from P1: usually warmer, in steps of 0.5 K
+VALID_DELTA = vol.All(
+    vol.Coerce(float), vol.Range(min=-5, max=10), lambda v: round(v * 2) / 2
+)
 ROOM = {vol.Required("device_id"): vol.All(cv.ensure_list, [cv.string])}
 TEMPERATURE = {vol.Required("temperature"): VALID_TEMPERATURE}
 SCHEMAS = {
@@ -101,10 +106,15 @@ def async_register_services(hass: HomeAssistant) -> None:
         if hub is None:
             return
         for room_id in rooms:
-            await hub.async_fill_cooling(room_id)
+            await hub.async_fill_cooling(room_id, call.data[DELTA])
 
     hass.services.async_register(
-        DOMAIN, "fill_cooling_profile", fill_cooling, vol.Schema(ROOM)
+        DOMAIN,
+        "fill_cooling_profile",
+        fill_cooling,
+        vol.Schema(
+            {**ROOM, vol.Optional(DELTA, default=COOLING_FILL_DELTA): VALID_DELTA}
+        ),
     )
 
     async def export(call: ServiceCall) -> ServiceResponse:
