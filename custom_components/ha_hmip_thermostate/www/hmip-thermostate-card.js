@@ -561,10 +561,21 @@ button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 
 .week button.dayname { border: 0; background: none; padding: 0; font-size: 13px; min-height: 30px; }
 .week button.day { border: 0; padding: 0; width: 100%; }
 .week .picked { outline: 2px solid var(--primary-color); outline-offset: 2px; }
-.blocks { display: flex; flex-direction: column; gap: 6px; }
-.block { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
-.block .from { width: 48px; color: var(--muted); } .block .temp { width: 56px; text-align: center; font-weight: 600; }
-.block input[type="time"].field, .block .end { width: 132px; } .block .end { padding-left: 11px; }
+.blocks { display: flex; flex-direction: column; container-type: inline-size; }
+/* Narrow: time on the first line, temperature below it. Wide: one line. */
+.block { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "from until rm" ". tctl ."; align-items: center; gap: 6px 8px; padding: 8px 0; font-size: 14px; }
+.block + .block { border-top: 1px solid var(--divider-color); }
+.block .from { grid-area: from; color: var(--muted); }
+.block .until { grid-area: until; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.block .tctl { grid-area: tctl; display: flex; align-items: center; gap: 8px; }
+.block .rm { grid-area: rm; display: flex; min-width: 36px; }
+.block .temp { width: 56px; text-align: center; font-weight: 600; }
+.block input[type="time"].field { flex: 0 1 132px; width: 132px; min-width: 0; }
+.block .end { padding-left: 11px; }
+@container (min-width: 440px) {
+  .block { grid-template-columns: 44px auto minmax(0, 1fr) auto; grid-template-areas: "from until tctl rm"; }
+  .block .tctl { justify-self: end; }
+}
 .small { width: 36px; height: 36px; font-size: 18px; }
 .days { display: flex; flex-wrap: wrap; gap: 6px; }
 .days button { min-width: 44px; min-height: 36px; border-radius: 8px; border: 0; background: var(--soft); text-align: center; font-size: 13px; }
@@ -1493,8 +1504,10 @@ class HmipThermostateCard extends HTMLElement {
         ed.blocks.length > 1
           ? `<button class="round small" data-sched="remove" data-i="${i}" data-key="rm-${i}" aria-label="${this._t("remove")}">×</button>`
           : "";
-      return `<div class="block"><span class="from">${hhmm(start)}</span>${this._t("until_time")} ${until}
-        ${temp(i, -0.5, "colder", "−")}<span class="temp">${this._num(t)}°</span>${temp(i, 0.5, "warmer", "+")}${remove}</div>`;
+      return `<div class="block"><span class="from">${hhmm(start)}</span>
+        <span class="until"><span>${this._t("until_time")}</span>${until}</span>
+        <span class="tctl">${temp(i, -0.5, "colder", "−")}<span class="temp">${this._num(t)}°</span>${temp(i, 0.5, "warmer", "+")}</span>
+        <span class="rm">${remove}</span></div>`;
     });
     const days = [0, 1, 2, 3, 4, 5, 6]
       .filter((day) => day !== ed.day)
