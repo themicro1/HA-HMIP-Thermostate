@@ -70,6 +70,10 @@ All features in detail are further down under [All features](#all-features).
 
 ![Room view with calculation chain and week program P1](docs/images/raumansicht.png)
 
+**Device page per room.** Every room is a device in Home Assistant. “Controls” holds the room’s thermostat, “Automatic” and the temperature raise. “Sensors” holds the reason, the target, the valve opening and the recommendations (ventilate, dehumidify, and blinds once windows are entered). “Configuration” holds the room’s switches, and “Diagnostic” holds the dew point.
+
+<p align="center"><img src="docs/images/geraeteseite.png" width="560" alt="Device page of a room with controls, sensors, configuration and diagnostic"></p>
+
 <sub>Screenshots from a demo installation with sample rooms, German UI.</sub>
 
 ## How it calculates

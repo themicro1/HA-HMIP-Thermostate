@@ -72,6 +72,10 @@ Toutes les fonctions en détail se trouvent plus bas sous [Toutes les fonctions]
 
 ![Vue de la pièce avec chaîne de calcul et programme hebdomadaire P1](docs/images/raumansicht.png)
 
+**Page de l’appareil par pièce.** Chaque pièce est un appareil dans Home Assistant. « Contrôles » réunit le thermostat de la pièce, « Automatique » et le relèvement de température. « Capteurs » réunit la raison, la consigne, l’ouverture des vannes et les recommandations (aérer, déshumidifier, et volets dès que des fenêtres sont saisies). « Configuration » réunit les interrupteurs de la pièce, et « Diagnostic » le point de rosée.
+
+<p align="center"><img src="docs/images/geraeteseite.png" width="560" alt="Page de l’appareil d’une pièce avec contrôles, capteurs, configuration et diagnostic"></p>
+
 <sub>Captures d’une installation de démonstration avec des pièces d’exemple, interface en allemand.</sub>
 
 ## Comment elle calcule
