@@ -103,6 +103,13 @@ Mögliche Abweichungen: Anwesenheit, Fenster offen, EMS „wärmer“ (PV-Übers
    Ohne Knopf: Marketplace → ⋮ → **Benutzerdefinierte Repositories** → `https://github.com/themicro1/HA-HMIP-Thermostate`, Typ **Integration**.
 3. Home Assistant neu starten.
 
+**Versionen und Vorabversionen**
+
+- Als Update bietet Home Assistant nur die veröffentlichten Releases an, zum Beispiel 0.14.0.
+- Zwischenstände erscheinen als Vorabversion (Pre-release), zum Beispiel 0.14.1b1. Wer sie testen will, schaltet im Marketplace beim Repository den Schalter **Pre-release** ein. Die Entität ist anfangs deaktiviert und muss erst aktiviert werden. Wieder aus, und es gibt nur noch die normalen Releases.
+- Eine bestimmte Version, auch zurück zu einer älteren: im Update-Dialog **Andere Version installieren**. Vorher ein Backup machen.
+- Mit dem alten HACS (bis Home Assistant 2026.10): Repository öffnen → ⋮ → **Erneut herunterladen** → **Beta-Versionen anzeigen**.
+
 **Von Hand:** den Ordner `custom_components/ha_hmip_thermostate` nach `/config/custom_components/` kopieren und Home Assistant neu starten.
 
 ## Einrichtung in Kürze
@@ -168,7 +175,7 @@ Das Thermostat eines Raums ist immer eine Homematic-IP-Heizungsgruppe der CCU: V
 
 ## Stand
 
-Version 0.13.3. Die Integration rechnet, zeigt an und schreibt auf die Thermostate. **Kühlen ist bisher nur in den automatischen Tests geprüft**, nicht an echten Thermostaten, siehe [Kühlen](#kühlen).
+Version 0.14.0. Die Integration rechnet, zeigt an und schreibt auf die Thermostate. **Kühlen ist bisher nur in den automatischen Tests geprüft**, nicht an echten Thermostaten, siehe [Kühlen](#kühlen).
 
 ---
 
@@ -462,3 +469,5 @@ python -m pytest tests
 ```
 
 Die Rechenkette liegt ohne Home-Assistant-Abhängigkeit in `core/`.
+
+**Release erstellen:** Version in `manifest.json` und `const.py` erhöhen und mergen. Dann unter **Actions → Release → Run workflow** starten. Das Tag heißt `v<Version>`, der Titel ist frei. Für einen Zwischenstand „Vorabversion“ ankreuzen oder eine Version mit Buchstaben wählen (`0.14.1b1`), sie wird immer als Pre-release veröffentlicht.

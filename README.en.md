@@ -103,6 +103,13 @@ Possible deviations: presence, window open, energy management “warmer” (sola
    Without the button: Marketplace → ⋮ → **Custom repositories** → `https://github.com/themicro1/HA-HMIP-Thermostate`, type **Integration**.
 3. Restart Home Assistant.
 
+**Versions and pre-releases**
+
+- As an update, Home Assistant only offers the published releases, for example 0.14.0.
+- Intermediate states are published as pre-releases, for example 0.14.1b1. To test them, turn on the **Pre-release** switch of the repository in the Marketplace. The entity is disabled at first and has to be enabled. Turn it off again to get only the regular releases.
+- A specific version, also going back to an older one: **Install another version** in the update dialog. Make a backup first.
+- With the old HACS (up to Home Assistant 2026.10): open the repository → ⋮ → **Redownload** → **Show beta versions**.
+
 **By hand:** copy the folder `custom_components/ha_hmip_thermostate` to `/config/custom_components/` and restart Home Assistant.
 
 ## Quick setup
@@ -168,7 +175,7 @@ The thermostat of a room is always a Homematic IP heating group of the CCU: the 
 
 ## Status
 
-Version 0.13.3. The integration calculates, displays and writes to the thermostats. **Cooling has so far only been checked in the automated tests**, not on real thermostats, see [Cooling](#cooling).
+Version 0.14.0. The integration calculates, displays and writes to the thermostats. **Cooling has so far only been checked in the automated tests**, not on real thermostats, see [Cooling](#cooling).
 
 ---
 
@@ -464,3 +471,5 @@ python -m pytest tests
 ```
 
 The calculation chain lives in `core/` without any Home Assistant dependency.
+
+**Making a release:** raise the version in `manifest.json` and `const.py` and merge. Then start **Actions → Release → Run workflow**. The tag is `v<version>`, the title is free. For an intermediate state tick "pre-release" or use a version with letters (`0.14.1b1`); it is always published as a pre-release.

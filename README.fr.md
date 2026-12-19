@@ -105,6 +105,13 @@ Chaque pièce affiche cette chaîne. On voit toujours quelle valeur s’applique
    Sans le bouton : Marketplace → ⋮ → **Dépôts personnalisés** → `https://github.com/themicro1/HA-HMIP-Thermostate`, type **Intégration**.
 3. Redémarrer Home Assistant.
 
+**Versions et préversions**
+
+- Comme mise à jour, Home Assistant ne propose que les versions publiées, par exemple 0.14.0.
+- Les états intermédiaires sont publiés comme préversions (pre-release), par exemple 0.14.1b1. Pour les tester, activer dans le Marketplace l’interrupteur **Pre-release** du dépôt. L’entité est d’abord désactivée et doit être activée. Le désactiver à nouveau pour n’avoir que les versions normales.
+- Une version précise, y compris pour revenir à une plus ancienne : **Installer une autre version** dans la boîte de dialogue de mise à jour. Faire d’abord une sauvegarde.
+- Avec l’ancien HACS (jusqu’à Home Assistant 2026.10) : ouvrir le dépôt → ⋮ → **Retélécharger** → **Afficher les versions bêta**.
+
 **À la main :** copier le dossier `custom_components/ha_hmip_thermostate` dans `/config/custom_components/` et redémarrer Home Assistant.
 
 ## Mise en route rapide
@@ -170,7 +177,7 @@ Le thermostat d’une pièce est toujours un groupe de chauffage Homematic IP de
 
 ## État
 
-Version 0.13.3. L’intégration calcule, affiche et écrit sur les thermostats. **Le rafraîchissement n’a été vérifié jusqu’ici que par les tests automatiques**, pas sur de vrais thermostats, voir [Rafraîchissement](#rafraîchissement).
+Version 0.14.0. L’intégration calcule, affiche et écrit sur les thermostats. **Le rafraîchissement n’a été vérifié jusqu’ici que par les tests automatiques**, pas sur de vrais thermostats, voir [Rafraîchissement](#rafraîchissement).
 
 ---
 
@@ -464,3 +471,5 @@ python -m pytest tests
 ```
 
 La chaîne de calcul se trouve dans `core/`, sans dépendance à Home Assistant.
+
+**Publier une version :** augmenter la version dans `manifest.json` et `const.py` puis fusionner. Lancer ensuite **Actions → Release → Run workflow**. Le tag s’appelle `v<version>`, le titre est libre. Pour un état intermédiaire, cocher « pre-release » ou choisir une version avec des lettres (`0.14.1b1`) ; elle est toujours publiée comme préversion.
