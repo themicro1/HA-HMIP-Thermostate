@@ -25,15 +25,13 @@ Home-Assistant-Integration mit eigenen Karten für Homematic-IP-Heizungsgruppen 
 
 **Mit HA HMIP Thermostate** bleibt der Plan in der CCU. Die Integration legt Abweichungen für Anwesenheit, Fenster, PV, Urlaub und Kühlen darüber, schreibt das Ergebnis auf die Thermostate und zeigt pro Raum den Grund.
 
-## So rechnet sie
+## Grundsatz
 
-| Plan P1 aus der CCU | Abweichung | Ergebnis am Thermostat |
-|:---:|:---:|:---:|
-| **21,0 °C** | alle weg **−1,5 K** | **19,5 °C** |
+Die Integration entscheidet und schaltet nur, was direkt zur Heizung gehört: Sollwerte, Wochenprogramme, Heizen/Kühlen und den Offset der Thermostate. Für alles andere, wie Rollos, Lüftung, Entfeuchter oder Fenster, gibt sie nur Empfehlungen als Entitäten am Raumgerät. Entscheiden und schalten tut jemand anders, z. B. eine eigene Automation.
 
-Jeder Raum zeigt diese Kette. Man sieht immer, welcher Wert gilt und warum, auch wenn eine Gruppe am Gerät auf manuell steht.
+Bei der Auswahl von Sensoren zeigt die Integration nur passende an: Temperatur und Taupunkt in °C oder °F (Sensoren für Differenzen in K werden abgelehnt), Feuchte in %, Strahlung in W/m², Helligkeit in lx oder W/m². Für Taupunkt und Temperatur draußen gehen auch Wetter-Entitäten.
 
-Mögliche Abweichungen: Anwesenheit, Fenster offen, EMS „wärmer“ (PV-Überschuss oder günstiger Strom), Urlaub, Gäste, manuell, Party, Feuchteschutz, Kühlen.
+Auf die Thermostate schreibt die Integration nur in Räumen, in denen du „Auf Thermostate schreiben“ einschaltest. Anfangs ist das überall aus, sie zeigt dann nur an.
 
 ## Was sie kann
 
@@ -70,13 +68,15 @@ Alle Funktionen im Detail stehen weiter unten unter [Alle Funktionen](#alle-funk
 
 <sub>Die Bilder sind Vorschauen der Karten mit Beispieldaten.</sub>
 
-## Grundsatz
+## So rechnet sie
 
-Die Integration entscheidet und schaltet nur, was direkt zur Heizung gehört: Sollwerte, Wochenprogramme, Heizen/Kühlen und den Offset der Thermostate. Für alles andere, wie Rollos, Lüftung, Entfeuchter oder Fenster, gibt sie nur Empfehlungen als Entitäten am Raumgerät. Entscheiden und schalten tut jemand anders, z. B. eine eigene Automation.
+| Plan P1 aus der CCU | Abweichung | Ergebnis am Thermostat |
+|:---:|:---:|:---:|
+| **21,0 °C** | alle weg **−1,5 K** | **19,5 °C** |
 
-Bei der Auswahl von Sensoren zeigt die Integration nur passende an: Temperatur und Taupunkt in °C oder °F (Sensoren für Differenzen in K werden abgelehnt), Feuchte in %, Strahlung in W/m², Helligkeit in lx oder W/m². Für Taupunkt und Temperatur draußen gehen auch Wetter-Entitäten.
+Jeder Raum zeigt diese Kette. Man sieht immer, welcher Wert gilt und warum, auch wenn eine Gruppe am Gerät auf manuell steht.
 
-Auf die Thermostate schreibt die Integration nur in Räumen, in denen du „Auf Thermostate schreiben“ einschaltest. Anfangs ist das überall aus, sie zeigt dann nur an.
+Mögliche Abweichungen: Anwesenheit, Fenster offen, EMS „wärmer“ (PV-Überschuss oder günstiger Strom), Urlaub, Gäste, manuell, Party, Feuchteschutz, Kühlen.
 
 ## Installation
 
