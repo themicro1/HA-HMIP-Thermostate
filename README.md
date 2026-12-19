@@ -1,3 +1,5 @@
+<p align="center"><a href="README.md"><img src="docs/images/flags/de.svg" height="14" alt=""> Deutsch</a> · <a href="README.en.md"><img src="docs/images/flags/gb.svg" height="14" alt=""> English</a> · <a href="README.fr.md"><img src="docs/images/flags/fr.svg" height="14" alt=""> Français</a></p>
+
 <p align="center"><img src="custom_components/ha_hmip_thermostate/brand/icon.png" width="96" alt=""></p>
 
 <h1 align="center">HA HMIP Thermostate</h1>
@@ -408,7 +410,7 @@ Der Abgleich schreibt nur, wenn „Nur anzeigen“ aus ist und Aktiv, Automatik 
 
 Gilt nur für Räume mit „Auf Thermostate schreiben“, solange Aktiv und Automatik ein sind, „Nur anzeigen“ aus ist und geheizt wird.
 
-1. **Wochenprogramme.** P1 bleibt dein normales Programm und wird nur gelesen. P2 (Arbeit/Schule) und P3 (alle weg) werden daraus berechnet und in die Gruppe geschrieben, die Bedienteile bekommen dazu P1 der Gruppe. Geschrieben wird nur, wenn sich etwas geändert hat. P2 und P3 nicht in der CCU bearbeiten, sie werden überschrieben.
+1. **Wochenprogramme.** P1 bleibt dein normales Programm und wird nur gelesen. P2 (Arbeit/Schule) und P3 (alle weg) werden daraus berechnet und in die Gruppe geschrieben, die Bedienteile bekommen dazu P1 der Gruppe. Wochenprogramme bekommen nur Homematic-IP-Thermostate. Geschrieben wird nur, wenn sich etwas geändert hat. P2 und P3 nicht in der CCU bearbeiten, sie werden überschrieben.
 2. **Aktives Profil.** Je nach Anwesenheit P1, P2 oder P3, in Gruppe und Bedienteilen.
 3. **Zurück auf Automatik**, wenn eine manuelle Änderung oder die Party vorbei ist.
 4. **Sollwerte auf Zeit** für alles, was kein Profil ist: Übersteuerung, Party, Fenster, Urlaub, weiter weg, Vorheizen und Anhebung. HmIP hält so einen Wert bis zum nächsten Schaltpunkt, danach setzt die Integration ihn erneut. Kurz vor einem Schaltpunkt wartet sie, damit sie der CCU nicht zuvorkommt.
