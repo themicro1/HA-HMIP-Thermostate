@@ -68,9 +68,9 @@ Alle Funktionen im Detail stehen weiter unten unter [Alle Funktionen](#alle-funk
 
 **Alles zu einem Raum.** Die Raumansicht zeigt die Rechenkette und das Wochenprogramm der CCU. P1 (Heizen) und P4 (Kühlen) lassen sich direkt dort bearbeiten und in die CCU speichern.
 
-<p align="center"><img src="docs/images/raumansicht.png" width="480" alt="Raumansicht mit Rechenkette und Wochenprogramm P1"></p>
+![Raumansicht mit Rechenkette und Wochenprogramm P1](docs/images/raumansicht.png)
 
-<sub>Die Bilder sind Vorschauen der Karten mit Beispieldaten.</sub>
+<sub>Screenshots aus einer Demo-Installation mit Beispielräumen.</sub>
 
 ## So rechnet sie
 
@@ -110,6 +110,12 @@ Mögliche Abweichungen: Anwesenheit, Fenster offen, EMS „wärmer“ (PV-Übers
    oder **Einstellungen → Geräte & Dienste → Integration hinzufügen → HA HMIP Thermostate**.
 2. Personen ankreuzen und Heizungsgruppen auswählen. Jede Gruppe wird ein Raum, Name, Bereich, Fühler, Regelfühler und Bedienteile werden automatisch eingetragen.
 3. Je Raum über **Raum ändern** (Zahnrad am Raum) prüfen und ergänzen: Fühler, Personen, Absenkungen, Fenster.
+
+   <img src="docs/images/screenshots/einrichtung-1-global.png" width="49%" alt="Schritt 1: Globale Einstellungen"> <img src="docs/images/screenshots/einrichtung-2-raeume.png" width="49%" alt="Schritt 2: Heizungsgruppen werden Räume">
+
+   <img src="docs/images/screenshots/einrichtung-3-integration.png" width="70%" alt="Die Räume unter Geräte & Dienste, das Zahnrad öffnet „Raum ändern“">
+
+   <sub>Links die globalen Einstellungen, rechts die Heizungsgruppen. Darunter die angelegten Räume, das Zahnrad je Raum öffnet „Raum ändern“.</sub>
 4. Karte auf ein Dashboard legen:
 
    ```yaml
@@ -207,6 +213,18 @@ Zonen, Werte und Uhrzeiten stehen unter **Konfigurieren**, Abweichungen je Raum 
    - **Anhebung und Komfort**: Anhebungen und Feuchtegrenzen.
    - **Fenster**: Fensterkontakte, danach die Fenster für die Rollo-Empfehlung.
    - **Speichern**: erst damit gelten die Änderungen.
+
+   <details>
+   <summary>Bilder: „Raum ändern“ und seine Seiten</summary>
+
+   <img src="docs/images/screenshots/raum-0-menue.png" width="32%" alt="Menü „Raum ändern“"> <img src="docs/images/screenshots/raum-1-allgemeines.png" width="32%" alt="Allgemeines"> <img src="docs/images/screenshots/raum-2-fuehler.png" width="32%" alt="Regler und Fühler">
+
+   <img src="docs/images/screenshots/raum-3-anwesenheit.png" width="32%" alt="Anwesenheit und Absenkung"> <img src="docs/images/screenshots/raum-4-komfort.png" width="32%" alt="Anhebung und Komfort"> <img src="docs/images/screenshots/raum-5-kuehlen.png" width="32%" alt="Kühlen">
+
+   <img src="docs/images/screenshots/raum-6-fenster.png" width="32%" alt="Fenster">
+
+   </details>
+
 3. Karte auf ein Dashboard legen:
 
 ```yaml

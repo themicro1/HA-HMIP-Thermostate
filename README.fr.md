@@ -70,9 +70,9 @@ Toutes les fonctions en détail se trouvent plus bas sous [Toutes les fonctions]
 
 **Tout sur une pièce.** La vue de la pièce montre la chaîne de calcul et le programme hebdomadaire de la CCU. P1 (chauffage) et P4 (rafraîchissement) se modifient directement là et s’enregistrent dans la CCU.
 
-<p align="center"><img src="docs/images/raumansicht.png" width="480" alt="Vue de la pièce avec chaîne de calcul et programme hebdomadaire P1"></p>
+![Vue de la pièce avec chaîne de calcul et programme hebdomadaire P1](docs/images/raumansicht.png)
 
-<sub>Les images sont des aperçus des cartes avec des données d’exemple, en allemand.</sub>
+<sub>Captures d’une installation de démonstration avec des pièces d’exemple, interface en allemand.</sub>
 
 ## Comment elle calcule
 
@@ -112,6 +112,12 @@ Chaque pièce affiche cette chaîne. On voit toujours quelle valeur s’applique
    ou **Paramètres → Appareils et services → Ajouter une intégration → HA HMIP Thermostate**.
 2. Cocher les personnes et choisir les groupes de chauffage. Chaque groupe devient une pièce ; nom, zone, sondes, sonde de régulation et organes de commande sont renseignés automatiquement.
 3. Vérifier et compléter chaque pièce via **Change room** (roue dentée de la pièce) : sondes, personnes, abaissements, fenêtres.
+
+   <img src="docs/images/screenshots/einrichtung-1-global.png" width="49%" alt="Étape 1 : réglages globaux"> <img src="docs/images/screenshots/einrichtung-2-raeume.png" width="49%" alt="Étape 2 : les groupes de chauffage deviennent des pièces">
+
+   <img src="docs/images/screenshots/einrichtung-3-integration.png" width="70%" alt="Les pièces sous Appareils et services, la roue dentée ouvre « Change room »">
+
+   <sub>À gauche les réglages globaux, à droite les groupes de chauffage. En dessous les pièces créées ; la roue dentée de chaque pièce ouvre « Change room ». Captures en allemand.</sub>
 4. Placer la carte sur un tableau de bord :
 
    ```yaml
@@ -209,6 +215,18 @@ Zones, valeurs et horaires se trouvent sous **Configurer**, les écarts par piè
    - **Raise and comfort** : relèvements et seuils d’humidité.
    - **Windows** : contacts de fenêtre, puis les fenêtres pour la recommandation de volets.
    - **Save** : les changements ne s’appliquent qu’après.
+
+   <details>
+   <summary>Images : « Change room » et ses pages (interface en allemand)</summary>
+
+   <img src="docs/images/screenshots/raum-0-menue.png" width="32%" alt="Menu « Change room »"> <img src="docs/images/screenshots/raum-1-allgemeines.png" width="32%" alt="Général"> <img src="docs/images/screenshots/raum-2-fuehler.png" width="32%" alt="Régulateur et sondes">
+
+   <img src="docs/images/screenshots/raum-3-anwesenheit.png" width="32%" alt="Présence et abaissement"> <img src="docs/images/screenshots/raum-4-komfort.png" width="32%" alt="Relèvement et confort"> <img src="docs/images/screenshots/raum-5-kuehlen.png" width="32%" alt="Rafraîchissement">
+
+   <img src="docs/images/screenshots/raum-6-fenster.png" width="32%" alt="Fenêtres">
+
+   </details>
+
 3. Placer la carte sur un tableau de bord :
 
 ```yaml
