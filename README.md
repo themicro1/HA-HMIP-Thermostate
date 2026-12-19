@@ -25,6 +25,8 @@ Home-Assistant-Integration mit eigenen Karten für Homematic-IP-Heizungsgruppen 
 
 **Mit HA HMIP Thermostate** bleibt der Plan in der CCU. Die Integration legt Abweichungen für Anwesenheit, Fenster, PV, Urlaub und Kühlen darüber, schreibt das Ergebnis auf die Thermostate und zeigt pro Raum den Grund.
 
+**Nicht alles muss Homematic sein.** Der Plan kommt aus einer Homematic-IP-Heizungsgruppe an der CCU. Alles andere kann aus jeder Integration in Home Assistant kommen: Temperatur- und Feuchtefühler, Fensterkontakte, motorische Fenster, Rollläden, Wetter, Personen und das EMS-Signal. Auch Thermostate anderer Hersteller lassen sich einbinden, als zusätzliches Bedienteil mit Abgleich von Soll, Modus und Boost, siehe [Thermostate anderer Hersteller](#thermostate-anderer-hersteller).
+
 ## Grundsatz
 
 Die Integration entscheidet und schaltet nur, was direkt zur Heizung gehört: Sollwerte, Wochenprogramme, Heizen/Kühlen und den Offset der Thermostate. Für alles andere, wie Rollos, Lüftung, Entfeuchter oder Fenster, gibt sie nur Empfehlungen als Entitäten am Raumgerät. Entscheiden und schalten tut jemand anders, z. B. eine eigene Automation.
@@ -83,7 +85,7 @@ Mögliche Abweichungen: Anwesenheit, Fenster offen, EMS „wärmer“ (PV-Übers
 **Voraussetzungen**
 
 - Home Assistant 2026.10 oder neuer
-- [Homematic(IP) Local for OpenCCU](https://github.com/sukramj/homematicip_local) für das Wochenprogramm. Andere Thermostate funktionieren auch, dann ohne Plan.
+- [Homematic(IP) Local for OpenCCU](https://github.com/sukramj/homematicip_local) für das Wochenprogramm
 
 **Über den Marketplace (früher HACS)**
 
@@ -117,9 +119,44 @@ Mögliche Abweichungen: Anwesenheit, Fenster offen, EMS „wärmer“ (PV-Übers
 
 Optional: den [Watchdog in der CCU](#watchdog-in-der-ccu) einrichten, damit die Thermostate bei einem Ausfall von Home Assistant auf ihren Plan zurückgehen.
 
+> **Thermostate anderer Hersteller:** Eigene Timer, Wochenprogramme oder Zeitpläne am Gerät oder in dessen App abschalten. Sonst stellen Gerät und Integration abwechselnd den Sollwert um.
+
+## Thermostate anderer Hersteller
+
+Das Thermostat eines Raums ist immer eine Homematic-IP-Heizungsgruppe der CCU: Von ihr kommen Wochenprogramm und Planwert. Thermostate aus anderen Integrationen (z. B. Zigbee, Tado, generic_thermostat) können nicht in eine Homematic-IP-Gruppe, gehen aber als **zusätzliches Bedienteil** eines Raums:
+
+- Der Bedienteil-Abgleich überträgt Soll, Modus und Boost in beide Richtungen zwischen Heizungsgruppe und Thermostat.
+- Wochenprogramme, aktives Profil und Heizen/Kühlen schreibt die Integration nur auf Homematic-IP-Geräte, ein fremdes Bedienteil bekommt davon nichts.
+- Eigene Timer und Wochenprogramme des Thermostats abschalten, sonst stellen Gerät und Abgleich abwechselnd den Sollwert um.
+
+## Getestet mit
+
+- **OpenCCU** 3.89.14.20261121
+- **Homematic(IP) Local for OpenCCU** 2.13.0
+- Home Assistant 2026.12.2 (Home Assistant OS 18.4)
+
+**Geräte und Gateways in unserem Haus**, die die Integration nutzt:
+
+| Gerät | Anzahl | Wofür |
+|---|---|---|
+| OpenCCU auf Raspberry Pi mit Funkmodul RPI-RF-MOD | 1 | Zentrale, Wochenprogramme, Verknüpfungen |
+| HmIPW-DRAP (Wired Access Point) | 2 | Gateway für die Wired-Geräte |
+| HmIP-HAP2 (Access Point) | 1 | zusätzlicher Funk-Zugangspunkt |
+| HmIP-HEATING (Heizungsgruppe in der CCU) | 16 | ein Raum je Gruppe: Plan P1, P2/P3 von der Integration, P4 Kühlen, Sollwerte |
+| HmIPW-WTH (Wandthermostat, Wired) | 16 | Regel-Thermostat und Bedienteil, Temperatur und Feuchte, Offset |
+| HmIPW-STHD (Wandthermostat mit Display, Wired) | 2 | Regel-Thermostat in kleinen Räumen |
+| HmIP-STHD, HmIP-WTH-2 (Funk) | je 1 | Regel-Thermostat, Bedienteil-Abgleich (Testraum) |
+| HmIP-eTRV (Heizkörperthermostat) | 1 | Testgerät für Ventilöffnung und mehrere Temperaturfühler |
+| HmIPW-FALMOT-C12 (Fußbodenheizungsaktor) | 2 | Ventilöffnung je Kanal, Heizen/Kühlen je Raum |
+| HmIP-SWDO-I, HmIP-SWDM-B2, HmIP-SWDO (Fensterkontakte) | 6 | Absenkung bei offenem Fenster, Fenster für die Rollo-Empfehlung |
+| HmIPW-DRBL4 (Rollladenaktor, Wired) | 5 | Rollläden der Fenster für die Rollo-Empfehlung |
+| VELUX Dachfenster mit Außenrollladen, über Netatmo-Gateway (HomeKit) | 2 | Rollo-Empfehlung für Dachfenster mit 26° Neigung |
+| Lüftungsknoten (Eigenbau, ESPHome) | 5 | zusätzliche Fühler für Raumtemperatur und Feuchte |
+| Met.no (Wetter) | 1 | Taupunkt draußen, Bewölkung |
+
 ## Stand
 
-Version 0.13.2. Die Integration rechnet, zeigt an und schreibt auf die Thermostate. **Kühlen ist bisher nur in den automatischen Tests geprüft**, nicht an echten Thermostaten, siehe [Kühlen](#kühlen).
+Version 0.13.3. Die Integration rechnet, zeigt an und schreibt auf die Thermostate. **Kühlen ist bisher nur in den automatischen Tests geprüft**, nicht an echten Thermostaten, siehe [Kühlen](#kühlen).
 
 ---
 

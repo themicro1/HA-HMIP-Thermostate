@@ -162,12 +162,16 @@ class Writer:
         if state is None or not is_usable(state) or state.state == "off":
             return
         entities = [group, *data.get(CONF_PANELS, [])]
+        # Week programs, profiles and heating/cooling only go to Homematic IP.
+        # Other thermostats as panels get set point, mode and boost through
+        # the panel sync.
+        hmip = [e for e in entities if self._is_hmip(e)]
         cooling = bool(room["cooling"])
         # A floor heating actuator switches its thermostats and P4 itself.
         by_actuator = room.get("mode_source") == "falmot"
 
         # 0. Heating or cooling
-        if not by_actuator and await self._heating_cooling(entities, cooling):
+        if not by_actuator and await self._heating_cooling(hmip, cooling):
             self._again()
             return
         if room["p1" if not cooling else "p4"] is None:
@@ -177,7 +181,7 @@ class Writer:
         programs: dict[str, Any] = {
             item["profile"]: item["schedule"] for item in room["profiles"]
         }
-        for entity_id in entities:
+        for entity_id in hmip:
             wanted = {} if cooling else dict(programs)
             if entity_id != group:
                 if room["p1"] is not None:
@@ -192,7 +196,7 @@ class Writer:
         if profile not in programs and profile not in ("P1", COOLING_PROFILE):
             profile = "P1"
         switched = False
-        for entity_id in entities:
+        for entity_id in hmip:
             if cooling and by_actuator:
                 continue
             if cooling:
@@ -356,6 +360,14 @@ class Writer:
             _LOGGER.warning("Could not set %s of %s: %s", parameter, entity_id, err)
             return False
         return True
+
+    def _is_hmip(self, entity_id: str) -> bool:
+        """Return if a thermostat belongs to Homematic(IP) Local.
+
+        Entities without a registry entry count as Homematic IP, as before.
+        """
+        entity = er.async_get(self.hass).async_get(entity_id)
+        return entity is None or entity.platform == HMIP
 
     def _device_id(self, entity_id: str) -> str | None:
         entity = er.async_get(self.hass).async_get(entity_id)
