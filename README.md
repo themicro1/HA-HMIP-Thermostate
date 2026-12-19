@@ -25,7 +25,7 @@ Home-Assistant-Integration mit eigenen Karten für Homematic-IP-Heizungsgruppen 
 
 **Mit HA HMIP Thermostate** bleibt der Plan in der CCU. Die Integration legt Abweichungen für Anwesenheit, Fenster, PV, Urlaub und Kühlen darüber, schreibt das Ergebnis auf die Thermostate und zeigt pro Raum den Grund.
 
-**Nicht alles muss Homematic sein.** Der Plan kommt aus einer Homematic-IP-Heizungsgruppe an der CCU. Alles andere kann aus jeder Integration in Home Assistant kommen: Temperatur- und Feuchtefühler, Fensterkontakte, motorische Fenster, Rollläden, Wetter, Personen und das EMS-Signal. Auch Thermostate anderer Hersteller lassen sich einbinden, als Bedienteil mit Abgleich von Soll, Modus und Boost, siehe [Thermostate anderer Hersteller](#thermostate-anderer-hersteller).
+**Nicht alles muss Homematic sein.** Der Plan kommt aus einer Homematic-IP-Heizungsgruppe an der CCU. Alles andere kann aus jeder Integration in Home Assistant kommen: Temperatur- und Feuchtefühler, Fensterkontakte, motorische Fenster, Rollläden, Wetter, Personen und das EMS-Signal. Auch Thermostate anderer Hersteller lassen sich einbinden, als zusätzliches Bedienteil mit Abgleich von Soll, Modus und Boost, siehe [Thermostate anderer Hersteller](#thermostate-anderer-hersteller).
 
 ## Grundsatz
 
@@ -123,7 +123,7 @@ Optional: den [Watchdog in der CCU](#watchdog-in-der-ccu) einrichten, damit die 
 
 ## Thermostate anderer Hersteller
 
-Das Thermostat eines Raums ist immer eine Homematic-IP-Heizungsgruppe der CCU: Von ihr kommen Wochenprogramm und Planwert. Thermostate aus anderen Integrationen (z. B. Zigbee, Tado, generic_thermostat) können nicht in eine Homematic-IP-Gruppe, gehen aber als **Bedienteil** eines Raums:
+Das Thermostat eines Raums ist immer eine Homematic-IP-Heizungsgruppe der CCU: Von ihr kommen Wochenprogramm und Planwert. Thermostate aus anderen Integrationen (z. B. Zigbee, Tado, generic_thermostat) können nicht in eine Homematic-IP-Gruppe, gehen aber als **zusätzliches Bedienteil** eines Raums:
 
 - Der Bedienteil-Abgleich überträgt Soll, Modus und Boost in beide Richtungen zwischen Heizungsgruppe und Thermostat.
 - Wochenprogramme, aktives Profil und Heizen/Kühlen schreibt die Integration nur auf Homematic-IP-Geräte, ein fremdes Bedienteil bekommt davon nichts.
