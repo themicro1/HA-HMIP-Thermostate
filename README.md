@@ -1,10 +1,131 @@
-# HA HMIP Thermostate
+<p align="center"><img src="custom_components/ha_hmip_thermostate/brand/icon.png" width="96" alt=""></p>
 
-Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (CCU/OpenCCU). Sie zeigt pro Raum, welcher Sollwert nach dem Wochenprogramm der CCU gilt und **warum**. Spätere Stufen legen Abweichungen für Anwesenheit, Fenster, PV, Urlaub und Kühlen darüber.
+<h1 align="center">HA HMIP Thermostate</h1>
 
-**Stand: Stufe 6.** Die Integration rechnet, zeigt an und schreibt auf die Thermostate, aber nur in Räumen, in denen du „Auf Thermostate schreiben“ einschaltest. Anfangs ist das überall aus.
+<p align="center"><b>Die Heizung folgt dem Wochenprogramm der CCU, passt sich dem Alltag an und sagt, warum.</b></p>
+
+<p align="center">
+<a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=themicro1&repository=HA-HMIP-Thermostate&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Im Marketplace (HACS) öffnen"></a>
+</p>
+
+<p align="center">
+<img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="HACS Custom">
+<img src="https://img.shields.io/badge/Home%20Assistant-2026.10%2B-41BDF5.svg" alt="Home Assistant 2026.10+">
+<img src="https://img.shields.io/badge/Sprachen-DE%20%C2%B7%20EN-F5A03A.svg" alt="Deutsch und Englisch">
+<img src="https://img.shields.io/github/license/themicro1/HA-HMIP-Thermostate" alt="Lizenz">
+</p>
+
+Home-Assistant-Integration mit eigenen Karten für Homematic-IP-Heizungsgruppen an einer CCU oder OpenCCU.
+
+![Hauskarte: alle Räume mit Ist, Soll, Grund und Ventilöffnung](docs/images/hauskarte.png)
+
+## Wofür
+
+**Das Wochenprogramm kennt den Alltag nicht.** Die CCU heizt nach Plan P1. Ob jemand da ist, ein Fenster offen steht oder die PV-Anlage Strom übrig hat, weiß sie nicht. Und wenn ein Raum kälter ist als gedacht, sieht man nicht, warum.
+
+**Mit HA HMIP Thermostate** bleibt der Plan in der CCU. Die Integration legt Abweichungen für Anwesenheit, Fenster, PV, Urlaub und Kühlen darüber, schreibt das Ergebnis auf die Thermostate und zeigt pro Raum den Grund.
+
+## Grundsatz
+
+Die Integration entscheidet und schaltet nur, was direkt zur Heizung gehört: Sollwerte, Wochenprogramme, Heizen/Kühlen und den Offset der Thermostate. Für alles andere, wie Rollos, Lüftung, Entfeuchter oder Fenster, gibt sie nur Empfehlungen als Entitäten am Raumgerät. Entscheiden und schalten tut jemand anders, z. B. eine eigene Automation.
+
+Bei der Auswahl von Sensoren zeigt die Integration nur passende an: Temperatur und Taupunkt in °C oder °F (Sensoren für Differenzen in K werden abgelehnt), Feuchte in %, Strahlung in W/m², Helligkeit in lx oder W/m². Für Taupunkt und Temperatur draußen gehen auch Wetter-Entitäten.
+
+Auf die Thermostate schreibt die Integration nur in Räumen, in denen du „Auf Thermostate schreiben“ einschaltest. Anfangs ist das überall aus, sie zeigt dann nur an.
 
 ## Was sie kann
+
+**Heizen**
+
+- **Anwesenheit:** absenken, wenn alle weg sind oder bei Arbeit und Schule, vorheizen auf dem Heimweg
+- **Urlaub und Gäste:** feste Temperatur per Schalter oder Kalender, Gäste zählen wie Bewohner
+- **Fenster:** Kontakte und motorische Fenster senken den Raum ab
+- **PV und Strompreis:** meldet das EMS „wärmer“, heizen die Räume in 1-K-Stufen vor
+
+**Kühlen und Feuchte**
+
+- **Kühlen:** eigenes Wochenprogramm P4, nie unter Taupunkt + 3 K, folgt dem Fußbodenheizungsaktor (FALMOT)
+- **Feuchteschutz:** zu feuchte Räume bleiben warm, wenn es draußen trockener ist
+
+**Anzeige und Empfehlung**
+
+- **Rollo-Empfehlung:** auf, zu oder schattieren, nach Sonne, Verglasung und Wärmebilanz
+- **Ventile und Fühler:** Ventilöffnung je Raum, Mittelwert aus mehreren Fühlern
+- **Offset und Bedienteile:** Offset des Regel-Thermostats nachstellen, Bedienteile außerhalb der Gruppe abgleichen
+- **Klima-Entität je Raum:** der normale Thermostat-Dialog von Home Assistant, die HmIP-Thermostate werden ausgeblendet
+
+Alle Funktionen im Detail stehen weiter unten unter [Alle Funktionen](#alle-funktionen).
+
+## Wie es aussieht
+
+**Kompakte Raumkarte mit Zahnrad.** Soll mit − und + direkt auf der Karte, „Automatik“ bringt den Raum zurück zum Plan. Das Zahnrad öffnet die seltenen Schalter des Raums. Der Rahmen zeigt den Grund (blau abgesenkt, orange erhöht, lila manuell, türkis Fenster, rot gestrichelt Störung), Hintergrund und Balken zeigen, wie stark der Raum heizt oder kühlt.
+
+![Kompakte Raumkarten und die Einstellungen hinter dem Zahnrad](docs/images/kompaktkarte.png)
+
+**Alles zu einem Raum.** Die Raumansicht zeigt die Rechenkette und das Wochenprogramm der CCU. P1 (Heizen) und P4 (Kühlen) lassen sich direkt dort bearbeiten und in die CCU speichern.
+
+<p align="center"><img src="docs/images/raumansicht.png" width="480" alt="Raumansicht mit Rechenkette und Wochenprogramm P1"></p>
+
+<sub>Die Bilder sind Vorschauen der Karten mit Beispieldaten.</sub>
+
+## So rechnet sie
+
+| Plan P1 aus der CCU | Abweichung | Ergebnis am Thermostat |
+|:---:|:---:|:---:|
+| **21,0 °C** | alle weg **−1,5 K** | **19,5 °C** |
+
+Jeder Raum zeigt diese Kette. Man sieht immer, welcher Wert gilt und warum, auch wenn eine Gruppe am Gerät auf manuell steht.
+
+Mögliche Abweichungen: Anwesenheit, Fenster offen, EMS „wärmer“ (PV-Überschuss oder günstiger Strom), Urlaub, Gäste, manuell, Party, Feuchteschutz, Kühlen.
+
+## Installation
+
+**Voraussetzungen**
+
+- Home Assistant 2026.10 oder neuer
+- [Homematic(IP) Local for OpenCCU](https://github.com/sukramj/homematicip_local) für das Wochenprogramm. Andere Thermostate funktionieren auch, dann ohne Plan.
+
+**Über den Marketplace (früher HACS)**
+
+1. Vorher ein Backup von Home Assistant machen.
+2. Auf den Knopf klicken, dann **Herunterladen**:
+
+   [![Im Marketplace (HACS) öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=themicro1&repository=HA-HMIP-Thermostate&category=integration)
+
+   Ohne Knopf: Marketplace → ⋮ → **Benutzerdefinierte Repositories** → `https://github.com/themicro1/HA-HMIP-Thermostate`, Typ **Integration**.
+3. Home Assistant neu starten.
+
+**Von Hand:** den Ordner `custom_components/ha_hmip_thermostate` nach `/config/custom_components/` kopieren und Home Assistant neu starten.
+
+## Einrichtung in Kürze
+
+1. Integration hinzufügen:
+
+   [![Integration hinzufügen](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=ha_hmip_thermostate)
+
+   oder **Einstellungen → Geräte & Dienste → Integration hinzufügen → HA HMIP Thermostate**.
+2. Personen ankreuzen und Heizungsgruppen auswählen. Jede Gruppe wird ein Raum, Name, Bereich, Fühler, Regelfühler und Bedienteile werden automatisch eingetragen.
+3. Je Raum über **Raum ändern** (Zahnrad am Raum) prüfen und ergänzen: Fühler, Personen, Absenkungen, Fenster.
+4. Karte auf ein Dashboard legen:
+
+   ```yaml
+   type: custom:hmip-thermostate-card
+   ```
+
+   Für einen einzelnen Raum: `type: custom:hmip-thermostate-room-card` mit `area: <bereich>` und optional `compact: true`.
+5. Erst wenn alles stimmt, in den Räumen **Auf Thermostate schreiben** einschalten (Zahnrad auf der kompakten Karte oder Geräteseite des Raums).
+
+Optional: den [Watchdog in der CCU](#watchdog-in-der-ccu) einrichten, damit die Thermostate bei einem Ausfall von Home Assistant auf ihren Plan zurückgehen.
+
+## Stand
+
+Version 0.13.2. Die Integration rechnet, zeigt an und schreibt auf die Thermostate. **Kühlen ist bisher nur in den automatischen Tests geprüft**, nicht an echten Thermostaten, siehe [Kühlen](#kühlen).
+
+---
+
+# Ausführliche Beschreibung
+
+## Alle Funktionen
 
 - Wochenprogramm aus der CCU lesen, Planwert und nächsten Wechsel bestimmen
 - Grund pro Raum, auch wenn eine Gruppe auf manuell steht
@@ -30,12 +151,46 @@ Home-Assistant-Integration mit eigener Karte für Homematic-IP-Heizungsgruppen (
 
 Zonen, Werte und Uhrzeiten stehen unter **Konfigurieren**, Abweichungen je Raum unter „Raum ändern“.
 
+## Einrichtung im Detail
 
-## Grundsatz
+1. **Einstellungen → Geräte & Dienste → Integration hinzufügen → HA HMIP Thermostate.** Personen ankreuzen, Heizungsgruppen auswählen. Jede Gruppe wird ein Raum, Name, Regelfühler und Bedienteile werden automatisch zugeordnet. Messen in einer Gruppe mehrere Thermostate die Temperatur (mehrere Heizkörperthermostate oder Wandthermostat und Heizkörperthermostate), werden alle als Temperaturfühler mit „Mittelwert“ eingetragen. Einzelne lassen sich über „Raum ändern“ abwählen. Für Räume, die schon vorher angelegt waren, erscheint stattdessen unter **Einstellungen → Reparaturen** ein Hinweis, über den man die Thermostate übernehmen oder es beim Wert der Gruppe lassen kann.
 
-Die Integration entscheidet und schaltet nur, was direkt zur Heizung gehört: Sollwerte, Wochenprogramme, Heizen/Kühlen und den Offset der Thermostate. Für alles andere, wie Rollos, Lüftung, Entfeuchter oder Fenster, gibt sie nur Empfehlungen als Entitäten am Raumgerät. Entscheiden und schalten tut jemand anders, z. B. eine eigene Automation.
+   **Vorausgefüllt:** Bereich, Temperatur- und Feuchtefühler und Fensterkontakte sind beim Anlegen schon eingetragen. Beim Ändern eines Raums werden leere Felder nur gefüllt, wenn unter „Regler und Fühler“ der Schalter **Fühler und Kontakte automatisch ergänzen** an ist (Standard: aus). Fensterkontakte, die in der CCU direkt mit einem Thermostat des Raums verknüpft sind, werden nicht eingetragen, sie senken dort von selbst ab. Die Seite „Fenster“ zeigt sie an. Eingetragen werden die Heizungsgruppe (bzw. ihre Thermostate) und weitere Fühler im Bereich des Raums, die die Raumluft messen. Nicht vorgeschlagen werden Taupunkt, Hitze- oder Komfortindex, Soll- und Außenwerte, Lüfter-Innen-/Außenfühler, Differenzen (K) und berechnete Sensoren (z. B. Thermal Comfort, Statistik). Was nicht passt, einfach entfernen.
 
-Bei der Auswahl von Sensoren zeigt die Integration nur passende an: Temperatur und Taupunkt in °C oder °F (Sensoren für Differenzen in K werden abgelehnt), Feuchte in %, Strahlung in W/m², Helligkeit in lx oder W/m². Für Taupunkt und Temperatur draußen gehen auch Wetter-Entitäten.
+   **Änderungen** (nur mit „automatisch ergänzen“): Kommt im Bereich ein Fühler oder Fensterkontakt dazu oder verschwindet ein eingetragener, erscheint unter **Einstellungen → Reparaturen** ein Hinweis. Darüber übernimmst bzw. entfernst du ihn. Was du abwählst, wird nicht noch einmal angeboten.
+2. Die Zuordnung je Raum über „Raum ändern“ prüfen, Fühler und Personen ergänzen.
+
+   **Raum ändern** (Zahnrad am Raum) öffnet ein Menü:
+   - **Alles, Seite für Seite**: alle folgenden Seiten nacheinander. Ein neuer Raum geht immer so durch.
+   - **Allgemeines**: Name, Kürzel, Heizungsgruppe oder Thermostat, Art, Bereich, Min/Max (aus dem Thermostat vorbelegt).
+   - **Regler und Fühler**: Regelfühler, Bedienteile, Temperatur- und Feuchtefühler und wie sie kombiniert werden.
+   - **Anwesenheit und Absenkung**: Personen, Gäste, Absenkungen, weit weg, Urlaub, Verzögerung (in Minuten) und Temperatur bei offenem Fenster.
+   - **Anhebung und Komfort**: Anhebungen und Feuchtegrenzen.
+   - **Fenster**: Fensterkontakte, danach die Fenster für die Rollo-Empfehlung.
+   - **Speichern**: erst damit gelten die Änderungen.
+3. Karte auf ein Dashboard legen:
+
+```yaml
+type: custom:hmip-thermostate-card
+```
+
+Optional: `title: Mein Titel`. Wird die Karte nicht gefunden, den Browser-Cache leeren.
+
+### Karte für einen Raum
+
+Zeigt alles zu einem Raum. Beim Hinzufügen einer Karte „HA HMIP Thermostate: Raum“ wählen und den Bereich einstellen, oder in YAML:
+
+```yaml
+type: custom:hmip-thermostate-room-card
+area: e_esszimmer
+```
+
+| Option | Bedeutung |
+|---|---|
+| `area` | Bereich. Bei einem offenen Raum passt jeder seiner Bereiche. |
+| `compact: true` | Kompakte Karte: Ist, Soll mit − / +, Grund, Feuchte, Ventil, Automatik. Das Zahnrad dreht sie auf die Einstellungen des Raums, „Details“ öffnet die ganze Raumansicht. |
+| `room` | Statt `area`: Name oder Kürzel des Raums, falls ein Bereich mehrere Räume hat. |
+
 ## Anhebung in Stufen
 
 Unter „Raum ändern“ bei „Anhebung in 1-K-Stufen bis“ ein Maximum eintragen, zum Beispiel 23 °C. Ohne Eintrag bleibt es bei der festen Anhebung. Meldet das EMS „wärmer“, beginnen alle Räume mit Stufen bei +1 K. Haben mindestens die Hälfte dieser Räume ihr Ziel erreicht, folgt +2 K und so weiter, bis jeder Raum sein Maximum hat. Meldet das EMS nicht mehr „wärmer“, geht es zurück auf 0. Die Stufe übersteht einen Neustart.
@@ -161,54 +316,6 @@ Die Außentemperatur kommt aus einem Sensor oder einer Wetter-Entität, ohne Aus
 ## Aktionen
 
 `set_override`, `clear_override`, `start_party` und `stop_party`, jeweils mit dem Gerät des Raums. `export_watchdog_script` gibt das Programm für den Watchdog in der CCU zurück.
-
-## Voraussetzungen
-
-- Home Assistant 2026.10 oder neuer
-- [Homematic(IP) Local for OpenCCU](https://github.com/sukramj/homematicip_local) für das Wochenprogramm. Andere Thermostate funktionieren auch, dann ohne Plan.
-
-## Installation
-
-1. Vorher ein Backup von Home Assistant machen.
-2. Im Marketplace (früher HACS) als eigenes Repository hinzufügen und herunterladen, oder den Ordner `custom_components/ha_hmip_thermostate` nach `/config/custom_components/` kopieren.
-3. Home Assistant neu starten.
-4. **Einstellungen → Geräte & Dienste → Integration hinzufügen → HA HMIP Thermostate.** Personen ankreuzen, Heizungsgruppen auswählen. Jede Gruppe wird ein Raum, Name, Regelfühler und Bedienteile werden automatisch zugeordnet. Messen in einer Gruppe mehrere Thermostate die Temperatur (mehrere Heizkörperthermostate oder Wandthermostat und Heizkörperthermostate), werden alle als Temperaturfühler mit „Mittelwert“ eingetragen. Einzelne lassen sich über „Raum ändern“ abwählen. Für Räume, die schon vorher angelegt waren, erscheint stattdessen unter **Einstellungen → Reparaturen** ein Hinweis, über den man die Thermostate übernehmen oder es beim Wert der Gruppe lassen kann.
-
-   **Vorausgefüllt:** Bereich, Temperatur- und Feuchtefühler und Fensterkontakte sind beim Anlegen schon eingetragen. Beim Ändern eines Raums werden leere Felder nur gefüllt, wenn unter „Regler und Fühler“ der Schalter **Fühler und Kontakte automatisch ergänzen** an ist (Standard: aus). Fensterkontakte, die in der CCU direkt mit einem Thermostat des Raums verknüpft sind, werden nicht eingetragen, sie senken dort von selbst ab. Die Seite „Fenster“ zeigt sie an. Eingetragen werden die Heizungsgruppe (bzw. ihre Thermostate) und weitere Fühler im Bereich des Raums, die die Raumluft messen. Nicht vorgeschlagen werden Taupunkt, Hitze- oder Komfortindex, Soll- und Außenwerte, Lüfter-Innen-/Außenfühler, Differenzen (K) und berechnete Sensoren (z. B. Thermal Comfort, Statistik). Was nicht passt, einfach entfernen.
-
-   **Änderungen** (nur mit „automatisch ergänzen“): Kommt im Bereich ein Fühler oder Fensterkontakt dazu oder verschwindet ein eingetragener, erscheint unter **Einstellungen → Reparaturen** ein Hinweis. Darüber übernimmst bzw. entfernst du ihn. Was du abwählst, wird nicht noch einmal angeboten.
-5. Die Zuordnung je Raum über „Raum ändern“ prüfen, Fühler und Personen ergänzen.
-
-   **Raum ändern** (Zahnrad am Raum) öffnet ein Menü:
-   - **Alles, Seite für Seite**: alle folgenden Seiten nacheinander. Ein neuer Raum geht immer so durch.
-   - **Allgemeines**: Name, Kürzel, Heizungsgruppe oder Thermostat, Art, Bereich, Min/Max (aus dem Thermostat vorbelegt).
-   - **Regler und Fühler**: Regelfühler, Bedienteile, Temperatur- und Feuchtefühler und wie sie kombiniert werden.
-   - **Anwesenheit und Absenkung**: Personen, Gäste, Absenkungen, weit weg, Urlaub, Verzögerung (in Minuten) und Temperatur bei offenem Fenster.
-   - **Anhebung und Komfort**: Anhebungen und Feuchtegrenzen.
-   - **Fenster**: Fensterkontakte, danach die Fenster für die Rollo-Empfehlung.
-   - **Speichern**: erst damit gelten die Änderungen.
-6. Karte auf ein Dashboard legen:
-
-```yaml
-type: custom:hmip-thermostate-card
-```
-
-Optional: `title: Mein Titel`. Wird die Karte nicht gefunden, den Browser-Cache leeren.
-
-### Karte für einen Raum
-
-Zeigt alles zu einem Raum. Beim Hinzufügen einer Karte „HA HMIP Thermostate: Raum“ wählen und den Bereich einstellen, oder in YAML:
-
-```yaml
-type: custom:hmip-thermostate-room-card
-area: e_esszimmer
-```
-
-| Option | Bedeutung |
-|---|---|
-| `area` | Bereich. Bei einem offenen Raum passt jeder seiner Bereiche. |
-| `compact: true` | Kompakte Karte: Ist, Soll mit − / +, Grund, Feuchte, Ventil, Automatik. Das Zahnrad dreht sie auf die Einstellungen des Raums, „Details“ öffnet die ganze Raumansicht. |
-| `room` | Statt `area`: Name oder Kürzel des Raums, falls ein Bereich mehrere Räume hat. |
 
 ## Karten
 
