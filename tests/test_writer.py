@@ -207,3 +207,33 @@ async def test_watchdog(hass, freezer, auto):  # noqa: F811
     text = response["script"]
     assert '"VirtualDevices.INT0000001:1.ACTIVE_PROFILE"' in text
     assert "age > 600" in text
+
+
+async def test_no_programs_for_other_thermostats(hass, freezer, calls, auto):  # noqa: F811
+    """A panel from another integration gets no week programs."""
+    owner = MockConfigEntry(domain="homematicip_local")
+    owner.add_to_hass(hass)
+    other = MockConfigEntry(domain="generic_thermostat")
+    other.add_to_hass(hass)
+    devices, entities = dr.async_get(hass), er.async_get(hass)
+    ids = {}
+    for entity_id, entry in ((GROUP, owner), (PANEL, other)):
+        device = ids[entity_id] = devices.async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={(entry.domain, entity_id)},
+        )
+        created = entities.async_get_or_create(
+            "climate", entry.domain, entity_id, device_id=device.id
+        )
+        hass.states.async_remove(entity_id)
+        entities.async_update_entity(created.entity_id, new_entity_id=entity_id)
+    set_climate(hass, GROUP, 20.0, "auto", **PRESETS)
+    set_climate(hass, PANEL, 20.0, "auto", max_temp=22.0, **PRESETS)
+    auto.runtime_data.recalculate()
+    await tick(hass, freezer, 6)
+    written = sorted(
+        (c.data["device_id"] == ids[GROUP].id, c.data["profile"])
+        for c in calls["profile"]
+    )
+    # Only the group, P2 and P3; nothing for the other panel
+    assert written == [(True, "P2"), (True, "P3")]

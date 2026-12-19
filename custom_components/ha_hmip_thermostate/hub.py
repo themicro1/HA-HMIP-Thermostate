@@ -615,7 +615,12 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         registry = er.async_get(self.hass)
         for entity_id in (sub.data[CONF_CLIMATE], *sub.data.get(CONF_PANELS, [])):
             entity = registry.async_get(entity_id)
-            if entity is None or entity.device_id is None:
+            # Only Homematic IP thermostats have week programs.
+            if (
+                entity is None
+                or entity.device_id is None
+                or entity.platform != "homematicip_local"
+            ):
                 continue
             await self.hass.services.async_call(
                 "homematicip_local",
