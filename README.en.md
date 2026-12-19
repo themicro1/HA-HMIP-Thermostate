@@ -68,9 +68,9 @@ All features in detail are further down under [All features](#all-features).
 
 **Everything about one room.** The room view shows the calculation chain and the week program of the CCU. P1 (heating) and P4 (cooling) can be edited right there and saved to the CCU.
 
-<p align="center"><img src="docs/images/raumansicht.png" width="480" alt="Room view with calculation chain and week program P1"></p>
+![Room view with calculation chain and week program P1](docs/images/raumansicht.png)
 
-<sub>The pictures are previews of the cards with sample data, in German.</sub>
+<sub>Screenshots from a demo installation with sample rooms, German UI.</sub>
 
 ## How it calculates
 
@@ -110,6 +110,12 @@ Possible deviations: presence, window open, energy management “warmer” (sola
    or **Settings → Devices & services → Add integration → HA HMIP Thermostate**.
 2. Tick the persons and choose the heating groups. Each group becomes a room; name, area, sensors, control sensor and panels are filled in automatically.
 3. Check and complete each room with **Change room** (gear on the room): sensors, persons, setbacks, windows.
+
+   <img src="docs/images/screenshots/einrichtung-1-global.png" width="49%" alt="Step 1: global settings"> <img src="docs/images/screenshots/einrichtung-2-raeume.png" width="49%" alt="Step 2: heating groups become rooms">
+
+   <img src="docs/images/screenshots/einrichtung-3-integration.png" width="70%" alt="The rooms under Devices & services, the gear opens “Change room”">
+
+   <sub>Left the global settings, right the heating groups. Below the created rooms; the gear of each room opens “Change room”. Screenshots in German.</sub>
 4. Put the card on a dashboard:
 
    ```yaml
@@ -209,6 +215,18 @@ Zones, values and times are under **Configure**, deviations per room under “Ch
    - **Raise and comfort**: raises and humidity limits.
    - **Windows**: window contacts, then the windows for the blinds recommendation.
    - **Save**: only then do the changes apply.
+
+   <details>
+   <summary>Pictures: “Change room” and its pages (German UI)</summary>
+
+   <img src="docs/images/screenshots/raum-0-menue.png" width="32%" alt="“Change room” menu"> <img src="docs/images/screenshots/raum-1-allgemeines.png" width="32%" alt="General"> <img src="docs/images/screenshots/raum-2-fuehler.png" width="32%" alt="Controller and sensors">
+
+   <img src="docs/images/screenshots/raum-3-anwesenheit.png" width="32%" alt="Presence and setback"> <img src="docs/images/screenshots/raum-4-komfort.png" width="32%" alt="Raise and comfort"> <img src="docs/images/screenshots/raum-5-kuehlen.png" width="32%" alt="Cooling">
+
+   <img src="docs/images/screenshots/raum-6-fenster.png" width="32%" alt="Windows">
+
+   </details>
+
 3. Put the card on a dashboard:
 
 ```yaml
