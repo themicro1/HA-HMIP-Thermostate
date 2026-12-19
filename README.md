@@ -70,6 +70,10 @@ Alle Funktionen im Detail stehen weiter unten unter [Alle Funktionen](#alle-funk
 
 ![Raumansicht mit Rechenkette und Wochenprogramm P1](docs/images/raumansicht.png)
 
+**Geräteseite je Raum.** Jeder Raum ist ein Gerät in Home Assistant. Unter „Steuerung“ stehen das Thermostat des Raums, „Automatik“ und die Temperaturanhebung. Unter „Sensoren“ stehen Grund, Soll, Ventilöffnung und die Empfehlungen (Lüften, Entfeuchten, Rollo, sobald Fenster eingetragen sind). Unter „Konfiguration“ stehen die Schalter des Raums, unter „Diagnose“ der Taupunkt.
+
+<p align="center"><img src="docs/images/geraeteseite.png" width="560" alt="Geräteseite eines Raums mit Steuerung, Sensoren, Konfiguration und Diagnose"></p>
+
 <sub>Screenshots aus einer Demo-Installation mit Beispielräumen.</sub>
 
 ## So rechnet sie
