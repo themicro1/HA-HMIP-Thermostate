@@ -25,7 +25,7 @@ Home-Assistant-Integration mit eigenen Karten für Homematic-IP-Heizungsgruppen 
 
 **Mit HA HMIP Thermostate** bleibt der Plan in der CCU. Die Integration legt Abweichungen für Anwesenheit, Fenster, PV, Urlaub und Kühlen darüber, schreibt das Ergebnis auf die Thermostate und zeigt pro Raum den Grund.
 
-**Nicht alles muss Homematic sein.** Der Plan kommt aus einer Homematic-IP-Heizungsgruppe an der CCU. Alles andere kann aus jeder Integration in Home Assistant kommen: Temperatur- und Feuchtefühler, Fensterkontakte, motorische Fenster, Rollläden, Wetter, Personen und das EMS-Signal. Auch Thermostate anderer Hersteller lassen sich einbinden, als Bedienteil mit Abgleich von Soll, Modus und Boost oder zum Einstellen über die Klima-Entität des Raums, siehe [Thermostate anderer Hersteller](#thermostate-anderer-hersteller).
+**Nicht alles muss Homematic sein.** Der Plan kommt aus einer Homematic-IP-Heizungsgruppe an der CCU. Alles andere kann aus jeder Integration in Home Assistant kommen: Temperatur- und Feuchtefühler, Fensterkontakte, motorische Fenster, Rollläden, Wetter, Personen und das EMS-Signal. Auch Thermostate anderer Hersteller lassen sich einbinden, als Bedienteil mit Abgleich von Soll, Modus und Boost, siehe [Thermostate anderer Hersteller](#thermostate-anderer-hersteller).
 
 ## Grundsatz
 
@@ -123,12 +123,11 @@ Optional: den [Watchdog in der CCU](#watchdog-in-der-ccu) einrichten, damit die 
 
 ## Thermostate anderer Hersteller
 
-Wochenprogramme gibt es nur bei Homematic IP. Thermostate aus anderen Integrationen (z. B. Zigbee, Tado, generic_thermostat) gehen so:
+Das Thermostat eines Raums ist immer eine Homematic-IP-Heizungsgruppe der CCU: Von ihr kommen Wochenprogramm und Planwert. Thermostate aus anderen Integrationen (z. B. Zigbee, Tado, generic_thermostat) können nicht in eine Homematic-IP-Gruppe, gehen aber als **Bedienteil** eines Raums:
 
-- **Als Bedienteil eines Raums:** Der Bedienteil-Abgleich überträgt Soll, Modus und Boost in beide Richtungen zwischen Heizungsgruppe und Thermostat. Wochenprogramme, aktives Profil und Heizen/Kühlen schreibt die Integration nur auf Homematic-IP-Geräte, ein fremdes Bedienteil bekommt davon nichts.
-- **Als Thermostat des Raums** (statt Heizungsgruppe): Die Integration zeigt Ist, Soll, Feuchte und Grund an, rechnet Empfehlungen und lässt den Sollwert über die Klima-Entität des Raums einstellen. Ohne Wochenprogramm aus der CCU fehlt aber der Planwert, darum schreibt sie dort keine Absenkungen oder Anhebungen von selbst.
-
-In beiden Fällen gilt: eigene Timer und Wochenprogramme des Thermostats abschalten.
+- Der Bedienteil-Abgleich überträgt Soll, Modus und Boost in beide Richtungen zwischen Heizungsgruppe und Thermostat.
+- Wochenprogramme, aktives Profil und Heizen/Kühlen schreibt die Integration nur auf Homematic-IP-Geräte, ein fremdes Bedienteil bekommt davon nichts.
+- Eigene Timer und Wochenprogramme des Thermostats abschalten, sonst stellen Gerät und Abgleich abwechselnd den Sollwert um.
 
 ## Getestet mit
 
