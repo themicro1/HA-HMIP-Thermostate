@@ -94,6 +94,7 @@ Chaque pièce affiche cette chaîne. On voit toujours quelle valeur s’applique
 
 - Home Assistant 2026.10 ou plus récent
 - [Homematic(IP) Local for OpenCCU](https://github.com/sukramj/homematicip_local) pour le programme hebdomadaire
+- Recommandé : [Room Properties](https://github.com/themicro1/HA-Room-Properties) ([ouvrir dans le Marketplace](https://my.home-assistant.io/redirect/hacs_repository/?owner=themicro1&repository=HA-Room-Properties&category=integration)). Les fenêtres et le type de chauffage des pièces sont alors gérés à un seul endroit et restent synchronisés. Si l’intégration n’est pas installée, la configuration le signale avec un lien ; cela fonctionne aussi sans elle.
 
 **Par le Marketplace (anciennement HACS)**
 
@@ -383,9 +384,11 @@ Par ciel clair, le verre rayonne en plus de la chaleur vers le ciel froid, par n
 
 La température extérieure vient d’un capteur ou d’une entité météo, sans choix de la première entité météo (par ex. Met.no). Sans rayonnement ni température extérieure, la règle simple s’applique : soleil sur la fenêtre signifie ouvert. La lumière du jour n’est pas évaluée, seulement la chaleur. Gain et perte sont des attributs du capteur.
 
-### Fenêtres depuis Room Properties
+### Fenêtres et type de chauffage depuis Room Properties
 
-Si l’intégration [Room Properties](https://github.com/themicro1/HA-Room-Properties) est configurée et chargée, les fenêtres d’une pièce viennent de là, de toutes les zones de la pièce : sa zone et les **autres zones** (Modifier la pièce → Général, p. ex. cuisine, salle à manger et séjour d’un espace ouvert). Le dialogue des fenêtres les affiche seulement, avec la mention « Géré dans Room Properties ». Les modifications arrivent tout de suite et la recommandation de volets est recalculée ; si le nombre de fenêtres change, l’intégration se recharge.
+Si l’intégration [Room Properties](https://github.com/themicro1/HA-Room-Properties) est configurée et chargée, les fenêtres d’une pièce viennent de là, de toutes les zones de la pièce : sa zone et les **autres zones** (Modifier la pièce → Général, p. ex. cuisine, salle à manger et séjour d’un espace ouvert). Le dialogue des fenêtres les affiche seulement, avec la mention « Géré dans Room Properties ». Les modifications arrivent tout de suite et la recommandation de volets est recalculée ; si le nombre ou les noms des fenêtres changent, l’intégration se recharge. Le **type de chauffage** vient aussi de là ; le champ n’apparaît alors plus sous « Général », la valeur propre reste enregistrée.
+
+La configuration, les réglages globaux et le dialogue des fenêtres indiquent si Room Properties manque (avec un lien pour l’installer), doit seulement être configuré ou est déjà utilisé. Si les fenêtres y sont désactivées, la liste propre s’applique.
 
 La liste de fenêtres propre reste inchangée et s’applique de nouveau dès que Room Properties n’est plus configuré. Tant qu’il est configuré mais pas encore chargé (p. ex. au démarrage), les dernières fenêtres reçues s’appliquent. Si Room Properties est supprimé, une réparation propose de reprendre ces fenêtres dans les pièces ; elles ne sont écrasées qu’après ta confirmation.
 

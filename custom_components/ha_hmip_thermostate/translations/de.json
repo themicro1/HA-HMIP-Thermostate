@@ -31,7 +31,7 @@
     "step": {
       "user": {
         "title": "HA HMIP Thermostate",
-        "description": "Globale Einstellungen. Alles ist freiwillig und später änderbar.",
+        "description": "Globale Einstellungen. Alles ist freiwillig und später änderbar.\n\n{room_properties}",
         "data": {
           "persons": "Personen (Dummy-Personen bitte abwählen)",
           "mode_entity": "Heizen/Kühlen kommt von",
@@ -78,6 +78,7 @@
     "step": {
       "init": {
         "title": "Globale Einstellungen",
+        "description": "{room_properties}",
         "data": {
           "persons": "Personen (Dummy-Personen bitte abwählen)",
           "mode_entity": "Heizen/Kühlen kommt von",
@@ -152,7 +153,7 @@
         },
         "general": {
           "title": "{room}: Allgemeines",
-          "description": "Min und Max sind aus dem Thermostat vorbelegt.",
+          "description": "Min und Max sind aus dem Thermostat vorbelegt.\n\n{source}",
           "data": {
             "name": "Name",
             "code": "Kürzel (z. B. D 1)",

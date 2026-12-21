@@ -108,6 +108,7 @@ from .core import shading, window_names
 from .core.climate_math import AGGREGATIONS, MEAN
 from .hub import area_of, room_area
 from .known import async_get_known
+from .room_properties import async_notice
 from .values import number
 
 SWITCH_DOMAINS = ["binary_sensor", "input_boolean", "switch", "person"]
@@ -532,6 +533,7 @@ class HmipThermostateConfigFlow(ConfigFlow, domain=DOMAIN):
             return self._create([])
         return self.async_show_form(
             step_id="user",
+            description_placeholders={"room_properties": await async_notice(self.hass)},
             data_schema=self.add_suggested_values_to_schema(
                 global_schema(self.hass),
                 {CONF_PERSONS: sorted(self.hass.states.async_entity_ids("person"))},
@@ -587,6 +589,7 @@ class HmipThermostateOptionsFlow(OptionsFlow):
         return self.async_show_form(
             errors=errors,
             step_id="init",
+            description_placeholders={"room_properties": await async_notice(self.hass)},
             data_schema=self.add_suggested_values_to_schema(
                 options_schema(
                     self.hass, self.config_entry.options.get(CONF_PERSONS, [])
@@ -693,6 +696,15 @@ class RoomFlow(ConfigSubentryFlow):
             return None
         return hub.falmot.of(hub._thermostats(self._values))  # noqa: SLF001
 
+    def _shared_heating(self) -> bool:
+        """Return if the kind of heating comes from Room Properties."""
+        hub = getattr(self._get_entry(), "runtime_data", None)
+        return (
+            hub is not None
+            and self._values is not None
+            and hub.room_properties.heating_type(self._values) is not None
+        )
+
     async def _next(self) -> SubentryFlowResult:
         """Show the next page of "everything", or the menu, or save."""
         if self._sequence:
@@ -743,6 +755,10 @@ class RoomFlow(ConfigSubentryFlow):
         """Show one page of the room, or take it over."""
         assert self._values is not None
         keys = PAGES[page]
+        shared_heating = page == "general" and self._shared_heating()
+        if shared_heating:
+            # Changed in Room Properties; the own value stays for without it.
+            keys = tuple(k for k in keys if k != CONF_HEATING_TYPE)
         errors: dict[str, str] = {}
         if user_input is not None:
             values = {k: v for k, v in self._values.items() if k not in keys}
@@ -790,6 +806,12 @@ class RoomFlow(ConfigSubentryFlow):
             keys = (CONF_DEW_MARGIN,)
         schema = vol.Schema({k: v for k, v in schema.schema.items() if k in keys})
         source = ""
+        if shared_heating:
+            source = (
+                "Die Heizart wird in Raumeigenschaften verwaltet."
+                if self.hass.config.language.startswith("de")
+                else "The heating type is managed in Room Properties."
+            )
         if page == "window_sensors":
             linked = linked_contacts(self.hass, self._values)
             german = self.hass.config.language.startswith("de")
@@ -926,7 +948,9 @@ class RoomFlow(ConfigSubentryFlow):
         return self.async_show_menu(
             step_id="windows",
             menu_options=options,
-            description_placeholders={"windows": await self._list()},
+            description_placeholders={
+                "windows": f"{await self._list()}\n\n{await async_notice(self.hass)}"
+            },
         )
 
     async def async_step_window_add(

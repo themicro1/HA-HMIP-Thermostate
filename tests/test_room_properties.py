@@ -4,6 +4,8 @@ from dataclasses import dataclass
 import sys
 import types
 
+from unittest.mock import patch
+
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -14,6 +16,7 @@ from custom_components.ha_hmip_thermostate.room_properties import ISSUE_TAKE_OVE
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import area_registry as ar, issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.loader import IntegrationNotFound
 
 OWN = [{"azimuth": 180.0, "tilt": 90.0, "glazing": "double"}]
 
@@ -35,12 +38,25 @@ class FakeWindow:
     covers: tuple = ()
 
 
+@dataclass(frozen=True)
+class FakeClimate:
+    """A heating as the API of Room Properties returns it."""
+
+    id: str
+    emitter: str | None
+    climate_entity: str | None = None
+
+
 @pytest.fixture
 def fake_api():
     """Put a fake API of Room Properties in place."""
     module = types.ModuleType(f"custom_components.{RP_DOMAIN}.api")
     module.API_VERSION = 1
     module.windows = {}
+    module.climate = {}
+    module.types = ["window", "climate"]
+    module.get_types = lambda hass: [{"key": k} for k in module.types]
+    module.get_climate = lambda hass, area_id=None, include_shared=True: module.climate.get(area_id, [])
     module.get_windows = lambda hass, area_id=None: module.windows.get(area_id, [])
     sys.modules[f"custom_components.{RP_DOMAIN}.api"] = module
     yield module
@@ -146,3 +162,107 @@ async def test_window_editor_shows_managed(hass, entry, fake_api):
     await hass.async_block_till_done()
     # The own list is not touched.
     assert _room(entry).data["window_list"] == OWN
+
+
+LOOKUP = "custom_components.ha_hmip_thermostate.room_properties.async_get_integration"
+
+
+@pytest.mark.parametrize("language", ["de", "en"])
+async def test_setup_points_to_room_properties(hass, language):
+    """Not installed: link to install. Installed: link to set up. Set up: used."""
+    hass.config.language = language
+
+    async def note():
+        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+        assert result["step_id"] == "user"
+        hass.config_entries.flow.async_abort(result["flow_id"])
+        return result["description_placeholders"]["room_properties"]
+
+    with patch(LOOKUP, side_effect=IntegrationNotFound(RP_DOMAIN)):
+        text = await note()
+    assert "hacs_repository/?owner=themicro1&repository=HA-Room-Properties" in text
+    assert "(https://github.com/themicro1/HA-Room-Properties)" in text
+    with patch(LOOKUP):
+        text = await note()
+    assert "config_flow_start/?domain=ha_room_properties" in text
+    assert "hacs_repository" not in text
+    _rp_entry(hass)
+    text = await note()
+    assert "http" not in text
+
+
+async def test_options_and_window_dialog_point_to_room_properties(hass, entry):
+    from .test_windows import _reconfigure
+
+    with patch(LOOKUP, side_effect=IntegrationNotFound(RP_DOMAIN)):
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        assert "hacs_repository" in result["description_placeholders"]["room_properties"]
+        _flow, result, _room_ = await _reconfigure(hass, entry, {"edit_windows": True})
+        assert "hacs_repository" in result["description_placeholders"]["windows"]
+        assert "window_add" in result["menu_options"]
+
+
+async def test_renamed_window_reloads(hass, entry, fake_api):
+    kitchen, _dining = await _with_areas(hass, entry)
+    fake_api.windows = {kitchen: [FakeWindow("w1", 181, name="Links")]}
+    _rp_entry(hass)
+    async_dispatcher_send(hass, RP_SIGNAL, None)
+    await hass.async_block_till_done()
+    hub = entry.runtime_data
+    # Only a value changes: calculated again without a reload.
+    fake_api.windows = {kitchen: [FakeWindow("w1", 90, name="Links")]}
+    async_dispatcher_send(hass, RP_SIGNAL, None)
+    await hass.async_block_till_done()
+    assert entry.runtime_data is hub
+    fake_api.windows = {kitchen: [FakeWindow("w1", 90, name="Rechts")]}
+    async_dispatcher_send(hass, RP_SIGNAL, None)
+    await hass.async_block_till_done()
+    assert entry.runtime_data is not hub
+
+
+async def test_windows_switched_off_there(hass, entry, fake_api):
+    await _with_areas(hass, entry)
+    fake_api.types = ["climate"]
+    _rp_entry(hass)
+    link = entry.runtime_data.room_properties
+    assert not link.managed()
+    windows, source = link.windows(_room(entry).subentry_id, _room(entry).data)
+    assert source == "own" and len(windows) == 1
+
+
+async def test_heating_type_live(hass, entry, fake_api):
+    kitchen, dining = await _with_areas(hass, entry)
+    room = _room(entry)
+    hass.config_entries.async_update_subentry(entry, room, data={**room.data, "heating_type": "radiator"})
+    await hass.async_block_till_done()
+    shown = lambda: entry.runtime_data.data["rooms"][room.subentry_id]["heating_type"]  # noqa: E731
+    assert shown() == "radiator"
+    fake_api.climate = {kitchen: [FakeClimate("c1", "underfloor")]}
+    _rp_entry(hass)
+    async_dispatcher_send(hass, RP_SIGNAL, None)
+    await hass.async_block_till_done()
+    assert shown() == "underfloor"
+    # Two kinds: the one with the thermostat of the room, otherwise the own value.
+    fake_api.climate[dining] = [FakeClimate("c2", "infrared")]
+    async_dispatcher_send(hass, RP_SIGNAL, None)
+    await hass.async_block_till_done()
+    assert shown() == "radiator"
+    fake_api.climate[dining] = [FakeClimate("c2", "infrared", room.data["climate"])]
+    async_dispatcher_send(hass, RP_SIGNAL, None)
+    await hass.async_block_till_done()
+    assert shown() == "infrared"
+    # The form does not ask for it, and keeps the own value.
+    flow = hass.config_entries.subentries
+    result = await flow.async_init(
+        (entry.entry_id, "room"),
+        context={"source": "reconfigure", "subentry_id": room.subentry_id},
+    )
+    result = await flow.async_configure(result["flow_id"], {"next_step_id": "general"})
+    assert "heating_type" not in result["data_schema"].schema
+    assert "Raumeigenschaften" in result["description_placeholders"]["source"]
+    result = await flow.async_configure(
+        result["flow_id"], {"name": "Wohnen", "climate": room.data["climate"], "area": kitchen}
+    )
+    await flow.async_configure(result["flow_id"], {"next_step_id": "room_save"})
+    await hass.async_block_till_done()
+    assert _room(entry).data["heating_type"] == "radiator"
