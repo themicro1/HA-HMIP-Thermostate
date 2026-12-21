@@ -28,6 +28,7 @@ from homeassistant.helpers import (
 
 from .const import (
     CONF_AREA,
+    CONF_MORE_AREAS,
     CONF_AUTO_FILL,
     CONF_AWAY_DELAY,
     CONF_AWAY_DELTA,
@@ -306,6 +307,9 @@ ROOM_SCHEMA = vol.Schema(
         vol.Optional(CONF_CONTROL_THERMOSTAT): _entity("climate"),
         vol.Optional(CONF_PANELS): _entity("climate", multiple=True),
         vol.Optional(CONF_AREA): sel.AreaSelector(),
+        vol.Optional(CONF_MORE_AREAS): sel.AreaSelector(
+            sel.AreaSelectorConfig(multiple=True)
+        ),
         vol.Required(CONF_HEATING_TYPE, default=HEATING_TYPES[0]): _choice(
             HEATING_TYPES, "heating_type"
         ),
@@ -889,6 +893,29 @@ class RoomFlow(ConfigSubentryFlow):
     ) -> SubentryFlowResult:
         """Show the windows of the room, add or remove one."""
         assert self._windows is not None
+        hub = getattr(self._get_entry(), "runtime_data", None)
+        if hub is not None and self._values is not None and hub.room_properties.managed():
+            # Kept in Room Properties: shown here, changed there. The own list
+            # stays as it is, for when Room Properties is not set up.
+            managed, _source = hub.room_properties.windows(
+                self._own_id or "", self._values, remember=False
+            )
+            own, self._windows = self._windows, managed
+            try:
+                listed = await self._list()
+            finally:
+                self._windows = own
+            german = self.hass.config.language.startswith("de")
+            note = (
+                "**Verwaltet in Raumeigenschaften** (Einstellungen → Geräte & Dienste → Raumeigenschaften). Die Fenster aller Bereiche dieses Raums zählen.\n\n"
+                if german
+                else "**Managed in Room Properties** (Settings → Devices & services → Room Properties). The windows of all areas of this room count.\n\n"
+            )
+            return self.async_show_menu(
+                step_id="windows",
+                menu_options=["windows_done"],
+                description_placeholders={"windows": note + listed},
+            )
         # Always offered: without suggestions it says why.
         options = ["window_suggest", "window_add"]
         if self._suggestions is None:
@@ -1367,6 +1394,7 @@ PAGES: dict[str, tuple[str, ...]] = {
         CONF_CLIMATE,
         CONF_HEATING_TYPE,
         CONF_AREA,
+        CONF_MORE_AREAS,
         CONF_MIN,
         CONF_MAX,
         CONF_COOLING,

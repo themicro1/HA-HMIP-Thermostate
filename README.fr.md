@@ -383,6 +383,12 @@ Par ciel clair, le verre rayonne en plus de la chaleur vers le ciel froid, par n
 
 La température extérieure vient d’un capteur ou d’une entité météo, sans choix de la première entité météo (par ex. Met.no). Sans rayonnement ni température extérieure, la règle simple s’applique : soleil sur la fenêtre signifie ouvert. La lumière du jour n’est pas évaluée, seulement la chaleur. Gain et perte sont des attributs du capteur.
 
+### Fenêtres depuis Room Properties
+
+Si l’intégration [Room Properties](https://github.com/themicro1/HA-Room-Properties) est configurée et chargée, les fenêtres d’une pièce viennent de là, de toutes les zones de la pièce : sa zone et les **autres zones** (Modifier la pièce → Général, p. ex. cuisine, salle à manger et séjour d’un espace ouvert). Le dialogue des fenêtres les affiche seulement, avec la mention « Géré dans Room Properties ». Les modifications arrivent tout de suite et la recommandation de volets est recalculée ; si le nombre de fenêtres change, l’intégration se recharge.
+
+La liste de fenêtres propre reste inchangée et s’applique de nouveau dès que Room Properties n’est plus configuré. Tant qu’il est configuré mais pas encore chargé (p. ex. au démarrage), les dernières fenêtres reçues s’appliquent. Si Room Properties est supprimé, une réparation propose de reprendre ces fenêtres dans les pièces ; elles ne sont écrasées qu’après ta confirmation.
+
 ## Actions
 
 `set_override`, `clear_override`, `start_party` et `stop_party`, chacune avec l’appareil de la pièce. `export_watchdog_script` renvoie le programme du chien de garde pour la CCU.

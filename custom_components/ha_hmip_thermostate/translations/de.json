@@ -160,6 +160,7 @@
             "control_thermostat": "Regelfühler (Thermostat in der Gruppe)",
             "panels": "Bedienteile (Thermostate außerhalb der Gruppe)",
             "area": "Bereich (leer: wie Heizungsgruppe)",
+            "more_areas": "Weitere Bereiche (offener Wohnbereich)",
             "heating_type": "Heizart",
             "room_persons": "Personen, die hier zählen (leer: alle)",
             "temperature_sensors": "Temperaturfühler (leer: Heizungsgruppe)",
@@ -195,7 +196,8 @@
             "work_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
             "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
             "temperature_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Hat die Gruppe mehrere Thermostate (z. B. mehrere Heizkörperthermostate oder Wandthermostat und Heizkörperthermostat), sind beim Anlegen alle vorausgewählt und werden gemittelt. Einzelne kannst du hier abwählen.",
-            "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst."
+            "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst.",
+            "more_areas": "Die Fenster aller Bereiche zählen, wenn die Fenster in Raumeigenschaften verwaltet werden."
           }
         },
         "sensors": {
@@ -207,6 +209,7 @@
             "control_thermostat": "Regelfühler (Thermostat in der Gruppe)",
             "panels": "Bedienteile (Thermostate außerhalb der Gruppe)",
             "area": "Bereich (leer: wie Heizungsgruppe)",
+            "more_areas": "Weitere Bereiche (offener Wohnbereich)",
             "heating_type": "Heizart",
             "room_persons": "Personen, die hier zählen (leer: alle)",
             "temperature_sensors": "Temperaturfühler (leer: Heizungsgruppe)",
@@ -242,7 +245,8 @@
             "work_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
             "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
             "temperature_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Hat die Gruppe mehrere Thermostate (z. B. mehrere Heizkörperthermostate oder Wandthermostat und Heizkörperthermostat), sind beim Anlegen alle vorausgewählt und werden gemittelt. Einzelne kannst du hier abwählen.",
-            "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst."
+            "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst.",
+            "more_areas": "Die Fenster aller Bereiche zählen, wenn die Fenster in Raumeigenschaften verwaltet werden."
           }
         },
         "presence": {
@@ -254,6 +258,7 @@
             "control_thermostat": "Regelfühler (Thermostat in der Gruppe)",
             "panels": "Bedienteile (Thermostate außerhalb der Gruppe)",
             "area": "Bereich (leer: wie Heizungsgruppe)",
+            "more_areas": "Weitere Bereiche (offener Wohnbereich)",
             "heating_type": "Heizart",
             "room_persons": "Personen, die hier zählen (leer: alle)",
             "temperature_sensors": "Temperaturfühler (leer: Heizungsgruppe)",
@@ -289,7 +294,8 @@
             "work_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
             "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
             "temperature_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Hat die Gruppe mehrere Thermostate (z. B. mehrere Heizkörperthermostate oder Wandthermostat und Heizkörperthermostat), sind beim Anlegen alle vorausgewählt und werden gemittelt. Einzelne kannst du hier abwählen.",
-            "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst."
+            "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst.",
+            "more_areas": "Die Fenster aller Bereiche zählen, wenn die Fenster in Raumeigenschaften verwaltet werden."
           }
         },
         "comfort": {
@@ -301,6 +307,7 @@
             "control_thermostat": "Regelfühler (Thermostat in der Gruppe)",
             "panels": "Bedienteile (Thermostate außerhalb der Gruppe)",
             "area": "Bereich (leer: wie Heizungsgruppe)",
+            "more_areas": "Weitere Bereiche (offener Wohnbereich)",
             "heating_type": "Heizart",
             "room_persons": "Personen, die hier zählen (leer: alle)",
             "temperature_sensors": "Temperaturfühler (leer: Heizungsgruppe)",
@@ -336,7 +343,8 @@
             "work_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
             "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
             "temperature_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Hat die Gruppe mehrere Thermostate (z. B. mehrere Heizkörperthermostate oder Wandthermostat und Heizkörperthermostat), sind beim Anlegen alle vorausgewählt und werden gemittelt. Einzelne kannst du hier abwählen.",
-            "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst."
+            "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst.",
+            "more_areas": "Die Fenster aller Bereiche zählen, wenn die Fenster in Raumeigenschaften verwaltet werden."
           }
         },
         "cooling": {
@@ -349,6 +357,7 @@
             "control_thermostat": "Regelfühler (Thermostat in der Gruppe)",
             "panels": "Bedienteile (Thermostate außerhalb der Gruppe)",
             "area": "Bereich (leer: wie Heizungsgruppe)",
+            "more_areas": "Weitere Bereiche (offener Wohnbereich)",
             "heating_type": "Heizart",
             "room_persons": "Personen, die hier zählen (leer: alle)",
             "temperature_sensors": "Temperaturfühler (leer: Heizungsgruppe)",
@@ -384,7 +393,8 @@
             "work_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
             "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
             "temperature_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Hat die Gruppe mehrere Thermostate (z. B. mehrere Heizkörperthermostate oder Wandthermostat und Heizkörperthermostat), sind beim Anlegen alle vorausgewählt und werden gemittelt. Einzelne kannst du hier abwählen.",
-            "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst."
+            "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst.",
+            "more_areas": "Die Fenster aller Bereiche zählen, wenn die Fenster in Raumeigenschaften verwaltet werden."
           }
         },
         "window_sensors": {
@@ -397,6 +407,7 @@
             "control_thermostat": "Regelfühler (Thermostat in der Gruppe)",
             "panels": "Bedienteile (Thermostate außerhalb der Gruppe)",
             "area": "Bereich (leer: wie Heizungsgruppe)",
+            "more_areas": "Weitere Bereiche (offener Wohnbereich)",
             "heating_type": "Heizart",
             "room_persons": "Personen, die hier zählen (leer: alle)",
             "temperature_sensors": "Temperaturfühler (leer: Heizungsgruppe)",
@@ -432,7 +443,8 @@
             "work_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
             "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
             "temperature_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Hat die Gruppe mehrere Thermostate (z. B. mehrere Heizkörperthermostate oder Wandthermostat und Heizkörperthermostat), sind beim Anlegen alle vorausgewählt und werden gemittelt. Einzelne kannst du hier abwählen.",
-            "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst."
+            "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst.",
+            "more_areas": "Die Fenster aller Bereiche zählen, wenn die Fenster in Raumeigenschaften verwaltet werden."
           }
         },
         "windows": {
@@ -878,6 +890,20 @@
               "add": "Neu, übernehmen",
               "drop": "Nicht mehr vorhanden, entfernen"
             }
+          }
+        },
+        "abort": {
+          "room_gone": "Den Raum gibt es nicht mehr."
+        }
+      }
+    },
+    "room_properties_removed": {
+      "title": "Fenster aus Raumeigenschaften übernehmen?",
+      "fix_flow": {
+        "step": {
+          "take_over": {
+            "title": "Fenster aus Raumeigenschaften übernehmen?",
+            "description": "Raumeigenschaften ist nicht mehr eingerichtet. In {rooms} Räumen weichen die eigenen Fenster vom zuletzt erhaltenen Stand ab. Übernehmen überschreibt die eigenen Fenster dieser Räume mit diesem Stand; ignorieren lässt sie, wie sie sind."
           }
         },
         "abort": {

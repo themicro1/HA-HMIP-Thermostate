@@ -381,6 +381,12 @@ Bei klarem Himmel strahlt das Glas zusätzlich Wärme gegen den kalten Himmel ab
 
 Die Außentemperatur kommt aus einem Sensor oder einer Wetter-Entität, ohne Auswahl aus der ersten Wetter-Entität (z. B. Met.no). Ohne Strahlung oder Außentemperatur gilt die einfache Regel: Sonne auf dem Fenster heißt auf. Tageslicht wird nicht bewertet, nur Wärme. Gewinn und Verlust stehen als Attribute am Sensor.
 
+### Fenster aus Raumeigenschaften
+
+Ist die Integration [Raumeigenschaften](https://github.com/themicro1/HA-Room-Properties) eingerichtet und geladen, kommen die Fenster eines Raums von dort, aus allen Bereichen des Raums: dem Bereich und den **weiteren Bereichen** (Raum ändern → Allgemeines, z. B. Küche, Essen und Wohnen eines offenen Wohnbereichs). Der Fenster-Dialog zeigt sie dann nur an, mit dem Hinweis „Verwaltet in Raumeigenschaften“. Änderungen kommen sofort an, die Rollo-Empfehlung wird neu berechnet; ändert sich die Zahl der Fenster, lädt die Integration neu.
+
+Die eigene Fensterliste bleibt unverändert und gilt wieder, sobald Raumeigenschaften nicht mehr eingerichtet ist. Solange es eingerichtet, aber noch nicht geladen ist (z. B. beim Start), gelten die zuletzt erhaltenen Fenster. Wird Raumeigenschaften entfernt, bietet eine Reparatur an, diese Fenster in die Räume zu übernehmen; überschrieben wird nur auf deine Bestätigung.
+
 ## Aktionen
 
 `set_override`, `clear_override`, `start_party` und `stop_party`, jeweils mit dem Gerät des Raums. `export_watchdog_script` gibt das Programm für den Watchdog in der CCU zurück.

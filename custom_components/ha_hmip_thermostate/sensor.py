@@ -36,7 +36,8 @@ async def async_setup_entry(
             DewPointSensor(hub, "dew_point", room_id),
             ValveSensor(hub, "valve", room_id),
         ]
-        if windows := shading.windows_of(hub.rooms[room_id].data):
+        windows, _source = hub.room_properties.windows(room_id, hub.rooms[room_id].data)
+        if windows:
             entities.append(ShadingSensor(hub, "shading", room_id))
             if len(windows) > 1:
                 entities.extend(

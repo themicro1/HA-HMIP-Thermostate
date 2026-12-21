@@ -160,6 +160,7 @@
             "control_thermostat": "Control sensor (thermostat in the group)",
             "panels": "Panels (thermostats outside the group)",
             "area": "Area (empty: as heating group)",
+            "more_areas": "More areas (open plan)",
             "heating_type": "Heating type",
             "room_persons": "Persons that count here (empty: all)",
             "temperature_sensors": "Temperature sensors (empty: heating group)",
@@ -195,7 +196,8 @@
             "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
-            "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves."
+            "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves.",
+            "more_areas": "The windows of all areas count when the windows are managed in Room Properties."
           }
         },
         "sensors": {
@@ -207,6 +209,7 @@
             "control_thermostat": "Control sensor (thermostat in the group)",
             "panels": "Panels (thermostats outside the group)",
             "area": "Area (empty: as heating group)",
+            "more_areas": "More areas (open plan)",
             "heating_type": "Heating type",
             "room_persons": "Persons that count here (empty: all)",
             "temperature_sensors": "Temperature sensors (empty: heating group)",
@@ -242,7 +245,8 @@
             "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
-            "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves."
+            "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves.",
+            "more_areas": "The windows of all areas count when the windows are managed in Room Properties."
           }
         },
         "presence": {
@@ -254,6 +258,7 @@
             "control_thermostat": "Control sensor (thermostat in the group)",
             "panels": "Panels (thermostats outside the group)",
             "area": "Area (empty: as heating group)",
+            "more_areas": "More areas (open plan)",
             "heating_type": "Heating type",
             "room_persons": "Persons that count here (empty: all)",
             "temperature_sensors": "Temperature sensors (empty: heating group)",
@@ -289,7 +294,8 @@
             "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
-            "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves."
+            "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves.",
+            "more_areas": "The windows of all areas count when the windows are managed in Room Properties."
           }
         },
         "comfort": {
@@ -301,6 +307,7 @@
             "control_thermostat": "Control sensor (thermostat in the group)",
             "panels": "Panels (thermostats outside the group)",
             "area": "Area (empty: as heating group)",
+            "more_areas": "More areas (open plan)",
             "heating_type": "Heating type",
             "room_persons": "Persons that count here (empty: all)",
             "temperature_sensors": "Temperature sensors (empty: heating group)",
@@ -336,7 +343,8 @@
             "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
-            "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves."
+            "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves.",
+            "more_areas": "The windows of all areas count when the windows are managed in Room Properties."
           }
         },
         "cooling": {
@@ -349,6 +357,7 @@
             "control_thermostat": "Control sensor (thermostat in the group)",
             "panels": "Panels (thermostats outside the group)",
             "area": "Area (empty: as heating group)",
+            "more_areas": "More areas (open plan)",
             "heating_type": "Heating type",
             "room_persons": "Persons that count here (empty: all)",
             "temperature_sensors": "Temperature sensors (empty: heating group)",
@@ -384,7 +393,8 @@
             "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
-            "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves."
+            "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves.",
+            "more_areas": "The windows of all areas count when the windows are managed in Room Properties."
           }
         },
         "window_sensors": {
@@ -397,6 +407,7 @@
             "control_thermostat": "Control sensor (thermostat in the group)",
             "panels": "Panels (thermostats outside the group)",
             "area": "Area (empty: as heating group)",
+            "more_areas": "More areas (open plan)",
             "heating_type": "Heating type",
             "room_persons": "Persons that count here (empty: all)",
             "temperature_sensors": "Temperature sensors (empty: heating group)",
@@ -432,7 +443,8 @@
             "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
-            "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves."
+            "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves.",
+            "more_areas": "The windows of all areas count when the windows are managed in Room Properties."
           }
         },
         "windows": {
@@ -878,6 +890,20 @@
               "add": "New, take over",
               "drop": "No longer there, remove"
             }
+          }
+        },
+        "abort": {
+          "room_gone": "The room no longer exists."
+        }
+      }
+    },
+    "room_properties_removed": {
+      "title": "Take over the windows from Room Properties?",
+      "fix_flow": {
+        "step": {
+          "take_over": {
+            "title": "Take over the windows from Room Properties?",
+            "description": "Room Properties is no longer set up. In {rooms} rooms the own windows differ from the last ones received. Taking over overwrites the own windows of these rooms with them; ignoring leaves them as they are."
           }
         },
         "abort": {
