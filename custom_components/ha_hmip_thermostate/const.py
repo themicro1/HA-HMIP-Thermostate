@@ -4,7 +4,7 @@ from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "ha_hmip_thermostate"
-VERSION: Final = "0.14.0"
+VERSION: Final = "0.15.0"
 SUBENTRY_ROOM: Final = "room"
 
 # Global options
@@ -49,6 +49,8 @@ CONF_CLIMATE: Final = "climate"
 CONF_CONTROL_THERMOSTAT: Final = "control_thermostat"
 CONF_PANELS: Final = "panels"
 CONF_AREA: Final = "area"
+# More areas of an open plan room; windows of all its areas count
+CONF_MORE_AREAS: Final = "more_areas"
 CONF_HEATING_TYPE: Final = "heating_type"
 CONF_ROOM_PERSONS: Final = "room_persons"
 CONF_TEMPERATURE_SENSORS: Final = "temperature_sensors"

@@ -49,6 +49,9 @@ class Window:
     entities: tuple[str, ...] = ()
     # False: no sun reaches it (basement, built over, shaded), only its loss counts
     sun: bool = True
+    # Own U and g value instead of a kind of glazing (from Room Properties)
+    u_value: float | None = None
+    g_value: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,6 +83,13 @@ def parse_windows(text: str | None) -> list[Window]:
     return windows
 
 
+def _float(value: Any) -> float | None:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def windows_of(data: Mapping[str, Any]) -> list[Window]:
     """Return the windows of a room.
 
@@ -95,6 +105,8 @@ def windows_of(data: Mapping[str, Any]) -> list[Window]:
                 item.get("name"),
                 tuple(item.get("entities", ())),
                 bool(item.get("sun", True)),
+                _float(item.get("u_value")),
+                _float(item.get("g_value")),
             )
             for item in items
         ]
@@ -121,6 +133,9 @@ def window_items(windows: list[Window]) -> list[dict[str, Any]]:
             item["entities"] = list(w.entities)
         if not w.sun:
             item["sun"] = False
+        if w.u_value is not None and w.g_value is not None:
+            item["u_value"] = w.u_value
+            item["g_value"] = w.g_value
         items.append(item)
     return items
 

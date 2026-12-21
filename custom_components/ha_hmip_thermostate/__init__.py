@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from functools import partial
 import logging
 
 from homeassistant.const import Platform
@@ -84,7 +85,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool:
         _LOGGER,
         cooldown=SOURCES_COOLDOWN,
         immediate=False,
-        function=lambda: async_check_sources(hass, entry),
+        function=partial(async_check_sources, hass, entry),
     )
     entry.async_on_unload(debounce.async_cancel)
     for event in (er.EVENT_ENTITY_REGISTRY_UPDATED, dr.EVENT_DEVICE_REGISTRY_UPDATED):

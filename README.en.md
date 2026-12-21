@@ -383,6 +383,12 @@ With a clear sky, the glass also radiates heat against the cold sky, with clouds
 
 The outdoor temperature comes from a sensor or a weather entity, without a choice from the first weather entity (e.g. Met.no). Without radiation or outdoor temperature the simple rule applies: sun on the window means open. Daylight is not rated, only heat. Gain and loss are attributes of the sensor.
 
+### Windows from Room Properties
+
+If the integration [Room Properties](https://github.com/themicro1/HA-Room-Properties) is set up and loaded, the windows of a room come from there, from all areas of the room: its area and the **more areas** (Change room → General, e.g. kitchen, dining and living of an open plan room). The window dialog then only shows them, noting "Managed in Room Properties". Changes arrive at once and the blinds recommendation is calculated again; if the number of windows changes, the integration reloads.
+
+The own window list stays as it is and is used again as soon as Room Properties is no longer set up. While it is set up but not loaded yet (e.g. during the start), the windows last received are used. If Room Properties is removed, a repair offers to take these windows over into the rooms; they are only overwritten when you confirm.
+
 ## Actions
 
 `set_override`, `clear_override`, `start_party` and `stop_party`, each with the room’s device. `export_watchdog_script` returns the program for the watchdog in the CCU.

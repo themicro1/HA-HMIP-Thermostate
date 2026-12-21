@@ -36,6 +36,7 @@ from .const import (
 )
 from .core.climate_math import MEAN
 from .known import async_get_known
+from .room_properties import ISSUE_TAKE_OVER
 
 ISSUE_GROUP_SOURCES = "group_sources"
 
@@ -156,12 +157,41 @@ async def async_create_fix_flow(
 ) -> RepairsFlow:
     """Return the flow that fixes an issue."""
     data = data or {}
+    if data.get("kind") == ISSUE_TAKE_OVER:
+        return TakeOverFlow(str(data.get("entry_id")))
     if data.get("kind") == ISSUE_SOURCES:
         return SourcesFlow(str(data.get("entry_id")), str(data.get("room_id")))
     return GroupSourcesFlow(str(data.get("entry_id")), str(data.get("room_id")))
 
 
 ISSUE_SOURCES = "sources"
+
+
+class TakeOverFlow(RepairsFlow):
+    """Take the windows last received from Room Properties into the rooms."""
+
+    def __init__(self, entry_id: str) -> None:
+        """Initialize."""
+        self._entry_id = entry_id
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Ask first."""
+        return await self.async_step_take_over()
+
+    async def async_step_take_over(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Overwrite the own windows of the rooms only on confirmation."""
+        entry = self.hass.config_entries.async_get_entry(self._entry_id)
+        hub = getattr(entry, "runtime_data", None) if entry else None
+        if hub is None:
+            return self.async_abort(reason="room_gone")
+        if user_input is not None:
+            await hub.room_properties.async_take_over()
+            return self.async_create_entry(data={})
+        return self.async_show_form(step_id="take_over", data_schema=vol.Schema({}))
 SOURCE_KEYS = (CONF_TEMPERATURE_SENSORS, CONF_HUMIDITY_SENSORS, CONF_WINDOWS)
 ADD = "add"
 DROP = "drop"

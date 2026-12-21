@@ -1,7 +1,7 @@
 {
   "domain": "ha_hmip_thermostate",
   "name": "HA HMIP Thermostate",
-  "after_dependencies": ["homematicip_local"],
+  "after_dependencies": ["homematicip_local", "ha_room_properties"],
   "codeowners": ["@themicro1"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "websocket_api"],
@@ -10,5 +10,5 @@
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/themicro1/HA-HMIP-Thermostate/issues",
   "single_config_entry": true,
-  "version": "0.14.0"
+  "version": "0.15.0"
 }

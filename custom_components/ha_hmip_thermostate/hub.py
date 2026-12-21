@@ -40,6 +40,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_AREA,
+    CONF_MORE_AREAS,
     CONF_AWAY_DELTA,
     CONF_BRIGHT_ABOVE,
     CONF_BRIGHTNESS,
@@ -108,6 +109,7 @@ from .core import climate_math, engine, profiles, schedule, shading
 from .falmot import Falmot
 from .hiding import Hider
 from .humidity import Humidity
+from .room_properties import RoomPropertiesLink
 from .situation import Situation
 from .values import is_usable, number, window_open
 from .valves import room_valves, valve_sensors
@@ -166,6 +168,8 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         self.hider = Hider(hass, self)
         # Heating or cooling of the floor heating actuators
         self.falmot = Falmot(hass, self._on_falmot)
+        # Windows from Room Properties, if it is set up
+        self.room_properties = RoomPropertiesLink(hass, self)
         self._falmot_tracker: Callable[[], None] | None = None
         # The normal plan P1 of every room, also while another profile is active
         self._p1_store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.p1")
@@ -211,7 +215,9 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         await self.writer.async_load()
         await self.humidity.async_load()
         self._p1 = await self._p1_store.async_load() or {}
+        await self.room_properties.async_load()
         entry = self.config_entry
+        entry.async_on_unload(self.room_properties.async_start(entry))
         if entities := self._watched_entities():
             entry.async_on_unload(
                 async_track_state_change_event(self.hass, entities, self._on_state)
@@ -454,7 +460,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
     def _areas(self, data: Mapping[str, Any]) -> list[str]:
         """Return all areas of a room, an open plan room has several."""
         own = room_area(self.hass, data)
-        areas = [own.id if own else None]
+        areas = [own.id if own else None, *data.get(CONF_MORE_AREAS, [])]
         for entity_id in (
             data[CONF_CLIMATE],
             data.get(CONF_CONTROL_THERMOSTAT),
@@ -756,7 +762,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         target: float | None,
     ) -> dict[str, Any] | None:
         """Recommend what the blinds of a room should do."""
-        windows = shading.windows_of(data)
+        windows, _source = self.room_properties.windows(room_id, data)
         if not windows:
             return None
         sun = self.hass.states.get("sun.sun")
@@ -779,6 +785,9 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             shown = self._shades.get(key)
             glazing = window.glazing or options.get(CONF_GLAZING)
             u_value, g_value = GLAZING.get(glazing or "", GLAZING[DEFAULT_GLAZING])
+            if window.u_value is not None and window.g_value is not None:
+                # Own values from Room Properties
+                u_value, g_value = window.u_value, window.g_value
             found = shading.recommend(
                 [window],
                 number(sun.attributes.get("elevation")) if sun else None,
