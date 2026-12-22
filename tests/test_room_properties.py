@@ -1,13 +1,15 @@
 """Windows from Room Properties, with the own window list as fallback."""
 
 from dataclasses import dataclass
+from datetime import timedelta
 import sys
 import types
+from types import SimpleNamespace
 
 from unittest.mock import patch
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.ha_hmip_thermostate.const import DOMAIN
 from custom_components.ha_hmip_thermostate.core import shading
@@ -23,7 +25,7 @@ OWN = [{"azimuth": 180.0, "tilt": 90.0, "glazing": "double"}]
 
 @dataclass(frozen=True)
 class FakeWindow:
-    """A window as the API of Room Properties returns it."""
+    """A window of Room Properties."""
 
     id: str
     azimuth: float | None
@@ -40,24 +42,42 @@ class FakeWindow:
 
 @dataclass(frozen=True)
 class FakeClimate:
-    """A heating as the API of Room Properties returns it."""
+    """A heating of Room Properties."""
 
     id: str
     emitter: str | None
     climate_entity: str | None = None
 
 
+class Result:
+    """What a query returns: the values under the names asked for."""
+
+    def __init__(self, item, names):
+        self.id = item.id
+        self.values = {n: getattr(item, n, UNKNOWN) for n in names}
+
+    def __getitem__(self, name):
+        return self.values.get(name, UNKNOWN)
+
+
+UNKNOWN = type("Unknown", (), {"__bool__": lambda self: False})()
+
+
 @pytest.fixture
 def fake_api():
     """Put a fake API of Room Properties in place."""
     module = types.ModuleType(f"custom_components.{RP_DOMAIN}.api")
-    module.API_VERSION = 1
+    module.API_VERSION_CURRENT = 3
+    module.API_VERSION_COMPATIBLE = 2
+    module.UNKNOWN = UNKNOWN
     module.windows = {}
     module.climate = {}
-    module.types = ["window", "climate"]
-    module.get_types = lambda hass: [{"key": k} for k in module.types]
-    module.get_climate = lambda hass, area_id=None, include_shared=True: module.climate.get(area_id, [])
-    module.get_windows = lambda hass, area_id=None: module.windows.get(area_id, [])
+
+    def query(hass, element_type, fields, *, area_id=None, include_shared=True):
+        items = {"window": module.windows, "climate": module.climate}[element_type]
+        return [Result(item, fields) for item in items.get(area_id, [])]
+
+    module.query = query
     sys.modules[f"custom_components.{RP_DOMAIN}.api"] = module
     yield module
     del sys.modules[f"custom_components.{RP_DOMAIN}.api"]
@@ -188,7 +208,7 @@ async def test_setup_points_to_room_properties(hass, language):
     assert "hacs_repository" not in text
     _rp_entry(hass)
     text = await note()
-    assert "http" not in text
+    assert "http" not in text and "/room-properties" in text
 
 
 async def test_options_and_window_dialog_point_to_room_properties(hass, entry):
@@ -220,14 +240,58 @@ async def test_renamed_window_reloads(hass, entry, fake_api):
     assert entry.runtime_data is not hub
 
 
-async def test_windows_switched_off_there(hass, entry, fake_api):
-    await _with_areas(hass, entry)
-    fake_api.types = ["climate"]
+async def test_no_window_there_keeps_own(hass, entry, fake_api):
+    """New windows are only suggestions there, or windows are switched off."""
+    from .test_windows import _reconfigure
+
+    kitchen, _dining = await _with_areas(hass, entry)
     _rp_entry(hass)
+    room = _room(entry)
     link = entry.runtime_data.room_properties
-    assert not link.managed()
-    windows, source = link.windows(_room(entry).subentry_id, _room(entry).data)
+    windows, source = link.windows(room.subentry_id, room.data)
     assert source == "own" and len(windows) == 1
+    # Still changed here, with a hint on the panel
+    flow, result, _room_ = await _reconfigure(hass, entry, {"edit_windows": True})
+    assert "window_add" in result["menu_options"]
+    assert "/room-properties" in result["description_placeholders"]["windows"]
+    flow.async_abort(result["flow_id"])
+    # Taken there: used; removed there: the own ones again, nothing to take over
+    fake_api.windows = {kitchen: [FakeWindow("w1", 90)]}
+    assert link.windows(room.subentry_id, room.data)[1] == "room_properties"
+    fake_api.windows = {}
+    assert link.windows(room.subentry_id, room.data)[1] == "own"
+    assert room.subentry_id not in link._cache
+
+
+async def test_names_not_known_there(hass, entry, fake_api):
+    """A name the API does not know counts as not entered."""
+
+    @dataclass(frozen=True)
+    class Bare:
+        id: str
+        azimuth: float
+
+    kitchen, _dining = await _with_areas(hass, entry)
+    fake_api.windows = {kitchen: [Bare("w1", 270)]}
+    _rp_entry(hass)
+    room = _room(entry)
+    windows, source = entry.runtime_data.room_properties.windows(room.subentry_id, room.data)
+    assert source == "room_properties"
+    assert windows == [shading.Window(270.0)]
+
+
+async def test_old_room_properties(hass, entry, fake_api):
+    """The API before 0.2.0 is not read, the setup asks to update."""
+    kitchen, _dining = await _with_areas(hass, entry)
+    del fake_api.API_VERSION_CURRENT, fake_api.API_VERSION_COMPATIBLE
+    fake_api.API_VERSION = 1
+    fake_api.windows = {kitchen: [FakeWindow("w1", 90)]}
+    _rp_entry(hass)
+    room = _room(entry)
+    assert entry.runtime_data.room_properties.windows(room.subentry_id, room.data)[1] == "own"
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    text = result["description_placeholders"]["room_properties"]
+    assert "0.2.0" in text and "hacs_repository" in text
 
 
 async def test_heating_type_live(hass, entry, fake_api):
@@ -266,3 +330,79 @@ async def test_heating_type_live(hass, entry, fake_api):
     await flow.async_configure(result["flow_id"], {"next_step_id": "room_save"})
     await hass.async_block_till_done()
     assert _room(entry).data["heating_type"] == "radiator"
+
+
+async def test_any_error_there_leaves_the_heating_alone(hass, entry, fake_api, caplog):
+    kitchen, _dining = await _with_areas(hass, entry)
+    fake_api.windows = {kitchen: [FakeWindow("w1", 90)]}
+    _rp_entry(hass)
+    async_dispatcher_send(hass, RP_SIGNAL, None)
+    await hass.async_block_till_done()
+    hub, room = entry.runtime_data, _room(entry)
+    link, working = hub.room_properties, fake_api.query
+    target = hub.data["rooms"][room.subentry_id]["target"]
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("broken")
+
+    fake_api.query = broken
+    caplog.clear()
+    for _ in range(3):
+        hub.recalculate()
+    assert hub.last_update_success
+    assert hub.data["rooms"][room.subentry_id]["target"] == target
+    windows, source = link.windows(room.subentry_id, room.data)
+    assert source == "cache" and windows[0].azimuth == 90
+    # Once for the windows, once for the heating
+    assert caplog.text.count("Could not read the") == 2
+    fake_api.query = working
+    hub.recalculate()
+    assert link.windows(room.subentry_id, room.data)[1] == "room_properties"
+    # A new error is logged again.
+    fake_api.query = broken
+    hub.recalculate()
+    assert caplog.text.count("Could not read the") == 4
+
+
+async def test_versions_of_the_api(hass, entry, fake_api, freezer, caplog):
+    kitchen, _dining = await _with_areas(hass, entry)
+    fake_api.windows = {kitchen: [FakeWindow("w1", 90)]}
+    _rp_entry(hass)
+    link, room = entry.runtime_data.room_properties, _room(entry)
+    source = lambda: link.windows(room.subentry_id, room.data)[1]  # noqa: E731
+    warnings = lambda: caplog.text.count("Room Properties has API version")  # noqa: E731
+    assert source() == "room_properties"
+    # 0.2.0 had one version only: read without a warning.
+    del fake_api.API_VERSION_CURRENT, fake_api.API_VERSION_COMPATIBLE
+    fake_api.API_VERSION = 2
+    assert source() == "room_properties"
+    link._check_version()
+    assert warnings() == 0
+    # Something new there: still read, a warning once a day.
+    fake_api.API_VERSION_CURRENT, fake_api.API_VERSION_COMPATIBLE = 4, 2
+    assert source() == "room_properties"
+    link._check_version()
+    link._check_version()
+    assert warnings() == 1
+    # Something else there: the windows last received, and a note in the settings.
+    fake_api.API_VERSION_CURRENT, fake_api.API_VERSION_COMPATIBLE = 5, 5
+    assert source() == "cache"
+    assert link.heating_type(room.data) is None
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert "HA HMIP Thermostate" in result["description_placeholders"]["room_properties"]
+    freezer.tick(timedelta(days=1, minutes=1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert warnings() == 2
+
+
+async def test_only_changes_that_matter(hass, entry, fake_api):
+    await _with_areas(hass, entry)
+    _rp_entry(hass)
+    with patch.object(entry.runtime_data, "recalculate") as recalculate:
+        async_dispatcher_send(hass, RP_SIGNAL, SimpleNamespace(types=frozenset({"ventilation"})))
+        await hass.async_block_till_done()
+        recalculate.assert_not_called()
+        async_dispatcher_send(hass, RP_SIGNAL, SimpleNamespace(types=frozenset({"shading"})))
+        await hass.async_block_till_done()
+        recalculate.assert_called_once()

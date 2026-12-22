@@ -108,7 +108,7 @@ from .core import shading, window_names
 from .core.climate_math import AGGREGATIONS, MEAN
 from .hub import area_of, room_area
 from .known import async_get_known
-from .room_properties import async_notice
+from .room_properties import OWN, URL_PANEL, async_notice
 from .values import number
 
 SWITCH_DOMAINS = ["binary_sensor", "input_boolean", "switch", "person"]
@@ -916,12 +916,15 @@ class RoomFlow(ConfigSubentryFlow):
         """Show the windows of the room, add or remove one."""
         assert self._windows is not None
         hub = getattr(self._get_entry(), "runtime_data", None)
-        if hub is not None and self._values is not None and hub.room_properties.managed():
-            # Kept in Room Properties: shown here, changed there. The own list
-            # stays as it is, for when Room Properties is not set up.
-            managed, _source = hub.room_properties.windows(
+        managed: list[shading.Window] = []
+        source = OWN
+        if hub is not None and self._values is not None:
+            managed, source = hub.room_properties.windows(
                 self._own_id or "", self._values, remember=False
             )
+        if source != OWN:
+            # Kept in Room Properties: shown here, changed there. The own list
+            # stays as it is, for when Room Properties is not set up.
             own, self._windows = self._windows, managed
             try:
                 listed = await self._list()
@@ -929,9 +932,9 @@ class RoomFlow(ConfigSubentryFlow):
                 self._windows = own
             german = self.hass.config.language.startswith("de")
             note = (
-                "**Verwaltet in Raumeigenschaften** (Einstellungen → Geräte & Dienste → Raumeigenschaften). Die Fenster aller Bereiche dieses Raums zählen.\n\n"
+                f"**Verwaltet in Raumeigenschaften** ([Panel öffnen]({URL_PANEL})). Die Fenster aller Bereiche dieses Raums zählen.\n\n"
                 if german
-                else "**Managed in Room Properties** (Settings → Devices & services → Room Properties). The windows of all areas of this room count.\n\n"
+                else f"**Managed in Room Properties** ([open panel]({URL_PANEL})). The windows of all areas of this room count.\n\n"
             )
             return self.async_show_menu(
                 step_id="windows",
