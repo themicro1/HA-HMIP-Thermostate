@@ -205,6 +205,7 @@ The names of switches, entities and setup pages are given here as they appear in
 - Valve opening per room from heating group, floor heating actuator (FALMOT) and radiator thermostats (display only), see [Valve opening](#valve-opening)
 - Sync of panels (thermostats outside the group) in both directions: target, mode and boost, off at first
 - Cards for the whole house and for one room, compact with a gear, coloured by deviation and heating power, see [Cards](#cards)
+- History of target, actual and valve opening as a popup when the room card is clicked
 - Edit the week programs P1 and P4 right in the room card, fill P4 from P1 with a chosen difference
 - German and English
 
@@ -424,6 +425,12 @@ Set back and raised compare target and plan, when cooling with P4.
 Without a valve value, the gap between room temperature and target counts: from 0.3 K “heating” (or “cooling”), from 1.5 K “hard”. The state is also written as text on the card, and a bar at the bottom shows the highest valve value.
 
 **Compact card:** − and + set a manual override. It is sent 1.5 seconds after the last tap and applies until the conditions under “Manual and party”. Behind the gear are the room’s switches (Write to thermostats, Consider absence, Humidity protection, Cooling, Panel sync, Write offset) and the temperature raise.
+
+**History:** A click on a free spot of the compact card or on the head of the room view opens a popup with target, actual temperature and valve opening of the last 24 hours, 3 or 7 days. The temperature in °C is on the left, the valve opening in % on the right. Mouse, finger or arrow keys read the values at any point in time. In the house card a click on a tile still opens the room view, which has the “History” button.
+
+![Popup with the history of target, actual temperature and valve opening](docs/images/verlauf.png)
+
+The values come from the recorder of Home Assistant, from the room’s sensors for target and valve opening. The history therefore only goes back as far as Home Assistant records (normally 10 days). If the sensors are excluded from recording or disabled, their line is missing. “Target” is the value calculated by the integration, as on the card.
 
 **Editing the week program:** under “Schedule”, tap a day. For each period you can change the end (5-minute grid) and the temperature, split or delete periods (at most 13 per day) and copy the day to other days. “Save to the CCU” writes the whole week program to the group and its panels, even if “Write to thermostats” is off: it is an explicit change by you. P2 and P3 are then recalculated by the integration as usual. In rooms with the “Cooling” switch there are the tabs P1 and P4 and the button **P1 → P4 with difference …**: choose the difference in 0.5 K steps, look at the preview for today, then “Overwrite P4”. Every save is a lot of radio traffic (duty cycle), so only save deliberately.
 
