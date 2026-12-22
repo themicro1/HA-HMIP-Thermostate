@@ -127,6 +127,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: HubConfigEntry) -> boo
 async def async_unload_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool:
     """Unload the config entry."""
     await entry.runtime_data.situation.async_save()
+    await entry.runtime_data.room_properties.async_save()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 

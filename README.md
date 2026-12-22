@@ -92,6 +92,7 @@ Mögliche Abweichungen: Anwesenheit, Fenster offen, EMS „wärmer“ (PV-Übers
 
 - Home Assistant 2026.10 oder neuer
 - [Homematic(IP) Local for OpenCCU](https://github.com/sukramj/homematicip_local) für das Wochenprogramm
+- Empfohlen: [Raumeigenschaften](https://github.com/themicro1/HA-Room-Properties) ([im Marketplace öffnen](https://my.home-assistant.io/redirect/hacs_repository/?owner=themicro1&repository=HA-Room-Properties&category=integration)). Fenster und Heizart der Räume liegen dann an einer Stelle und bleiben synchron. Ist die Integration nicht installiert, weist die Einrichtung mit Link darauf hin; es geht auch ohne.
 
 **Über den Marketplace (früher HACS)**
 
@@ -381,9 +382,11 @@ Bei klarem Himmel strahlt das Glas zusätzlich Wärme gegen den kalten Himmel ab
 
 Die Außentemperatur kommt aus einem Sensor oder einer Wetter-Entität, ohne Auswahl aus der ersten Wetter-Entität (z. B. Met.no). Ohne Strahlung oder Außentemperatur gilt die einfache Regel: Sonne auf dem Fenster heißt auf. Tageslicht wird nicht bewertet, nur Wärme. Gewinn und Verlust stehen als Attribute am Sensor.
 
-### Fenster aus Raumeigenschaften
+### Fenster und Heizart aus Raumeigenschaften
 
-Ist die Integration [Raumeigenschaften](https://github.com/themicro1/HA-Room-Properties) eingerichtet und geladen, kommen die Fenster eines Raums von dort, aus allen Bereichen des Raums: dem Bereich und den **weiteren Bereichen** (Raum ändern → Allgemeines, z. B. Küche, Essen und Wohnen eines offenen Wohnbereichs). Der Fenster-Dialog zeigt sie dann nur an, mit dem Hinweis „Verwaltet in Raumeigenschaften“. Änderungen kommen sofort an, die Rollo-Empfehlung wird neu berechnet; ändert sich die Zahl der Fenster, lädt die Integration neu.
+Ist die Integration [Raumeigenschaften](https://github.com/themicro1/HA-Room-Properties) eingerichtet und geladen, kommen die Fenster eines Raums von dort, aus allen Bereichen des Raums: dem Bereich und den **weiteren Bereichen** (Raum ändern → Allgemeines, z. B. Küche, Essen und Wohnen eines offenen Wohnbereichs). Der Fenster-Dialog zeigt sie dann nur an, mit dem Hinweis „Verwaltet in Raumeigenschaften“. Änderungen kommen sofort an, die Rollo-Empfehlung wird neu berechnet; ändern sich Zahl oder Namen der Fenster, lädt die Integration neu. Auch die **Heizart** kommt von dort; das Feld fehlt dann unter „Allgemeines“, der eigene Wert bleibt gespeichert.
+
+Die Einrichtung, die globalen Einstellungen und der Fenster-Dialog zeigen, ob Raumeigenschaften fehlt (mit Link zum Installieren), nur noch eingerichtet werden muss oder schon genutzt wird. Sind Fenster dort abgeschaltet, gilt die eigene Liste.
 
 Die eigene Fensterliste bleibt unverändert und gilt wieder, sobald Raumeigenschaften nicht mehr eingerichtet ist. Solange es eingerichtet, aber noch nicht geladen ist (z. B. beim Start), gelten die zuletzt erhaltenen Fenster. Wird Raumeigenschaften entfernt, bietet eine Reparatur an, diese Fenster in die Räume zu übernehmen; überschrieben wird nur auf deine Bestätigung.
 

@@ -1071,7 +1071,8 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             "climate_name": self._name(data[CONF_CLIMATE]),
             "control_thermostat": self._name(control) if control else None,
             "control_entity": control,
-            "heating_type": data.get(CONF_HEATING_TYPE),
+            "heating_type": self.room_properties.heating_type(data)
+            or data.get(CONF_HEATING_TYPE),
             "available": usable,
             "hvac_mode": hvac,
             "automatic": self.switch(SWITCH_AUTOMATIC, room_id),
