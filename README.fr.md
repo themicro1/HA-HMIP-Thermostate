@@ -388,7 +388,9 @@ La température extérieure vient d’un capteur ou d’une entité météo, san
 
 Si l’intégration [Room Properties](https://github.com/themicro1/HA-Room-Properties) est configurée et chargée, les fenêtres d’une pièce viennent de là, de toutes les zones de la pièce : sa zone et les **autres zones** (Modifier la pièce → Général, p. ex. cuisine, salle à manger et séjour d’un espace ouvert). Le dialogue des fenêtres les affiche seulement, avec la mention « Géré dans Room Properties ». Les modifications arrivent tout de suite et la recommandation de volets est recalculée ; si le nombre ou les noms des fenêtres changent, l’intégration se recharge. Le **type de chauffage** vient aussi de là ; le champ n’apparaît alors plus sous « Général », la valeur propre reste enregistrée.
 
-La configuration, les réglages globaux et le dialogue des fenêtres indiquent si Room Properties manque (avec un lien pour l’installer), doit seulement être configuré ou est déjà utilisé. Si les fenêtres y sont désactivées, la liste propre s’applique.
+La configuration, les réglages globaux et le dialogue des fenêtres indiquent si Room Properties manque (avec un lien pour l’installer), doit seulement être configuré ou est déjà utilisé. Room Properties 0.2.0 ou plus récent est nécessaire ; une version plus ancienne est signalée.
+
+Les nouvelles fenêtres ne sont d’abord que des suggestions dans Room Properties ; tu les reprends dans son panneau sous **Suggestions**. Tant qu’une pièce n’y a pas de fenêtre, ou que les fenêtres y sont désactivées, sa propre liste s’applique et peut être modifiée ici.
 
 La liste de fenêtres propre reste inchangée et s’applique de nouveau dès que Room Properties n’est plus configuré. Tant qu’il est configuré mais pas encore chargé (p. ex. au démarrage), les dernières fenêtres reçues s’appliquent. Si Room Properties est supprimé, une réparation propose de reprendre ces fenêtres dans les pièces ; elles ne sont écrasées qu’après ta confirmation.
 

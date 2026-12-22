@@ -388,7 +388,9 @@ The outdoor temperature comes from a sensor or a weather entity, without a choic
 
 If the integration [Room Properties](https://github.com/themicro1/HA-Room-Properties) is set up and loaded, the windows of a room come from there, from all areas of the room: its area and the **more areas** (Change room → General, e.g. kitchen, dining and living of an open plan room). The window dialog then only shows them, noting "Managed in Room Properties". Changes arrive at once and the blinds recommendation is calculated again; if the number or the names of the windows change, the integration reloads. The **heating type** comes from there too; the field is then missing under “General”, the own value stays stored.
 
-The setup, the global settings and the window dialog show whether Room Properties is missing (with a link to install it), only needs to be set up, or is already used. If windows are switched off there, the own list applies.
+The setup, the global settings and the window dialog show whether Room Properties is missing (with a link to install it), only needs to be set up, or is already used. Room Properties 0.2.0 or newer is needed; an older version is pointed out.
+
+New windows are only suggestions in Room Properties at first; take them in its panel under **Suggestions**. As long as a room has no windows there, or windows are switched off there, its own list applies and can be changed here.
 
 The own window list stays as it is and is used again as soon as Room Properties is no longer set up. While it is set up but not loaded yet (e.g. during the start), the windows last received are used. If Room Properties is removed, a repair offers to take these windows over into the rooms; they are only overwritten when you confirm.
 

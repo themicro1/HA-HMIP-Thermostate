@@ -1,8 +1,9 @@
 """Windows and kind of heating from Room Properties (ha_room_properties).
 
 If Room Properties is loaded, the windows of a room come from there: from
-every area of the room. The own window list of the room stays as it is and is
-used again as soon as Room Properties is not set up.
+every area of the room. The own window list of the room stays as it is; it is
+used while Room Properties knows no window of the room (new windows are only
+suggestions there until the user takes them) or is not set up.
 
 While Room Properties is set up but not (yet) loaded, e.g. during the start,
 the windows last received are used, kept in an own store, so the blind
@@ -48,14 +49,30 @@ _LOGGER = logging.getLogger(__name__)
 
 RP_DOMAIN = "ha_room_properties"
 RP_SIGNAL = f"{RP_DOMAIN}_updated"
-# Oldest API of Room Properties that is understood
-RP_API = 1
+# Oldest API of Room Properties that is understood: 2 asks for values by name
+RP_API = 2
+# Values asked for, by their names in the API of Room Properties
+WINDOW_FIELDS = (
+    "name",
+    "azimuth",
+    "tilt",
+    "glazing",
+    "u_value",
+    "g_value",
+    "sun",
+    "contacts",
+    "actuators",
+    "covers",
+)
+CLIMATE_FIELDS = ("emitter", "climate_entity")
 ISSUE_TAKE_OVER = "room_properties_removed"
 
 OWN = "own"
 LIVE = "room_properties"
 CACHE = "cache"
 
+# Panel of Room Properties in the side bar
+URL_PANEL = "/room-properties"
 URL_REPOSITORY = "https://github.com/themicro1/HA-Room-Properties"
 URL_INSTALL = (
     "https://my.home-assistant.io/redirect/hacs_repository/"
@@ -76,17 +93,20 @@ def room_areas(hass: HomeAssistant, data: Mapping[str, Any]) -> list[str]:
     return areas
 
 
-def _api(hass: HomeAssistant) -> ModuleType | None:
-    """Return the API of Room Properties if it is loaded and new enough."""
+def _module(hass: HomeAssistant) -> ModuleType | None:
+    """Return the API of Room Properties if it is loaded, of any version."""
     if not hass.config_entries.async_loaded_entries(RP_DOMAIN):
         return None
     try:
-        api = importlib.import_module(f"custom_components.{RP_DOMAIN}.api")
+        return importlib.import_module(f"custom_components.{RP_DOMAIN}.api")
     except ImportError:
         return None
-    if getattr(api, "API_VERSION", 0) < RP_API:
-        return None
-    return api
+
+
+def _api(hass: HomeAssistant) -> ModuleType | None:
+    """Return the API of Room Properties if it is loaded and new enough."""
+    api = _module(hass)
+    return api if getattr(api, "API_VERSION", 0) >= RP_API else None
 
 
 def configured(hass: HomeAssistant) -> bool:
@@ -96,9 +116,11 @@ def configured(hass: HomeAssistant) -> bool:
     )
 
 
-def _provides(hass: HomeAssistant, api: ModuleType, type_key: str) -> bool:
-    """Return if a kind of property is switched on in Room Properties."""
-    return any(t["key"] == type_key for t in api.get_types(hass))
+def _values(api: ModuleType, item: Any, names: tuple[str, ...]) -> dict[str, Any]:
+    """Return the values of an element; not known or not entered is None."""
+    return {
+        name: None if (value := item[name]) is api.UNKNOWN else value for name in names
+    }
 
 
 async def async_notice(hass: HomeAssistant) -> str:
@@ -108,11 +130,23 @@ async def async_notice(hass: HomeAssistant) -> str:
     set up: where to set it up. Otherwise that it is used.
     """
     german = hass.config.language.startswith("de")
+    if _module(hass) is not None and _api(hass) is None:
+        return (
+            "**Raumeigenschaften** ist zu alt und wird nicht gelesen. Bitte auf Version 0.2.0 oder neuer aktualisieren. "
+            f"[Im Marketplace (HACS) öffnen]({URL_INSTALL})"
+            if german
+            else "**Room Properties** is too old and is not read. Please update it to version 0.2.0 or newer. "
+            f"[Open in the Marketplace (HACS)]({URL_INSTALL})"
+        )
     if configured(hass):
         return (
-            "**Raumeigenschaften** ist eingerichtet: Fenster und Heizart der Räume kommen von dort und bleiben synchron."
+            "**Raumeigenschaften** ist eingerichtet: Fenster und Heizart der Räume kommen von dort und bleiben synchron. "
+            f"Neue Fenster übernimmst du dort unter „Vorschläge“: [Raumeigenschaften öffnen]({URL_PANEL}). "
+            "Für Räume, die dort keine Fenster haben, gilt die eigene Fensterliste."
             if german
-            else "**Room Properties** is set up: windows and heating type of the rooms come from there and stay in sync."
+            else "**Room Properties** is set up: windows and heating type of the rooms come from there and stay in sync. "
+            f"Take new windows there under “Suggestions”: [Open Room Properties]({URL_PANEL}). "
+            "Rooms without windows there use their own window list."
         )
     try:
         await async_get_integration(hass, RP_DOMAIN)
@@ -137,20 +171,25 @@ async def async_notice(hass: HomeAssistant) -> str:
     )
 
 
-def _window(item: Any) -> shading.Window | None:
+def _window(values: Mapping[str, Any]) -> shading.Window | None:
     """Return a window of Room Properties as used here."""
-    if item.azimuth is None:
+    if values["azimuth"] is None:
         return None
-    glazing = item.glazing if item.glazing in GLAZING else None
+    glazing = values["glazing"] if values["glazing"] in GLAZING else None
+    entities = (
+        *(values["contacts"] or ()),
+        *(values["actuators"] or ()),
+        *(values["covers"] or ()),
+    )
     return shading.Window(
-        float(item.azimuth) % 360,
-        float(item.tilt),
+        float(values["azimuth"]) % 360,
+        90.0 if values["tilt"] is None else float(values["tilt"]),
         glazing,
-        item.name,
-        tuple(dict.fromkeys((*item.contacts, *item.actuators, *item.covers))),
-        bool(item.sun),
-        None if glazing else item.u_value,
-        None if glazing else item.g_value,
+        values["name"],
+        tuple(dict.fromkeys(entities)),
+        values["sun"] is not False,
+        None if glazing else values["u_value"],
+        None if glazing else values["g_value"],
     )
 
 
@@ -230,11 +269,6 @@ class RoomPropertiesLink:
             return
         self.hub.recalculate()
 
-    def managed(self) -> bool:
-        """Return if the windows come from Room Properties now."""
-        api = _api(self.hass)
-        return api is not None and _provides(self.hass, api, "window")
-
     def heating_type(self, data: Mapping[str, Any]) -> str | None:
         """Return the kind of heating of a room, None if not known there.
 
@@ -245,52 +279,62 @@ class RoomPropertiesLink:
             return None
         try:
             found = {
-                item.id: item
+                item.id: values
                 for area_id in room_areas(self.hass, data)
-                for item in api.get_climate(
-                    self.hass, area_id=area_id, include_shared=False
+                for item in api.query(
+                    self.hass,
+                    "climate",
+                    CLIMATE_FIELDS,
+                    area_id=area_id,
+                    include_shared=False,
                 )
-                if item.emitter
+                if (values := _values(api, item, CLIMATE_FIELDS))["emitter"]
             }
-        except (AttributeError, TypeError, ValueError):
+        except (AttributeError, KeyError, TypeError, ValueError):
             _LOGGER.warning("Could not read the heating of Room Properties", exc_info=True)
             return None
         for item in found.values():
-            if item.climate_entity == data.get(CONF_CLIMATE):
-                return item.emitter
-        kinds = {item.emitter for item in found.values()}
+            if item["climate_entity"] == data.get(CONF_CLIMATE):
+                return item["emitter"]
+        kinds = {item["emitter"] for item in found.values()}
         return kinds.pop() if len(kinds) == 1 else None
 
     def windows(
         self, room_id: str, data: Mapping[str, Any], *, remember: bool = True
     ) -> tuple[list[shading.Window], str]:
         """Return the windows of a room and where they come from."""
-        api = _api(self.hass)
-        if api is not None and not _provides(self.hass, api, "window"):
-            # Windows are switched off there.
-            return shading.windows_of(data), OWN
-        if api is not None:
+        if (api := _api(self.hass)) is not None:
             found: dict[str, shading.Window] = {}
             try:
                 for area_id in room_areas(self.hass, data):
-                    for item in api.get_windows(self.hass, area_id=area_id):
-                        if item.id not in found and (window := _window(item)):
+                    for item in api.query(
+                        self.hass, "window", WINDOW_FIELDS, area_id=area_id
+                    ):
+                        if item.id not in found and (
+                            window := _window(_values(api, item, WINDOW_FIELDS))
+                        ):
                             found[item.id] = window
-            except (AttributeError, TypeError, ValueError):
+            except (AttributeError, KeyError, TypeError, ValueError):
                 _LOGGER.warning("Could not read the windows of Room Properties", exc_info=True)
             else:
                 windows = list(found.values())
                 if remember:
                     self._remember(room_id, windows)
-                return windows, LIVE
+                if windows:
+                    return windows, LIVE
+                # None taken there yet, or windows switched off there
+                return shading.windows_of(data), OWN
         if configured(self.hass) and room_id in self._cache:
             return _from_stored(self._cache[room_id]), CACHE
         return shading.windows_of(data), OWN
 
     def _remember(self, room_id: str, windows: list[shading.Window]) -> None:
         items = [_stored(w) for w in windows]
-        if self._cache.get(room_id) != items:
-            self._cache[room_id] = items
+        if self._cache.get(room_id, []) != items:
+            if items:
+                self._cache[room_id] = items
+            else:
+                del self._cache[room_id]
             self._store.async_delay_save(lambda: {"rooms": self._cache}, 5)
 
     @callback

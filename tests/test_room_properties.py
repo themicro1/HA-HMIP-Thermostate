@@ -23,7 +23,7 @@ OWN = [{"azimuth": 180.0, "tilt": 90.0, "glazing": "double"}]
 
 @dataclass(frozen=True)
 class FakeWindow:
-    """A window as the API of Room Properties returns it."""
+    """A window of Room Properties."""
 
     id: str
     azimuth: float | None
@@ -40,24 +40,41 @@ class FakeWindow:
 
 @dataclass(frozen=True)
 class FakeClimate:
-    """A heating as the API of Room Properties returns it."""
+    """A heating of Room Properties."""
 
     id: str
     emitter: str | None
     climate_entity: str | None = None
 
 
+class Result:
+    """What a query returns: the values under the names asked for."""
+
+    def __init__(self, item, names):
+        self.id = item.id
+        self.values = {n: getattr(item, n, UNKNOWN) for n in names}
+
+    def __getitem__(self, name):
+        return self.values.get(name, UNKNOWN)
+
+
+UNKNOWN = type("Unknown", (), {"__bool__": lambda self: False})()
+
+
 @pytest.fixture
 def fake_api():
     """Put a fake API of Room Properties in place."""
     module = types.ModuleType(f"custom_components.{RP_DOMAIN}.api")
-    module.API_VERSION = 1
+    module.API_VERSION = 2
+    module.UNKNOWN = UNKNOWN
     module.windows = {}
     module.climate = {}
-    module.types = ["window", "climate"]
-    module.get_types = lambda hass: [{"key": k} for k in module.types]
-    module.get_climate = lambda hass, area_id=None, include_shared=True: module.climate.get(area_id, [])
-    module.get_windows = lambda hass, area_id=None: module.windows.get(area_id, [])
+
+    def query(hass, element_type, fields, *, area_id=None, include_shared=True):
+        items = {"window": module.windows, "climate": module.climate}[element_type]
+        return [Result(item, fields) for item in items.get(area_id, [])]
+
+    module.query = query
     sys.modules[f"custom_components.{RP_DOMAIN}.api"] = module
     yield module
     del sys.modules[f"custom_components.{RP_DOMAIN}.api"]
@@ -188,7 +205,7 @@ async def test_setup_points_to_room_properties(hass, language):
     assert "hacs_repository" not in text
     _rp_entry(hass)
     text = await note()
-    assert "http" not in text
+    assert "http" not in text and "/room-properties" in text
 
 
 async def test_options_and_window_dialog_point_to_room_properties(hass, entry):
@@ -220,14 +237,57 @@ async def test_renamed_window_reloads(hass, entry, fake_api):
     assert entry.runtime_data is not hub
 
 
-async def test_windows_switched_off_there(hass, entry, fake_api):
-    await _with_areas(hass, entry)
-    fake_api.types = ["climate"]
+async def test_no_window_there_keeps_own(hass, entry, fake_api):
+    """New windows are only suggestions there, or windows are switched off."""
+    from .test_windows import _reconfigure
+
+    kitchen, _dining = await _with_areas(hass, entry)
     _rp_entry(hass)
+    room = _room(entry)
     link = entry.runtime_data.room_properties
-    assert not link.managed()
-    windows, source = link.windows(_room(entry).subentry_id, _room(entry).data)
+    windows, source = link.windows(room.subentry_id, room.data)
     assert source == "own" and len(windows) == 1
+    # Still changed here, with a hint on the panel
+    flow, result, _room_ = await _reconfigure(hass, entry, {"edit_windows": True})
+    assert "window_add" in result["menu_options"]
+    assert "/room-properties" in result["description_placeholders"]["windows"]
+    flow.async_abort(result["flow_id"])
+    # Taken there: used; removed there: the own ones again, nothing to take over
+    fake_api.windows = {kitchen: [FakeWindow("w1", 90)]}
+    assert link.windows(room.subentry_id, room.data)[1] == "room_properties"
+    fake_api.windows = {}
+    assert link.windows(room.subentry_id, room.data)[1] == "own"
+    assert room.subentry_id not in link._cache
+
+
+async def test_names_not_known_there(hass, entry, fake_api):
+    """A name the API does not know counts as not entered."""
+
+    @dataclass(frozen=True)
+    class Bare:
+        id: str
+        azimuth: float
+
+    kitchen, _dining = await _with_areas(hass, entry)
+    fake_api.windows = {kitchen: [Bare("w1", 270)]}
+    _rp_entry(hass)
+    room = _room(entry)
+    windows, source = entry.runtime_data.room_properties.windows(room.subentry_id, room.data)
+    assert source == "room_properties"
+    assert windows == [shading.Window(270.0)]
+
+
+async def test_old_room_properties(hass, entry, fake_api):
+    """The API before 0.2.0 is not read, the setup asks to update."""
+    kitchen, _dining = await _with_areas(hass, entry)
+    fake_api.API_VERSION = 1
+    fake_api.windows = {kitchen: [FakeWindow("w1", 90)]}
+    _rp_entry(hass)
+    room = _room(entry)
+    assert entry.runtime_data.room_properties.windows(room.subentry_id, room.data)[1] == "own"
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    text = result["description_placeholders"]["room_properties"]
+    assert "0.2.0" in text and "hacs_repository" in text
 
 
 async def test_heating_type_live(hass, entry, fake_api):

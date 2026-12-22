@@ -386,7 +386,9 @@ Die Außentemperatur kommt aus einem Sensor oder einer Wetter-Entität, ohne Aus
 
 Ist die Integration [Raumeigenschaften](https://github.com/themicro1/HA-Room-Properties) eingerichtet und geladen, kommen die Fenster eines Raums von dort, aus allen Bereichen des Raums: dem Bereich und den **weiteren Bereichen** (Raum ändern → Allgemeines, z. B. Küche, Essen und Wohnen eines offenen Wohnbereichs). Der Fenster-Dialog zeigt sie dann nur an, mit dem Hinweis „Verwaltet in Raumeigenschaften“. Änderungen kommen sofort an, die Rollo-Empfehlung wird neu berechnet; ändern sich Zahl oder Namen der Fenster, lädt die Integration neu. Auch die **Heizart** kommt von dort; das Feld fehlt dann unter „Allgemeines“, der eigene Wert bleibt gespeichert.
 
-Die Einrichtung, die globalen Einstellungen und der Fenster-Dialog zeigen, ob Raumeigenschaften fehlt (mit Link zum Installieren), nur noch eingerichtet werden muss oder schon genutzt wird. Sind Fenster dort abgeschaltet, gilt die eigene Liste.
+Die Einrichtung, die globalen Einstellungen und der Fenster-Dialog zeigen, ob Raumeigenschaften fehlt (mit Link zum Installieren), nur noch eingerichtet werden muss oder schon genutzt wird. Nötig ist Raumeigenschaften 0.2.0 oder neuer, auf eine ältere Version wird hingewiesen.
+
+Neue Fenster sind in Raumeigenschaften erst Vorschläge, du übernimmst sie dort im Panel unter **Vorschläge**. Solange ein Raum dort keine Fenster hat oder Fenster dort abgeschaltet sind, gilt seine eigene Liste und lässt sich hier ändern.
 
 Die eigene Fensterliste bleibt unverändert und gilt wieder, sobald Raumeigenschaften nicht mehr eingerichtet ist. Solange es eingerichtet, aber noch nicht geladen ist (z. B. beim Start), gelten die zuletzt erhaltenen Fenster. Wird Raumeigenschaften entfernt, bietet eine Reparatur an, diese Fenster in die Räume zu übernehmen; überschrieben wird nur auf deine Bestätigung.
 
