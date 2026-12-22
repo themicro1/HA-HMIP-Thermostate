@@ -424,7 +424,7 @@ Sans valeur de vanne, c’est l’écart entre température de la pièce et cons
 
 **Carte compacte :** − et + règlent un forçage manuel. Il est envoyé 1,5 seconde après le dernier appui et s’applique jusqu’aux conditions sous « Manual and party ». Derrière la roue dentée se trouvent les interrupteurs de la pièce (Write to thermostats, Consider absence, Humidity protection, Cooling, Panel sync, Write offset) et le relèvement de température.
 
-**Historique :** Un clic sur une zone libre de la carte compacte ou sur l’en-tête de la vue de pièce ouvre une fenêtre avec la consigne, la température actuelle et l’ouverture de vanne des dernières 24 heures, 3 ou 7 jours. La souris, le doigt ou les flèches du clavier donnent les valeurs à chaque instant. Dans la carte de la maison, un clic sur une tuile ouvre toujours la vue de pièce, où se trouve le bouton « History ».
+**Historique :** Un clic sur une zone libre de la carte compacte ou sur l’en-tête de la vue de pièce ouvre une fenêtre avec la consigne, la température actuelle et l’ouverture de vanne des dernières 24 heures, 3 ou 7 jours. La température en °C est à gauche, l’ouverture de vanne en % à droite. La souris, le doigt ou les flèches du clavier donnent les valeurs à chaque instant. Dans la carte de la maison, un clic sur une tuile ouvre toujours la vue de pièce, où se trouve le bouton « History ».
 
 ![Fenêtre avec l’historique de la consigne, de la température et de l’ouverture de vanne](docs/images/verlauf.png)
 

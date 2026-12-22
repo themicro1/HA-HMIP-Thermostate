@@ -219,8 +219,6 @@ const TEXTS = {
     history_close: "Close",
     history_empty: "Nothing recorded yet in this period.",
     history_failed: "The history could not be loaded. It needs the Home Assistant integrations Recorder and History.",
-    history_temperature: "Temperature in °C",
-    history_valve: "Valve opening in %",
     history_now: "Now",
     history_24: "24 hours",
     history_72: "3 days",
@@ -479,8 +477,6 @@ const TEXTS = {
     history_close: "Schließen",
     history_empty: "Für diesen Zeitraum ist noch nichts aufgezeichnet.",
     history_failed: "Der Verlauf konnte nicht geladen werden. Er braucht die Home-Assistant-Integrationen Recorder und Verlauf.",
-    history_temperature: "Temperatur in °C",
-    history_valve: "Ventilöffnung in %",
     history_now: "Jetzt",
     history_24: "24 Stunden",
     history_72: "3 Tage",
@@ -680,10 +676,10 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 .readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; font-size: 14px; }
 .readout > * { white-space: nowrap; } .readout time { min-width: 80px; color: var(--muted); }
 .readout i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
-.plot { min-height: 230px; touch-action: pan-y; border-radius: 6px; } .plot:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+.plot { min-height: 306px; touch-action: pan-y; border-radius: 6px; } .plot:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
 .plot svg { display: block; } .plot text { font-size: 12px; fill: var(--muted); }
 .plot .gridline { stroke: var(--divider-color); stroke-width: 1; } .plot .cursor { stroke: var(--muted); stroke-width: 1; }
-.plot .line { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.plot .line { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .plot circle { stroke: var(--card-background-color, #fff); stroke-width: 2; }
 `;
 
@@ -755,8 +751,10 @@ function historyPoints(rows, read) {
 const valueAt = (points, time) => points.findLast((point) => point[0] <= time)?.[1] ?? null;
 
 /* A value holds until the next one, so the line has steps. Returns the line
-   and the area below it. */
-function stepPath(points, end, x, y, bottom) {
+   and the area below it. With "slope" (ms) the line runs to the next value
+   instead of jumping, for a quantity that changes gradually. It starts at
+   most that long before, so that a constant value stays level. */
+function linePath(points, end, x, y, bottom, slope = 0) {
   let line = "";
   let area = "";
   let drawing = false;
@@ -766,11 +764,13 @@ function stepPath(points, end, x, y, bottom) {
       drawing = false;
       return;
     }
+    const next = points[i + 1];
+    const until = next?.[0] ?? end;
+    const hold = slope && next && next[1] !== null ? Math.max(time, until - slope) : until;
     const from = x(time).toFixed(1);
-    const to = x(points[i + 1]?.[0] ?? end).toFixed(1);
-    const level = y(value).toFixed(1);
-    line += drawing ? `V${level}H${to}` : `M${from} ${level}H${to}`;
-    area += drawing ? `V${level}H${to}` : `M${from} ${bottom}V${level}H${to}`;
+    const at = `${from} ${y(value).toFixed(1)}H${x(hold).toFixed(1)}`;
+    line += `${drawing ? "L" : "M"}${at}`;
+    area += drawing ? `L${at}` : `M${from} ${bottom}L${at}`;
     drawing = true;
   });
   if (drawing) area += `V${bottom}Z`;
@@ -1555,35 +1555,31 @@ class HmipThermostateCard extends HTMLElement {
       this._dialog.querySelector(".readout").innerHTML = "";
       return;
     }
-    const left = 40;
-    const right = width - 18;
-    const x = (time) => left + (clamp((time - start) / (end - start), 0, 1)) * (right - left);
-    const top = 24;
-    const middle = 204;
     const hasValve = series.valve.some((point) => point[1] !== null);
-    const valveTop = 246;
-    const bottom = hasValve ? 316 : middle;
+    const left = 40;
+    const right = width - (hasValve ? 40 : 18);
+    const top = 28;
+    const bottom = 280;
+    const x = (time) => left + clamp((time - start) / (end - start), 0, 1) * (right - left);
 
-    // Temperature axis: at most five steps, never finer than half a degree
+    // Four steps on both axes, so that they share their lines: temperature
+    // on the left, never finer than half a degree, valve 0 to 100 % on the right.
     const values = [...series.actual, ...series.target].map((point) => point[1]).filter((v) => v !== null);
-    const low = Math.min(...(values.length ? values : [20])) - 0.2;
-    const high = Math.max(...(values.length ? values : [20])) + 0.2;
-    const step = [0.5, 1, 2, 5, 10, 20].find((s) => Math.ceil(high / s) - Math.floor(low / s) <= 5) ?? 50;
-    const from = Math.floor(low / step) * step;
-    const to = Math.ceil(high / step) * step;
-    const yTemp = (value) => middle - ((value - from) / (to - from)) * (middle - top);
-    const yValve = (value) => bottom - (clamp(value, 0, 100) / 100) * (bottom - valveTop);
+    const low = Math.min(...(values.length ? values : [20])) - 0.1;
+    const high = Math.max(...(values.length ? values : [20])) + 0.1;
+    const step = [0.5, 1, 2, 5, 10, 20].find((s) => Math.ceil(high / s) - Math.floor(low / s) <= 4) ?? 50;
+    const spare = 4 - (Math.ceil(high / step) - Math.floor(low / step));
+    const from = (Math.floor(low / step) - Math.floor(spare / 2)) * step;
+    const yTemp = (value) => bottom - ((value - from) / (4 * step)) * (bottom - top);
+    const yValve = (value) => bottom - (clamp(value, 0, 100) / 100) * (bottom - top);
 
-    const rule = (y, text) =>
-      `<line class="gridline" x1="${left}" x2="${right}" y1="${y}" y2="${y}"/><text x="${left - 8}" y="${y + 4}" text-anchor="end">${text}</text>`;
-    let grid = `<text x="0" y="12">${this._t("history_temperature")}</text>`;
-    for (let i = 0; i <= Math.round((to - from) / step); i++) {
-      const value = from + i * step;
-      grid += rule(yTemp(value), this._num(value, "", step < 1 ? 1 : 0));
-    }
-    if (hasValve) {
-      grid += `<text x="0" y="${valveTop - 12}">${this._t("history_valve")}</text>`;
-      for (const value of [0, 50, 100]) grid += rule(yValve(value), value);
+    let grid = `<text x="${left - 8}" y="12" text-anchor="end">°C</text>`;
+    if (hasValve) grid += `<text x="${width}" y="12" text-anchor="end">${this._t("valve")} %</text>`;
+    for (let i = 0; i <= 4; i++) {
+      const y = bottom - (i / 4) * (bottom - top);
+      grid += `<line class="gridline" x1="${left}" x2="${right}" y1="${y}" y2="${y}"/>
+        <text x="${left - 8}" y="${y + 4}" text-anchor="end">${this._num(from + i * step, "", step < 1 ? 1 : 0)}</text>`;
+      if (hasValve) grid += `<text x="${right + 8}" y="${y + 4}">${i * 25}</text>`;
     }
 
     // Time axis on full hours of the time zone, or on midnight
@@ -1594,16 +1590,18 @@ class HmipThermostateCard extends HTMLElement {
       const parts = Object.fromEntries(clock.formatToParts(time).map((part) => [part.type, Number(part.value)]));
       if (parts.minute !== 0 || parts.hour % every) continue;
       const at = x(time).toFixed(1);
-      grid += `<line class="gridline" x1="${at}" x2="${at}" y1="${top}" y2="${middle}"/>`;
-      if (hasValve) grid += `<line class="gridline" x1="${at}" x2="${at}" y1="${valveTop}" y2="${bottom}"/>`;
-      grid += `<text x="${at}" y="${bottom + 18}" text-anchor="middle">${escapeHtml(label.format(time))}</text>`;
+      grid += `<line class="gridline" x1="${at}" x2="${at}" y1="${bottom}" y2="${bottom + 5}"/>
+        <text x="${at}" y="${bottom + 20}" text-anchor="middle">${escapeHtml(label.format(time))}</text>`;
     }
 
-    const line = (key, y) => `<path class="line" style="stroke:var(--s-${key})" d="${stepPath(series[key], end, x, y, bottom).line}"/>`;
-    const area = hasValve
-      ? `<path style="fill:var(--s-valve);opacity:.2" d="${stepPath(series.valve, end, x, yValve, bottom).area}"/>${line("valve", yValve)}`
+    // The valve is a quiet area behind the two temperature lines.
+    const valve = hasValve ? linePath(series.valve, end, x, yValve, bottom) : null;
+    const area = valve
+      ? `<path style="fill:var(--s-valve);opacity:.16" d="${valve.area}"/><path class="line" style="stroke:var(--s-valve);stroke-width:1;opacity:.7" d="${valve.line}"/>`
       : "";
-    plot.innerHTML = `<svg width="${width}" height="${bottom + 26}" aria-hidden="true">${grid}${area}${line("target", yTemp)}${line("actual", yTemp)}<g></g></svg>`;
+    const line = (key, slope) =>
+      `<path class="line" style="stroke:var(--s-${key})" d="${linePath(series[key], end, x, yTemp, bottom, slope).line}"/>`;
+    plot.innerHTML = `<svg width="${width}" height="${bottom + 26}" aria-hidden="true">${grid}${area}${line("target")}${line("actual", HOUR / 4)}<g></g></svg>`;
     plot.tabIndex = 0;
     plot.setAttribute("role", "slider");
     plot.setAttribute("aria-label", this._t("history"));

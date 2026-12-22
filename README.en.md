@@ -424,7 +424,7 @@ Without a valve value, the gap between room temperature and target counts: from 
 
 **Compact card:** − and + set a manual override. It is sent 1.5 seconds after the last tap and applies until the conditions under “Manual and party”. Behind the gear are the room’s switches (Write to thermostats, Consider absence, Humidity protection, Cooling, Panel sync, Write offset) and the temperature raise.
 
-**History:** A click on a free spot of the compact card or on the head of the room view opens a popup with target, actual temperature and valve opening of the last 24 hours, 3 or 7 days. Mouse, finger or arrow keys read the values at any point in time. In the house card a click on a tile still opens the room view, which has the “History” button.
+**History:** A click on a free spot of the compact card or on the head of the room view opens a popup with target, actual temperature and valve opening of the last 24 hours, 3 or 7 days. The temperature in °C is on the left, the valve opening in % on the right. Mouse, finger or arrow keys read the values at any point in time. In the house card a click on a tile still opens the room view, which has the “History” button.
 
 ![Popup with the history of target, actual temperature and valve opening](docs/images/verlauf.png)
 

@@ -422,7 +422,7 @@ Ohne Ventilwert zählt der Abstand von Raumtemperatur und Soll: ab 0,3 K „heiz
 
 **Kompakte Karte:** − und + stellen eine manuelle Übersteuerung ein. Sie wird 1,5 Sekunden nach dem letzten Tippen gesendet und gilt bis zu den Bedingungen unter „Manuell und Party“. Hinter dem Zahnrad liegen die Schalter des Raums (Auf Thermostate schreiben, Abwesenheit, Feuchteschutz, Kühlen, Bedienteil-Abgleich, Offset schreiben) und die Temperaturanhebung.
 
-**Verlauf:** Ein Klick auf eine freie Stelle der kompakten Karte oder auf den Kopf der Raumansicht öffnet ein Popup mit Soll, Ist und Ventilöffnung der letzten 24 Stunden, 3 oder 7 Tage. Mit Maus, Finger oder Pfeiltasten lassen sich die Werte zu jedem Zeitpunkt ablesen. In der Hauskarte öffnet ein Klick auf eine Kachel wie bisher die Raumansicht, dort steht der Knopf „Verlauf“.
+**Verlauf:** Ein Klick auf eine freie Stelle der kompakten Karte oder auf den Kopf der Raumansicht öffnet ein Popup mit Soll, Ist und Ventilöffnung der letzten 24 Stunden, 3 oder 7 Tage. Links steht die Temperatur in °C, rechts die Ventilöffnung in %. Mit Maus, Finger oder Pfeiltasten lassen sich die Werte zu jedem Zeitpunkt ablesen. In der Hauskarte öffnet ein Klick auf eine Kachel wie bisher die Raumansicht, dort steht der Knopf „Verlauf“.
 
 ![Popup mit dem Verlauf von Soll, Ist und Ventilöffnung](docs/images/verlauf.png)
 
