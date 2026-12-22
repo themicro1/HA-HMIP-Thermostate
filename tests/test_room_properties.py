@@ -326,3 +326,35 @@ async def test_heating_type_live(hass, entry, fake_api):
     await flow.async_configure(result["flow_id"], {"next_step_id": "room_save"})
     await hass.async_block_till_done()
     assert _room(entry).data["heating_type"] == "radiator"
+
+
+async def test_any_error_there_leaves_the_heating_alone(hass, entry, fake_api, caplog):
+    kitchen, _dining = await _with_areas(hass, entry)
+    fake_api.windows = {kitchen: [FakeWindow("w1", 90)]}
+    _rp_entry(hass)
+    async_dispatcher_send(hass, RP_SIGNAL, None)
+    await hass.async_block_till_done()
+    hub, room = entry.runtime_data, _room(entry)
+    link, working = hub.room_properties, fake_api.query
+    target = hub.data["rooms"][room.subentry_id]["target"]
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("broken")
+
+    fake_api.query = broken
+    caplog.clear()
+    for _ in range(3):
+        hub.recalculate()
+    assert hub.last_update_success
+    assert hub.data["rooms"][room.subentry_id]["target"] == target
+    windows, source = link.windows(room.subentry_id, room.data)
+    assert source == "cache" and windows[0].azimuth == 90
+    # Once for the windows, once for the heating
+    assert caplog.text.count("Could not read the") == 2
+    fake_api.query = working
+    hub.recalculate()
+    assert link.windows(room.subentry_id, room.data)[1] == "room_properties"
+    # A new error is logged again.
+    fake_api.query = broken
+    hub.recalculate()
+    assert caplog.text.count("Could not read the") == 4

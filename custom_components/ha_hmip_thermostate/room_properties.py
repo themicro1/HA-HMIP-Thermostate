@@ -99,7 +99,7 @@ def _module(hass: HomeAssistant) -> ModuleType | None:
         return None
     try:
         return importlib.import_module(f"custom_components.{RP_DOMAIN}.api")
-    except ImportError:
+    except Exception:  # noqa: BLE001 - must never stop the heating
         return None
 
 
@@ -211,6 +211,8 @@ class RoomPropertiesLink:
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.room_properties")
         # Room id -> windows last received, as stored
         self._cache: dict[str, list[dict[str, Any]]] = {}
+        # What could not be read, logged once until it works again
+        self._failed: set[str] = set()
         # Names of the windows per room when the sensors were made
         self._names: dict[str, list[str | None]] = {}
 
@@ -290,9 +292,10 @@ class RoomPropertiesLink:
                 )
                 if (values := _values(api, item, CLIMATE_FIELDS))["emitter"]
             }
-        except (AttributeError, KeyError, TypeError, ValueError):
-            _LOGGER.warning("Could not read the heating of Room Properties", exc_info=True)
+        except Exception:  # noqa: BLE001 - must never stop the heating
+            self._read_failed("heating")
             return None
+        self._read_worked("heating")
         for item in found.values():
             if item["climate_entity"] == data.get(CONF_CLIMATE):
                 return item["emitter"]
@@ -314,9 +317,10 @@ class RoomPropertiesLink:
                             window := _window(_values(api, item, WINDOW_FIELDS))
                         ):
                             found[item.id] = window
-            except (AttributeError, KeyError, TypeError, ValueError):
-                _LOGGER.warning("Could not read the windows of Room Properties", exc_info=True)
+            except Exception:  # noqa: BLE001 - must never stop the heating
+                self._read_failed("windows")
             else:
+                self._read_worked("windows")
                 windows = list(found.values())
                 if remember:
                     self._remember(room_id, windows)
@@ -327,6 +331,21 @@ class RoomPropertiesLink:
         if configured(self.hass) and room_id in self._cache:
             return _from_stored(self._cache[room_id]), CACHE
         return shading.windows_of(data), OWN
+
+    def _read_failed(self, what: str) -> None:
+        """Log an error once; it would come again with every calculation."""
+        if what not in self._failed:
+            self._failed.add(what)
+            _LOGGER.warning(
+                "Could not read the %s of Room Properties, using the values known here",
+                what,
+                exc_info=True,
+            )
+
+    def _read_worked(self, what: str) -> None:
+        if what in self._failed:
+            self._failed.discard(what)
+            _LOGGER.info("Reading the %s of Room Properties works again", what)
 
     def _remember(self, room_id: str, windows: list[shading.Window]) -> None:
         items = [_stored(w) for w in windows]
