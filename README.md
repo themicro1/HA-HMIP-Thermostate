@@ -203,6 +203,7 @@ Version 0.14.0. Die Integration rechnet, zeigt an und schreibt auf die Thermosta
 - Ventilöffnung je Raum aus Heizungsgruppe, Fußbodenheizungsaktor (FALMOT) und Heizkörperthermostaten (nur Anzeige), siehe [Ventilöffnung](#ventilöffnung)
 - Abgleich von Bedienteilen (Thermostate außerhalb der Gruppe) in beide Richtungen: Sollwert, Modus und Boost, anfangs aus
 - Karten für das ganze Haus und für einen Raum, kompakt mit Zahnrad, farbig markiert nach Abweichung und Heizleistung, siehe [Karten](#karten)
+- Verlauf von Soll, Ist und Ventilöffnung als Popup beim Klick auf die Raumkarte
 - Wochenprogramme P1 und P4 direkt in der Raumkarte bearbeiten, P4 aus P1 mit wählbarer Differenz füllen
 - Deutsch und Englisch
 
@@ -420,6 +421,12 @@ Abgesenkt und erhöht vergleichen Soll und Plan, beim Kühlen also mit P4.
 Ohne Ventilwert zählt der Abstand von Raumtemperatur und Soll: ab 0,3 K „heizt“ (bzw. „kühlt“), ab 1,5 K „stark“. Der Zustand steht zusätzlich als Text auf der Karte, unten zeigt ein Balken den größten Ventilwert.
 
 **Kompakte Karte:** − und + stellen eine manuelle Übersteuerung ein. Sie wird 1,5 Sekunden nach dem letzten Tippen gesendet und gilt bis zu den Bedingungen unter „Manuell und Party“. Hinter dem Zahnrad liegen die Schalter des Raums (Auf Thermostate schreiben, Abwesenheit, Feuchteschutz, Kühlen, Bedienteil-Abgleich, Offset schreiben) und die Temperaturanhebung.
+
+**Verlauf:** Ein Klick auf eine freie Stelle der kompakten Karte oder auf den Kopf der Raumansicht öffnet ein Popup mit Soll, Ist und Ventilöffnung der letzten 24 Stunden, 3 oder 7 Tage. Links steht die Temperatur in °C, rechts die Ventilöffnung in %. Mit Maus, Finger oder Pfeiltasten lassen sich die Werte zu jedem Zeitpunkt ablesen. In der Hauskarte öffnet ein Klick auf eine Kachel wie bisher die Raumansicht, dort steht der Knopf „Verlauf“.
+
+![Popup mit dem Verlauf von Soll, Ist und Ventilöffnung](docs/images/verlauf.png)
+
+Die Werte kommen aus der Aufzeichnung (Recorder) von Home Assistant, aus den Sensoren „Soll“ und „Ventilöffnung“ des Raums. Der Verlauf reicht deshalb nur so weit zurück, wie Home Assistant aufzeichnet (normalerweise 10 Tage). Sind die Sensoren von der Aufzeichnung ausgenommen oder deaktiviert, fehlt ihre Linie. „Soll“ ist der von der Integration berechnete Wert, wie auf der Karte.
 
 **Wochenprogramm bearbeiten:** Unter „Zeitplan“ einen Tag antippen. Je Zeitraum lassen sich das Ende (5-Minuten-Raster) und die Temperatur ändern, Zeiträume teilen oder löschen (höchstens 13 je Tag) und der Tag auf andere Tage übernehmen. „In CCU speichern“ schreibt das ganze Wochenprogramm in die Gruppe und ihre Bedienteile, auch wenn „Auf Thermostate schreiben“ aus ist: Es ist eine ausdrückliche Änderung von dir. P2 und P3 rechnet die Integration danach wie gewohnt neu. In Räumen mit dem Schalter „Kühlen“ gibt es die Reiter P1 und P4 und den Knopf **P1 → P4 mit Differenz …**: Differenz in 0,5-K-Schritten wählen, Vorschau für heute ansehen, dann „P4 überschreiben“. Jedes Speichern ist viel Funkverkehr (Duty Cycle), deshalb nur gezielt speichern.
 

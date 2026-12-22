@@ -214,6 +214,15 @@ const TEXTS = {
     act_cool2: "cooling hard",
     settings: "Settings",
     details: "Details",
+    history: "History",
+    history_open: "open history",
+    history_close: "Close",
+    history_empty: "Nothing recorded yet in this period.",
+    history_failed: "The history could not be loaded. It needs the Home Assistant integrations Recorder and History.",
+    history_now: "Now",
+    history_24: "24 hours",
+    history_72: "3 days",
+    history_168: "7 days",
     automatic: "Automatic",
     lower: "Lower target",
     higher: "Raise target",
@@ -463,6 +472,15 @@ const TEXTS = {
     act_cool2: "kühlt stark",
     settings: "Einstellungen",
     details: "Details",
+    history: "Verlauf",
+    history_open: "Verlauf öffnen",
+    history_close: "Schließen",
+    history_empty: "Für diesen Zeitraum ist noch nichts aufgezeichnet.",
+    history_failed: "Der Verlauf konnte nicht geladen werden. Er braucht die Home-Assistant-Integrationen Recorder und Verlauf.",
+    history_now: "Jetzt",
+    history_24: "24 Stunden",
+    history_72: "3 Tage",
+    history_168: "7 Tage",
     automatic: "Automatik",
     lower: "Soll senken",
     higher: "Soll erhöhen",
@@ -644,6 +662,25 @@ input[type="number"].field { width: 84px; }
 .field:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; }
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px; }
 .act { border: 1px solid var(--primary-color); color: var(--primary-color); background: none; border-radius: 10px; padding: 8px 16px; min-height: 40px; font-weight: 600; }
+/* History */
+[data-hist] { cursor: pointer; }
+.plain { border: 0; background: none; padding: 0; } .plain svg { vertical-align: -2px; margin-left: 4px; }
+.pill.open { border: 0; min-height: 36px; padding: 0 14px; }
+dialog { width: min(760px, calc(100vw - 24px)); max-width: none; max-height: calc(100vh - 24px); padding: 0; overflow: auto; overscroll-behavior: contain;
+  color: var(--primary-text-color); background: var(--card-background-color, #fff); border: 1px solid var(--divider-color); border-radius: var(--ha-card-border-radius, 12px);
+  --s-actual: #f47230; --s-target: #257de0; --s-valve: #00b894; }
+:host([dark]) dialog { --s-actual: #e76624; --s-target: #338ced; --s-valve: #00a888; }
+dialog::backdrop { background: rgba(0,0,0,.5); }
+.hist { display: flex; flex-direction: column; gap: 14px; padding: 16px 20px 20px; outline: none; }
+.hist .head { align-items: center; } .hist .head b { font-size: 18px; } .hist .icon { margin: -6px -12px -6px 0; }
+.readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; font-size: 14px; }
+.readout > * { white-space: nowrap; } .readout time { min-width: 80px; color: var(--muted); }
+.readout i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.plot { min-height: 306px; touch-action: pan-y; border-radius: 6px; } .plot:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+.plot svg { display: block; } .plot text { font-size: 12px; fill: var(--muted); }
+.plot .gridline { stroke: var(--divider-color); stroke-width: 1; } .plot .cursor { stroke: var(--muted); stroke-width: 1; }
+.plot .line { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.plot circle { stroke: var(--card-background-color, #fff); stroke-width: 2; }
 `;
 
 const escapeHtml = (value) =>
@@ -654,6 +691,11 @@ const escapeHtml = (value) =>
 
 const WEEKDAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
 const GEAR = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`;
+
+const TREND = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M7 15l4-5 4 3 5-7"/></svg>`;
+const CLOSE = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+const HISTORY_HOURS = [24, 72, 168];
+const HOUR = 3600000;
 
 const toMinutes = (value) => {
   const [h, m] = String(value).split(":");
@@ -695,10 +737,55 @@ function merged(blocks) {
   return result;
 }
 
+/* Recorded states as [time, value], only the changes. null is a gap. */
+function historyPoints(rows, read) {
+  const points = [];
+  for (const row of rows ?? []) {
+    const number = parseFloat(read(row));
+    const value = Number.isFinite(number) ? number : null;
+    if (!points.length || points[points.length - 1][1] !== value) points.push([row.lu * 1000, value]);
+  }
+  return points;
+}
+
+const valueAt = (points, time) => points.findLast((point) => point[0] <= time)?.[1] ?? null;
+
+/* A value holds until the next one, so the line has steps. Returns the line
+   and the area below it. With "slope" (ms) the line runs to the next value
+   instead of jumping, for a quantity that changes gradually. It starts at
+   most that long before, so that a constant value stays level. */
+function linePath(points, end, x, y, bottom, slope = 0) {
+  let line = "";
+  let area = "";
+  let drawing = false;
+  points.forEach(([time, value], i) => {
+    if (value === null) {
+      if (drawing) area += `V${bottom}Z`;
+      drawing = false;
+      return;
+    }
+    const next = points[i + 1];
+    const until = next?.[0] ?? end;
+    const hold = slope && next && next[1] !== null ? Math.max(time, until - slope) : until;
+    const from = x(time).toFixed(1);
+    const at = `${from} ${y(value).toFixed(1)}H${x(hold).toFixed(1)}`;
+    line += `${drawing ? "L" : "M"}${at}`;
+    area += drawing ? `L${at}` : `M${from} ${bottom}L${at}`;
+    drawing = true;
+  });
+  if (drawing) area += `V${bottom}Z`;
+  return { line, area };
+}
+
 class HmipThermostateCard extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
+    // The dialog is not part of what every update draws again.
+    this._root = document.createElement("div");
+    this._dialog = document.createElement("dialog");
+    this.shadowRoot.append(this._root, this._dialog);
+    this._histListen();
     this._room = null;
     this._flipped = new Set();
     this._pending = {};
@@ -711,7 +798,12 @@ class HmipThermostateCard extends HTMLElement {
       const action = event.target.closest("[data-do]");
       if (action) this._act(action);
       const target = event.target.closest("[data-room],[data-back]");
-      if (!target) return;
+      if (!target) {
+        const card = event.target.closest("[data-hist]");
+        // Not when a tap just misses − or +.
+        if (card && !event.target.closest(".set")) this._histOpen(card.dataset.hist);
+        return;
+      }
       this._room = target.dataset.room || null;
       this._render();
       this.shadowRoot.querySelector(this._room ? "[data-back]" : "[data-room]")?.focus({ preventScroll: true });
@@ -722,7 +814,7 @@ class HmipThermostateCard extends HTMLElement {
     this.shadowRoot.addEventListener(
       "toggle",
       ({ target }) => {
-        this._folds[target.dataset.fold] = target.open;
+        if (target.dataset.fold) this._folds[target.dataset.fold] = target.open;
       },
       true
     );
@@ -970,6 +1062,7 @@ class HmipThermostateCard extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._dialog.close();
     this._wanted = false;
     clearTimeout(this._retry);
     this._unsubscribe?.then((stop) => stop()).catch(() => {});
@@ -984,6 +1077,7 @@ class HmipThermostateCard extends HTMLElement {
         this._error = false;
         this._data = data;
         this._render();
+        this._histLive();
       },
       { type: COMMAND }
     );
@@ -1075,7 +1169,7 @@ class HmipThermostateCard extends HTMLElement {
           ? `[data-fold="${focused.parentElement.dataset.fold}"] > summary`
           : null;
     this._html = html;
-    this.shadowRoot.innerHTML = html;
+    this._root.innerHTML = html;
     if (selector) this.shadowRoot.querySelector(selector)?.focus({ preventScroll: true });
   }
 
@@ -1228,11 +1322,11 @@ class HmipThermostateCard extends HTMLElement {
     ];
     const step = (delta, label, sign) =>
       `<button class="round" data-step="${delta}" data-room-id="${id}" data-key="step-${id}-${delta}" aria-label="${this._t(label)}">${sign}</button>`;
-    return `<div class="room face ${marks.css}">
+    return `<div class="room face ${marks.css}" data-hist="${id}">
       <div class="head"><b>${escapeHtml(room.name)}</b><span class="tags">${this._tag(room)}
         <span class="code">${escapeHtml(room.code)}</span></span>
         <button class="icon" data-flip="${id}" aria-label="${this._t("settings")}">${GEAR}</button></div>
-      <div class="dial"><div><small>${this._t("actual")}</small><span class="ist">${this._deg(room.temperature.result)}</span></div>
+      <div class="dial"><button class="plain" data-hist="${id}" data-key="hist-${id}" aria-haspopup="dialog" aria-label="${this._t("actual")} ${this._deg(room.temperature.result)}, ${this._t("history_open")}"><small>${this._t("actual")}${TREND}</small><span class="ist">${this._deg(room.temperature.result)}</span></button>
         <div class="set">${step(-0.5, "lower", "−")}<div><small>${this._t("target")}</small><b>${this._deg(target)}</b></div>${step(0.5, "higher", "+")}</div></div>
       <span class="why">${this._reason(room)}</span>
       <div class="chips">${chips.map((c) => `<span>${c}</span>`).join("")}</div>
@@ -1291,9 +1385,11 @@ class HmipThermostateCard extends HTMLElement {
     if (this._hasValve(room))
       small.push([this._t(room.valves.single ? "valve" : "valve_max"), this._num(room.valves.max, "%", 0)]);
     const marks = this._marks(room);
+    const id = escapeHtml(room.id);
     return `${back ? `<button class="back" data-back>← ${back}</button>` : ""}
-      <header class="panel ${marks.css}">
-        <div class="head"><h1>${escapeHtml(room.name)}</h1><span class="code">${escapeHtml(room.code)}</span></div>
+      <header class="panel ${marks.css}" data-hist="${id}">
+        <div class="head"><h1>${escapeHtml(room.name)}</h1><span class="tags" style="align-items:center"><span class="code">${escapeHtml(room.code)}</span>
+          <button class="pill open" data-hist="${id}" data-key="hist-${id}" aria-haspopup="dialog">${this._t("history")}</button></span></div>
         <div class="figures">
           ${big.map(([k, v, css]) => `<div class="${css}"><small>${k}</small><b>${v}</b></div>`).join("")}
           <div class="side">${small.map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join("")}</div>
@@ -1303,6 +1399,243 @@ class HmipThermostateCard extends HTMLElement {
         <div class="tags">${status.join("")}</div></header>
       <div class="cols"><div>${this._week(room)}</div>
       <div>${this._edit(room)}${this._raise(room)}${this._presence(room)}${this._sensors(room)}${this._more(room)}</div></div>`;
+  }
+
+  /* --- History ---------------------------------------------------------- */
+
+  _histListen() {
+    const dialog = this._dialog;
+    dialog.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const button = event.target.closest("button");
+      // The dialog itself is only hit outside of its content.
+      if (event.target === dialog || button?.dataset.close !== undefined) dialog.close();
+      else if (button?.dataset.hours) this._histLoad(Number(button.dataset.hours));
+    });
+    dialog.addEventListener("close", () => {
+      const roomId = this._hist?.roomId;
+      this._hist = null;
+      this._histSize.disconnect();
+      if (roomId) this._root.querySelector(`button[data-hist="${CSS.escape(roomId)}"]`)?.focus({ preventScroll: true });
+    });
+    const move = (event) => {
+      const hist = this._hist;
+      if (!hist?.toTime || !event.target.closest(".plot")) return;
+      hist.cursor = hist.toTime(event.clientX - dialog.querySelector(".plot").getBoundingClientRect().left);
+      this._histCursor();
+    };
+    dialog.addEventListener("pointermove", move);
+    dialog.addEventListener("pointerdown", move);
+    dialog.addEventListener("pointerout", (event) => {
+      const plot = event.target.closest(".plot");
+      if (!this._hist || !plot || plot.contains(event.relatedTarget) || event.pointerType === "touch") return;
+      this._hist.cursor = null;
+      this._histCursor();
+    });
+    dialog.addEventListener("keydown", (event) => {
+      const hist = this._hist;
+      if (!hist?.toTime || !event.target.matches(".plot")) return;
+      const step = (hist.hours * HOUR) / 96;
+      const now = hist.cursor ?? hist.end;
+      const next = { ArrowLeft: now - step, ArrowRight: now + step, Home: hist.start, End: hist.end }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      hist.cursor = next >= hist.end ? null : Math.max(next, hist.start);
+      this._histCursor();
+    });
+    this._histSize = new ResizeObserver(() => this._histDraw());
+  }
+
+  /* The sensors "target" and "valve" of a room, whatever they are named. */
+  _histEntity(roomId, key) {
+    const { entities, devices } = this._hass;
+    return Object.values(entities ?? {}).find(
+      (entity) =>
+        entity.platform === DOMAIN &&
+        entity.translation_key === key &&
+        entity.entity_id.startsWith("sensor.") &&
+        devices?.[entity.device_id]?.identifiers?.some(([domain, id]) => domain === DOMAIN && id === roomId)
+    )?.entity_id;
+  }
+
+  _histOpen(roomId) {
+    const room = this._data?.rooms[roomId];
+    if (!room || this._dialog.open) return;
+    this._hist = { roomId };
+    const title = `${this._t("history")} · ${room.name}`;
+    this._dialog.setAttribute("aria-label", title);
+    this._dialog.innerHTML = `<div class="hist" tabindex="-1" autofocus>
+      <div class="head"><b>${escapeHtml(title)}</b><button class="icon" data-close aria-label="${this._t("history_close")}">${CLOSE}</button></div>
+      <div class="tabs">${HISTORY_HOURS.map((h) => `<button data-hours="${h}">${this._t(`history_${h}`)}</button>`).join("")}</div>
+      <div class="readout"></div>
+      <div class="plot"></div></div>`;
+    this._dialog.showModal();
+    this._histSize.observe(this._dialog.querySelector(".plot"));
+    this._histLoad(this._histHours ?? HISTORY_HOURS[0]);
+  }
+
+  async _histLoad(hours) {
+    this._histHours = hours;
+    const end = Date.now();
+    const hist = { roomId: this._hist.roomId, hours, end, start: end - hours * HOUR, cursor: null };
+    this._hist = hist;
+    for (const button of this._dialog.querySelectorAll("[data-hours]"))
+      button.setAttribute("aria-pressed", Number(button.dataset.hours) === hours);
+    this._histDraw();
+    const target = this._histEntity(hist.roomId, "target");
+    const valve = this._histEntity(hist.roomId, "valve");
+    let series = null;
+    try {
+      const rows = target || valve
+        ? await this._hass.connection.sendMessagePromise({
+            type: "history/history_during_period",
+            start_time: new Date(hist.start).toISOString(),
+            entity_ids: [target, valve].filter(Boolean),
+            // The room temperature is an attribute of the target sensor.
+            significant_changes_only: false,
+            minimal_response: false,
+          })
+        : {};
+      // Home Assistant may show °F, the card always shows °C. Only the state
+      // is converted, the attribute is not.
+      const celsius = (row) => (row.a?.unit_of_measurement === "°F" ? ((parseFloat(row.s) - 32) * 5) / 9 : row.s);
+      series = {
+        actual: historyPoints(rows[target], (row) => row.a?.room_temperature),
+        target: historyPoints(rows[target], celsius),
+        valve: historyPoints(rows[valve], (row) => row.s),
+      };
+    } catch {
+      hist.failed = true;
+    }
+    // Closed or another period chosen in the meantime
+    if (this._hist !== hist) return;
+    hist.series = series;
+    this._histLive();
+    this._histDraw();
+  }
+
+  /* Continue the lines with what the card shows now. */
+  _histLive() {
+    const hist = this._hist;
+    const room = hist && this._data?.rooms[hist.roomId];
+    if (!room || !hist.series) return;
+    hist.end = Date.now();
+    hist.start = hist.end - hist.hours * HOUR;
+    const now = { actual: room.temperature.result, target: room.target, valve: room.valves?.max };
+    for (const [key, points] of Object.entries(hist.series)) {
+      const value = now[key] ?? null;
+      const last = points[points.length - 1];
+      if (last ? last[1] !== value : value !== null) points.push([hist.end, value]);
+    }
+    this._histDraw();
+  }
+
+  /* Date and time as set in the Home Assistant profile. */
+  _histFormat(options) {
+    const { locale, config } = this._hass;
+    return new Intl.DateTimeFormat(this._language, {
+      timeZone: locale?.time_zone === "server" ? config?.time_zone : undefined,
+      hour12: { 12: true, 24: false }[locale?.time_format],
+      ...options,
+    });
+  }
+
+  _histDraw() {
+    const hist = this._hist;
+    const plot = this._dialog.querySelector(".plot");
+    const width = Math.floor(plot?.clientWidth ?? 0);
+    if (!hist || !width) return;
+    hist.toTime = null;
+    const { series, start, end } = hist;
+    const shown = series && Object.values(series).some((points) => points.some((point) => point[1] !== null));
+    if (!shown) {
+      const text = hist.failed ? "history_failed" : series ? "history_empty" : "loading";
+      plot.innerHTML = `<p role="status">${this._t(text)}</p>`;
+      for (const name of ["tabindex", "role"]) plot.removeAttribute(name);
+      this._dialog.querySelector(".readout").innerHTML = "";
+      return;
+    }
+    const hasValve = series.valve.some((point) => point[1] !== null);
+    const left = 40;
+    const right = width - (hasValve ? 40 : 18);
+    const top = 28;
+    const bottom = 280;
+    const x = (time) => left + clamp((time - start) / (end - start), 0, 1) * (right - left);
+
+    // Four steps on both axes, so that they share their lines: temperature
+    // on the left, never finer than half a degree, valve 0 to 100 % on the right.
+    const values = [...series.actual, ...series.target].map((point) => point[1]).filter((v) => v !== null);
+    const low = Math.min(...(values.length ? values : [20])) - 0.1;
+    const high = Math.max(...(values.length ? values : [20])) + 0.1;
+    const step = [0.5, 1, 2, 5, 10, 20].find((s) => Math.ceil(high / s) - Math.floor(low / s) <= 4) ?? 50;
+    const spare = 4 - (Math.ceil(high / step) - Math.floor(low / step));
+    const from = (Math.floor(low / step) - Math.floor(spare / 2)) * step;
+    const yTemp = (value) => bottom - ((value - from) / (4 * step)) * (bottom - top);
+    const yValve = (value) => bottom - (clamp(value, 0, 100) / 100) * (bottom - top);
+
+    let grid = `<text x="${left - 8}" y="12" text-anchor="end">°C</text>`;
+    if (hasValve) grid += `<text x="${width}" y="12" text-anchor="end">${this._t("valve")} %</text>`;
+    for (let i = 0; i <= 4; i++) {
+      const y = bottom - (i / 4) * (bottom - top);
+      grid += `<line class="gridline" x1="${left}" x2="${right}" y1="${y}" y2="${y}"/>
+        <text x="${left - 8}" y="${y + 4}" text-anchor="end">${this._num(from + i * step, "", step < 1 ? 1 : 0)}</text>`;
+      if (hasValve) grid += `<text x="${right + 8}" y="${y + 4}">${i * 25}</text>`;
+    }
+
+    // Time axis on full hours of the time zone, or on midnight
+    const every = hist.hours > 24 ? 24 : width < 480 ? 6 : 3;
+    const clock = this._histFormat({ hour: "2-digit", minute: "2-digit", hour12: undefined, hourCycle: "h23" });
+    const label = this._histFormat(every === 24 ? { weekday: "short", day: "numeric" } : { hour: "2-digit", minute: "2-digit" });
+    for (let time = Math.ceil(start / (HOUR / 4)) * (HOUR / 4); time < end; time += HOUR / 4) {
+      const parts = Object.fromEntries(clock.formatToParts(time).map((part) => [part.type, Number(part.value)]));
+      if (parts.minute !== 0 || parts.hour % every) continue;
+      const at = x(time).toFixed(1);
+      grid += `<line class="gridline" x1="${at}" x2="${at}" y1="${bottom}" y2="${bottom + 5}"/>
+        <text x="${at}" y="${bottom + 20}" text-anchor="middle">${escapeHtml(label.format(time))}</text>`;
+    }
+
+    // The valve is a quiet area behind the two temperature lines.
+    const valve = hasValve ? linePath(series.valve, end, x, yValve, bottom) : null;
+    const area = valve
+      ? `<path style="fill:var(--s-valve);opacity:.16" d="${valve.area}"/><path class="line" style="stroke:var(--s-valve);stroke-width:1;opacity:.7" d="${valve.line}"/>`
+      : "";
+    const line = (key, slope) =>
+      `<path class="line" style="stroke:var(--s-${key})" d="${linePath(series[key], end, x, yTemp, bottom, slope).line}"/>`;
+    plot.innerHTML = `<svg width="${width}" height="${bottom + 26}" aria-hidden="true">${grid}${area}${line("target")}${line("actual", HOUR / 4)}<g></g></svg>`;
+    plot.tabIndex = 0;
+    plot.setAttribute("role", "slider");
+    plot.setAttribute("aria-label", this._t("history"));
+    plot.setAttribute("aria-valuemin", 0);
+    plot.setAttribute("aria-valuemax", hist.hours * 60);
+    hist.toTime = (px) => clamp(start + ((px - left) / (right - left)) * (end - start), start, end);
+    hist.marks = { x, top, bottom, y: { target: yTemp, actual: yTemp, ...(hasValve ? { valve: yValve } : {}) } };
+    this._histCursor();
+  }
+
+  /* The line under the pointer and the values there, else those of now. */
+  _histCursor() {
+    const hist = this._hist;
+    const plot = this._dialog.querySelector(".plot");
+    const { x, top, bottom, y } = hist.marks;
+    const time = clamp(hist.cursor ?? hist.end, hist.start, hist.end);
+    const when =
+      hist.cursor === null
+        ? this._t("history_now")
+        : this._histFormat({ hour: "2-digit", minute: "2-digit", weekday: hist.hours > 24 ? "short" : undefined }).format(time);
+    const at = x(time).toFixed(1);
+    let dots = hist.cursor === null ? "" : `<line class="cursor" x1="${at}" x2="${at}" y1="${top}" y2="${bottom}"/>`;
+    const items = [];
+    for (const [key, scale] of Object.entries(y)) {
+      const value = valueAt(hist.series[key], time);
+      if (value !== null) dots += `<circle cx="${at}" cy="${scale(value).toFixed(1)}" r="5" style="fill:var(--s-${key})"/>`;
+      items.push([key, `${this._t(key)} `, key === "valve" ? this._num(value, "%", 0) : this._deg(value)]);
+    }
+    plot.querySelector("g").innerHTML = dots;
+    this._dialog.querySelector(".readout").innerHTML =
+      `<time>${escapeHtml(when)}</time>` +
+      items.map(([key, name, value]) => `<span><i style="background:var(--s-${key})"></i>${name}<b>${value}</b></span>`).join("");
+    plot.setAttribute("aria-valuenow", Math.round((time - hist.start) / 60000));
+    plot.setAttribute("aria-valuetext", `${when}: ${items.map(([, name, value]) => name + value).join(", ")}`);
   }
 
   /* A section that can be folded. What the user opened stays open. */

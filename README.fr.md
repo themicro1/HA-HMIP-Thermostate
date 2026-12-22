@@ -205,6 +205,7 @@ Version 0.14.0. L’intégration calcule, affiche et écrit sur les thermostats.
 - Ouverture des vannes par pièce depuis le groupe de chauffage, le module de chauffage au sol (FALMOT) et les têtes thermostatiques (affichage seulement), voir [Ouverture des vannes](#ouverture-des-vannes)
 - Synchronisation des organes de commande (thermostats hors du groupe) dans les deux sens : consigne, mode et boost, désactivée au départ
 - Cartes pour toute la maison et pour une pièce, compacte avec roue dentée, colorées selon l’écart et la puissance de chauffe, voir [Cartes](#cartes)
+- Historique de la consigne, de la température et de l’ouverture de vanne dans une fenêtre, d’un clic sur la carte de pièce
 - Modifier les programmes P1 et P4 directement dans la carte de pièce, remplir P4 à partir de P1 avec une différence au choix
 - Allemand et anglais
 
@@ -422,6 +423,12 @@ Abaissé et relevé comparent consigne et programme, en rafraîchissement avec P
 Sans valeur de vanne, c’est l’écart entre température de la pièce et consigne qui compte : à partir de 0,3 K « chauffe » (ou « rafraîchit »), à partir de 1,5 K « fort ». L’état est aussi écrit en texte sur la carte, et une barre en bas montre la plus grande valeur de vanne.
 
 **Carte compacte :** − et + règlent un forçage manuel. Il est envoyé 1,5 seconde après le dernier appui et s’applique jusqu’aux conditions sous « Manual and party ». Derrière la roue dentée se trouvent les interrupteurs de la pièce (Write to thermostats, Consider absence, Humidity protection, Cooling, Panel sync, Write offset) et le relèvement de température.
+
+**Historique :** Un clic sur une zone libre de la carte compacte ou sur l’en-tête de la vue de pièce ouvre une fenêtre avec la consigne, la température actuelle et l’ouverture de vanne des dernières 24 heures, 3 ou 7 jours. La température en °C est à gauche, l’ouverture de vanne en % à droite. La souris, le doigt ou les flèches du clavier donnent les valeurs à chaque instant. Dans la carte de la maison, un clic sur une tuile ouvre toujours la vue de pièce, où se trouve le bouton « History ».
+
+![Fenêtre avec l’historique de la consigne, de la température et de l’ouverture de vanne](docs/images/verlauf.png)
+
+Les valeurs viennent de l’enregistreur (Recorder) de Home Assistant, des capteurs de consigne et d’ouverture de vanne de la pièce. L’historique ne remonte donc pas plus loin que l’enregistrement de Home Assistant (normalement 10 jours). Si les capteurs sont exclus de l’enregistrement ou désactivés, leur courbe manque. La consigne est la valeur calculée par l’intégration, comme sur la carte.
 
 **Modifier le programme hebdomadaire :** sous « Schedule », appuyer sur un jour. Pour chaque période, on peut changer la fin (pas de 5 minutes) et la température, diviser ou supprimer des périodes (13 par jour au plus) et copier le jour sur d’autres jours. « Save to the CCU » écrit tout le programme dans le groupe et ses organes de commande, même si « Write to thermostats » est désactivé : c’est un changement explicite de votre part. L’intégration recalcule ensuite P2 et P3 comme d’habitude. Dans les pièces avec l’interrupteur « Cooling », il y a les onglets P1 et P4 et le bouton **P1 → P4 avec différence …** : choisir la différence par pas de 0,5 K, regarder l’aperçu du jour, puis « Overwrite P4 ». Chaque enregistrement génère beaucoup de trafic radio (duty cycle), n’enregistrer donc qu’à bon escient.
 
