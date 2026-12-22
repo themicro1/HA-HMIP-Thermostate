@@ -2,8 +2,8 @@
 
 If Room Properties is loaded, the windows of a room come from there: from
 every area of the room. The own window list of the room stays as it is; it is
-used while Room Properties knows no window of the room (new windows are only
-suggestions there until the user takes them) or is not set up.
+used while Room Properties knows no window of the room (new windows may
+only be suggestions there until the user takes them) or is not set up.
 
 While Room Properties is set up but not (yet) loaded, e.g. during the start,
 the windows last received are used, kept in an own store, so the blind
@@ -15,6 +15,7 @@ overwritten without the user agreeing.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from datetime import datetime, timedelta
 import importlib
 import logging
 from types import ModuleType
@@ -29,8 +30,10 @@ from homeassistant.config_entries import (
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.loader import IntegrationNotFound, async_get_integration
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_CLIMATE,
@@ -49,8 +52,15 @@ _LOGGER = logging.getLogger(__name__)
 
 RP_DOMAIN = "ha_room_properties"
 RP_SIGNAL = f"{RP_DOMAIN}_updated"
-# Oldest API of Room Properties that is understood: 2 asks for values by name
-RP_API = 2
+# Versions of the API of Room Properties this was built for. "Current" is raised
+# there for anything new, "compatible" only if something goes away or behaves
+# differently: 2 asks for values by name.
+RP_CURRENT = 3
+RP_COMPATIBLE = 2
+# Kinds of elements whose changes matter here; blinds belong to the windows
+RP_TYPES = frozenset({"window", "shading", "climate"})
+WARN_INTERVAL = timedelta(days=1)
+WARNED = f"{DOMAIN}_room_properties_warned"
 # Values asked for, by their names in the API of Room Properties
 WINDOW_FIELDS = (
     "name",
@@ -103,10 +113,24 @@ def _module(hass: HomeAssistant) -> ModuleType | None:
         return None
 
 
+def _versions(api: ModuleType) -> tuple[int, int]:
+    """Return the current and the compatible version of the API.
+
+    Up to Room Properties 0.2.0 there was only one version.
+    """
+    single = getattr(api, "API_VERSION", 0)
+    return (
+        getattr(api, "API_VERSION_CURRENT", single),
+        getattr(api, "API_VERSION_COMPATIBLE", single),
+    )
+
+
 def _api(hass: HomeAssistant) -> ModuleType | None:
-    """Return the API of Room Properties if it is loaded and new enough."""
+    """Return the API of Room Properties if it is loaded and compatible."""
     api = _module(hass)
-    return api if getattr(api, "API_VERSION", 0) >= RP_API else None
+    if api is None or _versions(api)[1] != RP_COMPATIBLE:
+        return None
+    return api
 
 
 def configured(hass: HomeAssistant) -> bool:
@@ -130,7 +154,16 @@ async def async_notice(hass: HomeAssistant) -> str:
     set up: where to set it up. Otherwise that it is used.
     """
     german = hass.config.language.startswith("de")
-    if _module(hass) is not None and _api(hass) is None:
+    api = _module(hass)
+    if api is not None and _versions(api)[1] > RP_COMPATIBLE:
+        return (
+            "**Raumeigenschaften** ist neuer, als diese Version von HA HMIP Thermostate versteht, und wird nicht gelesen. "
+            "Es gelten die zuletzt erhaltenen Fenster. Bitte HA HMIP Thermostate aktualisieren."
+            if german
+            else "**Room Properties** is newer than this version of HA HMIP Thermostate understands and is not read. "
+            "The windows last received are used. Please update HA HMIP Thermostate."
+        )
+    if api is not None and _api(hass) is None:
         return (
             "**Raumeigenschaften** ist zu alt und wird nicht gelesen. Bitte auf Version 0.2.0 oder neuer aktualisieren. "
             f"[Im Marketplace (HACS) öffnen]({URL_INSTALL})"
@@ -141,11 +174,11 @@ async def async_notice(hass: HomeAssistant) -> str:
     if configured(hass):
         return (
             "**Raumeigenschaften** ist eingerichtet: Fenster und Heizart der Räume kommen von dort und bleiben synchron. "
-            f"Neue Fenster übernimmst du dort unter „Vorschläge“: [Raumeigenschaften öffnen]({URL_PANEL}). "
+            f"Neue Fenster, die dort nicht von selbst übernommen werden, findest du unter „Vorschläge“: [Raumeigenschaften öffnen]({URL_PANEL}). "
             "Für Räume, die dort keine Fenster haben, gilt die eigene Fensterliste."
             if german
             else "**Room Properties** is set up: windows and heating type of the rooms come from there and stay in sync. "
-            f"Take new windows there under “Suggestions”: [Open Room Properties]({URL_PANEL}). "
+            f"New windows that are not taken there by themselves are under “Suggestions”: [Open Room Properties]({URL_PANEL}). "
             "Rooms without windows there use their own window list."
         )
     try:
@@ -236,8 +269,10 @@ class RoomPropertiesLink:
         """Follow changes of Room Properties."""
 
         @callback
-        def _updated(_update: Any) -> None:
-            self._changed()
+        def _updated(update: Any) -> None:
+            types = getattr(update, "types", None)
+            if types is None or RP_TYPES & types:
+                self._changed()
 
         @callback
         def _entry(change: ConfigEntryChange, changed: ConfigEntry) -> None:
@@ -247,7 +282,9 @@ class RoomPropertiesLink:
         removers = [
             async_dispatcher_connect(self.hass, RP_SIGNAL, _updated),
             async_dispatcher_connect(self.hass, SIGNAL_CONFIG_ENTRY_CHANGED, _entry),
+            async_track_time_interval(self.hass, self._check_version, WARN_INTERVAL),
         ]
+        self._check_version()
         self.async_check_issue()
 
         @callback
@@ -256,6 +293,33 @@ class RoomPropertiesLink:
                 remove()
 
         return _remove
+
+    @callback
+    def _check_version(self, _now: datetime | None = None) -> None:
+        """Warn at the start and then once a day if the API is another one.
+
+        An older current version is fine: nothing added since is needed here.
+        """
+        if (api := _module(self.hass)) is None:
+            return
+        current, compatible = _versions(api)
+        if compatible == RP_COMPATIBLE and current <= RP_CURRENT:
+            return
+        now, last = dt_util.utcnow(), self.hass.data.get(WARNED)
+        # Not again with every reload; the timer may come a moment early
+        if last is not None and now - last < WARN_INTERVAL - timedelta(minutes=1):
+            return
+        self.hass.data[WARNED] = now
+        _LOGGER.warning(
+            "Room Properties has API version %s (compatible %s), this was built for %s (%s): %s",
+            current,
+            compatible,
+            RP_CURRENT,
+            RP_COMPATIBLE,
+            "it is still read"
+            if compatible == RP_COMPATIBLE
+            else "it is not read, the values known here are used",
+        )
 
     @callback
     def _changed(self) -> None:

@@ -1,13 +1,15 @@
 """Windows from Room Properties, with the own window list as fallback."""
 
 from dataclasses import dataclass
+from datetime import timedelta
 import sys
 import types
+from types import SimpleNamespace
 
 from unittest.mock import patch
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.ha_hmip_thermostate.const import DOMAIN
 from custom_components.ha_hmip_thermostate.core import shading
@@ -65,7 +67,8 @@ UNKNOWN = type("Unknown", (), {"__bool__": lambda self: False})()
 def fake_api():
     """Put a fake API of Room Properties in place."""
     module = types.ModuleType(f"custom_components.{RP_DOMAIN}.api")
-    module.API_VERSION = 2
+    module.API_VERSION_CURRENT = 3
+    module.API_VERSION_COMPATIBLE = 2
     module.UNKNOWN = UNKNOWN
     module.windows = {}
     module.climate = {}
@@ -280,6 +283,7 @@ async def test_names_not_known_there(hass, entry, fake_api):
 async def test_old_room_properties(hass, entry, fake_api):
     """The API before 0.2.0 is not read, the setup asks to update."""
     kitchen, _dining = await _with_areas(hass, entry)
+    del fake_api.API_VERSION_CURRENT, fake_api.API_VERSION_COMPATIBLE
     fake_api.API_VERSION = 1
     fake_api.windows = {kitchen: [FakeWindow("w1", 90)]}
     _rp_entry(hass)
@@ -358,3 +362,47 @@ async def test_any_error_there_leaves_the_heating_alone(hass, entry, fake_api, c
     fake_api.query = broken
     hub.recalculate()
     assert caplog.text.count("Could not read the") == 4
+
+
+async def test_versions_of_the_api(hass, entry, fake_api, freezer, caplog):
+    kitchen, _dining = await _with_areas(hass, entry)
+    fake_api.windows = {kitchen: [FakeWindow("w1", 90)]}
+    _rp_entry(hass)
+    link, room = entry.runtime_data.room_properties, _room(entry)
+    source = lambda: link.windows(room.subentry_id, room.data)[1]  # noqa: E731
+    warnings = lambda: caplog.text.count("Room Properties has API version")  # noqa: E731
+    assert source() == "room_properties"
+    # 0.2.0 had one version only: read without a warning.
+    del fake_api.API_VERSION_CURRENT, fake_api.API_VERSION_COMPATIBLE
+    fake_api.API_VERSION = 2
+    assert source() == "room_properties"
+    link._check_version()
+    assert warnings() == 0
+    # Something new there: still read, a warning once a day.
+    fake_api.API_VERSION_CURRENT, fake_api.API_VERSION_COMPATIBLE = 4, 2
+    assert source() == "room_properties"
+    link._check_version()
+    link._check_version()
+    assert warnings() == 1
+    # Something else there: the windows last received, and a note in the settings.
+    fake_api.API_VERSION_CURRENT, fake_api.API_VERSION_COMPATIBLE = 5, 5
+    assert source() == "cache"
+    assert link.heating_type(room.data) is None
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert "HA HMIP Thermostate" in result["description_placeholders"]["room_properties"]
+    freezer.tick(timedelta(days=1, minutes=1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert warnings() == 2
+
+
+async def test_only_changes_that_matter(hass, entry, fake_api):
+    await _with_areas(hass, entry)
+    _rp_entry(hass)
+    with patch.object(entry.runtime_data, "recalculate") as recalculate:
+        async_dispatcher_send(hass, RP_SIGNAL, SimpleNamespace(types=frozenset({"ventilation"})))
+        await hass.async_block_till_done()
+        recalculate.assert_not_called()
+        async_dispatcher_send(hass, RP_SIGNAL, SimpleNamespace(types=frozenset({"shading"})))
+        await hass.async_block_till_done()
+        recalculate.assert_called_once()
