@@ -270,6 +270,8 @@ area: e_esszimmer
 | `compact: true` | Compact card: half the height, no dial, the mode only as a symbol. |
 | `room` | Instead of `area`: name or code of the room, if an area has several rooms. |
 
+Both cards are made for 8 of 12 columns (`grid_options: {columns: 8}`). In a section of double width (`column_span: 2`), three of them fit side by side.
+
 ## Raise in steps
 
 Under “Change room”, enter a maximum at “Raise in 1 K steps up to”, for example 23 °C. Without an entry, the fixed raise applies. When the energy management says “warmer”, all rooms with steps start at +1 K. When at least half of these rooms have reached their target, +2 K follows, and so on, until every room is at its maximum. When the energy management no longer says “warmer”, it goes back to 0. The step survives a restart.

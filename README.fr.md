@@ -270,6 +270,8 @@ area: e_esszimmer
 | `compact: true` | Carte compacte : moitié de la hauteur, sans cadran, le mode seulement en symbole. |
 | `room` | Au lieu de `area` : nom ou code de la pièce, si une zone contient plusieurs pièces. |
 
+Les deux cartes sont prévues pour 8 colonnes sur 12 (`grid_options: {columns: 8}`). Dans une section de largeur double (`column_span: 2`), trois cartes tiennent côte à côte.
+
 ## Relèvement par paliers
 
 Sous « Change room », saisir un maximum à « Raise in 1 K steps up to », par exemple 23 °C. Sans saisie, le relèvement fixe s’applique. Quand le gestionnaire d’énergie signale « plus chaud », toutes les pièces à paliers commencent à +1 K. Quand au moins la moitié de ces pièces a atteint son objectif, +2 K suit, et ainsi de suite, jusqu’à ce que chaque pièce soit à son maximum. Quand le signal « plus chaud » disparaît, on revient à 0. Le palier survit à un redémarrage.

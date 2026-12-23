@@ -823,42 +823,48 @@ button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 
 .tile { position: relative; gap: 0; cursor: pointer; container-type: inline-size; --track: color-mix(in srgb, var(--primary-text-color) 18%, transparent); }
 .tile { --mode: var(--primary-text-color); } .tile.edge-man { --mode: var(--man); } .tile.edge-down { --mode: var(--down); } .tile.edge-up { --mode: var(--up); }
 .tile.edge-win { --mode: var(--win); } .tile.edge-bad { --mode: var(--bad); }
-.tile { border-width: 2px; padding: 8px 14px 18px; } .tile.big { min-height: 370px; } .tile.low { min-height: 162px; padding: 4px 14px 12px; }
+.tile { border-width: 2px; padding: 4px 10px 14px; } .tile.low { min-height: 107px; padding: 2px 10px 8px; }
 .tile button { flex: none; } .tile svg { flex: none; }
-.bar { display: flex; align-items: center; min-height: 44px; }
-.bar > b { flex: 1; min-width: 0; font-size: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .low .bar > b { font-size: 16px; }
-.bar .code { font-weight: 400; } .bar .icon:last-child { margin-right: -10px; }
+.bar { display: flex; align-items: center; min-height: 44px; } .tile .bar { min-height: 30px; }
+.bar > b { flex: 1; min-width: 0; font-size: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .tile .bar > b { font-size: 14px; } .tile .bar .code { font-size: 11px; }
+.bar .code { font-weight: 400; } .bar .icon:last-child { margin-right: -10px; } .tile .bar .icon:last-child { margin-right: -7px; }
 .icon { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--muted); display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+.tile .icon { width: 30px; height: 30px; } .tile .icon svg { width: 16px; height: 16px; } .tile .modeb svg { width: 19px; height: 19px; }
 .modeb { color: var(--mode); }
-.dialbox { height: 252px; display: flex; justify-content: center; }
-.dial { position: relative; flex: none; width: 348px; height: 252px; transform-origin: top center; }
-.dial > svg { position: absolute; inset: 0; } .dial text { font-size: 12px; fill: var(--muted); }
+/* Small on the screen, but still easy to hit with a finger. */
+.tile .icon, .tile .round, .tile .back-to, .mode button { position: relative; } .tile .icon::after, .tile .round::after, .tile .back-to::after, .mode button::after { content: ""; position: absolute; inset: -6px -3px; }
+/* The dial is drawn at 348 px and shown at two thirds, so its texts are larger here. */
+.dialbox { height: 166px; display: flex; justify-content: center; }
+.dial { position: relative; flex: none; width: 348px; height: 252px; transform-origin: top center; transform: scale(.66); }
+.dial > svg { position: absolute; inset: 0; } .dial text { font-size: 15px; fill: var(--muted); }
 .dial > div { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center; text-align: center; }
-.dial .is { top: 51px; } .is button { display: flex; align-items: baseline; gap: 5px; min-height: 32px; font-size: 13px; color: var(--muted); } .is b { font-size: 17px; font-weight: 600; color: var(--primary-text-color); }
-.dial .mode { top: 76px; } .mode button { min-height: 44px; padding: 0 10px; border: 0; background: none; display: flex; align-items: center; gap: 7px; font-size: 17px; font-weight: 600; color: var(--mode); }
-.dial .set { top: 120px; gap: 2px; } .set b { width: 122px; font-size: 58px; line-height: 64px; font-weight: 500; letter-spacing: -2px; text-align: center; white-space: nowrap; }
-.dial .plan { top: 186px; } .plan span { max-width: 214px; font-size: 14px; line-height: 18px; color: var(--muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .plan.one span { -webkit-line-clamp: 1; }
-.dial .lasts { top: 206px; } .lasts { font-size: 14px; font-weight: 600; color: var(--mode); }
+.dial .is { top: 53px; } .is button { display: flex; align-items: baseline; gap: 5px; min-height: 32px; font-size: 17px; color: var(--muted); } .is b { font-size: 21px; font-weight: 600; color: var(--primary-text-color); }
+.dial .mode { top: 79px; } .mode button { min-height: 44px; padding: 0 10px; border: 0; background: none; display: flex; align-items: center; gap: 7px; font-size: 20px; font-weight: 600; color: var(--mode); }
+.dial .set { top: 121px; gap: 1px; } .set b { width: 122px; font-size: 58px; line-height: 64px; font-weight: 500; letter-spacing: -2px; text-align: center; white-space: nowrap; }
+.dial .round { width: 50px; height: 50px; font-size: 27px; }
+.dial .plan { top: 186px; } .plan span { max-width: 224px; font-size: 17px; line-height: 21px; color: var(--muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .plan.one span { -webkit-line-clamp: 1; }
+.dial .lasts { top: 207px; font-size: 15px; } .dial .back-to { width: 38px; } .lasts { font-weight: 600; color: var(--mode); }
 .plain em { font-style: normal; }
 .back-to { width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
-.handle { position: absolute; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: transparent; touch-action: none; cursor: grab; }
+.handle { position: absolute; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%; background: transparent; touch-action: none; cursor: grab; }
 .handle.held { cursor: grabbing; background: color-mix(in srgb, var(--primary-text-color) 16%, transparent); }
-.foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 14px; color: var(--muted); }
-.foot > span { display: flex; align-items: center; gap: 5px; } .foot b { font-weight: 600; color: var(--primary-text-color); } .foot .doing { font-size: inherit; } .foot .note { font-size: 12px; text-align: center; }
-.tile .vbar { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; margin: 0; }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.foot > span { display: flex; align-items: center; gap: 4px; } .foot b { font-weight: 600; color: var(--primary-text-color); } .foot .doing { font-size: inherit; } .foot .note { font-size: 11px; text-align: center; } .foot svg { width: 14px; height: 14px; }
+.tile .vbar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; margin: 0; }
 .foot .doing, .foot .lasts { white-space: nowrap; }
-.tile .failed { padding: 0; margin-top: 8px; }
+.tile .failed { padding: 0; margin-top: 6px; font-size: 12px; }
 .round { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--divider-color); background: var(--soft); font-size: 22px; line-height: 1; text-align: center; padding: 0; }
 .tile .round { border-color: color-mix(in srgb, var(--primary-text-color) 32%, transparent); background: color-mix(in srgb, var(--primary-text-color) 5%, transparent); }
-.low .mid { display: flex; align-items: center; gap: 8px; } .low .meas { flex: 1; min-width: 0; font-size: 14px; line-height: 23px; color: var(--muted); }
-.meas button { display: block; } .meas b { font-size: 17px; font-weight: 600; color: var(--primary-text-color); white-space: nowrap; } .meas > span { white-space: nowrap; display: flex; align-items: center; gap: 4px; color: var(--primary-text-color); }
-.low .set { display: flex; align-items: center; gap: 8px; } .low .set b { width: 106px; font-size: 46px; line-height: 52px; letter-spacing: -1.5px; }
-.low .foot { margin: 0; min-height: 44px; font-size: 13px; } .low .foot > .lasts, .low .foot > .plan { flex: 1; min-width: 0; font-size: 13px; } .low .plan span { font-size: 13px; line-height: 17px; max-width: none; text-align: left; } .low .foot .doing { flex: none; }
-@container (max-width: 347px) { .dialbox { height: 222px; } .dial { transform: scale(.88); } }
-@container (max-width: 305px) { .dialbox { height: 194px; } .dial { transform: scale(.77); } .low .set { gap: 2px; } .low .set b { width: 80px; font-size: 36px; } .low .icon { width: 36px; } }
-@container (max-width: 267px) { .dialbox { height: 166px; } .dial { transform: scale(.66); } .low .set b { width: 62px; font-size: 28px; letter-spacing: -1px; } .low .round { width: 36px; height: 36px; } .low .mid { gap: 4px; }
-  .meas em, .meas svg, .foot .doing span, .low .lasts + .doing { display: none; } .low .foot { gap: 6px; font-size: 12px; } .low .plan span { font-size: 12px; } }
-@container (max-width: 225px) { .dialbox { height: 141px; } .dial { transform: scale(.56); } }
+.low .mid { display: flex; align-items: center; gap: 6px; } .low .meas { flex: 1; min-width: 0; font-size: 12px; line-height: 17px; color: var(--muted); }
+.meas button { display: block; } .meas b { font-size: 14px; font-weight: 600; color: var(--primary-text-color); white-space: nowrap; } .meas > span { white-space: nowrap; display: flex; align-items: center; gap: 3px; color: var(--primary-text-color); } .meas svg { width: 12px; height: 12px; }
+.low .set { display: flex; align-items: center; gap: 4px; } .low .set b { width: 72px; font-size: 31px; line-height: 36px; letter-spacing: -1px; } .low .round { width: 31px; height: 31px; font-size: 17px; }
+.low .foot { margin: 0; min-height: 28px; } .low .foot > .lasts, .low .foot > .plan { flex: 1; min-width: 0; } .low .plan span { font-size: 11px; line-height: 13px; max-width: none; text-align: left; } .low .foot .doing { flex: none; }
+.low .back-to { width: 28px; height: 28px; } .low .back-to svg { width: 22px; height: 22px; }
+/* The outer 14 px on both sides of the dial are empty and may be cut off. */
+@container (max-width: 211px) { .dialbox { height: 151px; } .dial { transform: scale(.6); } .low .set { gap: 1px; } .low .set b { width: 62px; font-size: 27px; } .meas em, .meas svg, .foot .doing span, .low .lasts + .doing { display: none; } }
+@container (max-width: 191px) { .dialbox { height: 131px; } .dial { transform: scale(.52); } .low .set b { width: 50px; font-size: 22px; } .low .round { width: 28px; height: 28px; }
+  .low .foot { gap: 5px; } }
+@container (max-width: 165px) { .dialbox { height: 106px; } .dial { transform: scale(.42); } }
 /* Popups */
 .pop { display: flex; flex-direction: column; gap: 12px; padding: 12px 20px 20px; font-size: 15px; }
 .pop .bar b { white-space: normal; } .pop h3 { margin: 0; } .pop p { font-size: 14px; }
@@ -1037,7 +1043,7 @@ const dialArc = (a, b) =>
 const dialLine = (angle, from, to) => `M${dialPoint(angle, from)}L${dialPoint(angle, to)}`;
 const dialPointer = (angle) => `M${dialPoint(angle, 145)}L${dialPoint(angle - 0.065, 160)}L${dialPoint(angle + 0.065, 160)}Z`;
 const dialHandle = (angle) =>
-  `left:${(DIAL.x + 152 * Math.cos(angle) - 24).toFixed(1)}px;top:${(DIAL.y + 152 * Math.sin(angle) - 24).toFixed(1)}px`;
+  `left:${(DIAL.x + 152 * Math.cos(angle) - 32).toFixed(1)}px;top:${(DIAL.y + 152 * Math.sin(angle) - 32).toFixed(1)}px`;
 
 /* The gapless blocks [start, end, temperature] of a day of a CCU week
    program, like core/schedule.py. */
@@ -2972,11 +2978,11 @@ class HmipThermostateRoomCard extends HmipThermostateCard {
   }
 
   getCardSize() {
-    return this._config?.compact ? 4 : 8;
+    return this._config?.compact ? 2 : 5;
   }
 
   getGridOptions() {
-    return this._config?.compact ? { columns: 6, min_columns: 6 } : { columns: 12, min_columns: 9 };
+    return this._config?.compact ? { columns: 8, min_columns: 5 } : { columns: 8, min_columns: 6 };
   }
 
   _navigated() {

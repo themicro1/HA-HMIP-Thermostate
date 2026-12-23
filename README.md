@@ -268,6 +268,8 @@ area: e_esszimmer
 | `compact: true` | Kompakte Karte: halbe Höhe, ohne Bogen, der Modus nur als Symbol. |
 | `room` | Statt `area`: Name oder Kürzel des Raums, falls ein Bereich mehrere Räume hat. |
 
+Beide Karten sind für 8 von 12 Spalten gemacht (`grid_options: {columns: 8}`). In einem Abschnitt mit doppelter Breite (`column_span: 2`) stehen dann drei nebeneinander.
+
 ## Anhebung in Stufen
 
 Unter „Raum ändern“ bei „Anhebung in 1-K-Stufen bis“ ein Maximum eintragen, zum Beispiel 23 °C. Ohne Eintrag bleibt es bei der festen Anhebung. Meldet das EMS „wärmer“, beginnen alle Räume mit Stufen bei +1 K. Haben mindestens die Hälfte dieser Räume ihr Ziel erreicht, folgt +2 K und so weiter, bis jeder Raum sein Maximum hat. Meldet das EMS nicht mehr „wärmer“, geht es zurück auf 0. Die Stufe übersteht einen Neustart.
