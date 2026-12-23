@@ -14,6 +14,7 @@ from homeassistant.helpers import (
     entity_registry as er,
 )
 from homeassistant.helpers.debounce import Debouncer
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 
@@ -24,6 +25,7 @@ from .const import (
     CONF_RAIN_SENSOR,
     DOMAIN,
     REMOVED_ROOM_KEYS,
+    SIGNAL_LOADED,
     SUBENTRY_ROOM,
 )
 from .hiding import async_restore
@@ -90,6 +92,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool:
     entry.async_on_unload(debounce.async_cancel)
     for event in (er.EVENT_ENTITY_REGISTRY_UPDATED, dr.EVENT_DEVICE_REGISTRY_UPDATED):
         entry.async_on_unload(hass.bus.async_listen(event, _changed))
+    async_dispatcher_send(hass, SIGNAL_LOADED)
     return True
 
 

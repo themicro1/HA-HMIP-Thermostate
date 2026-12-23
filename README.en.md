@@ -62,9 +62,13 @@ All features in detail are further down under [All features](#all-features).
 
 ## What it looks like
 
-**Compact room card with a gear.** Target with − and + right on the card, “Automatic” takes the room back to the plan. The gear opens the room’s rarely used switches. The border shows the reason (blue set back, orange raised, purple manual, turquoise window, red dashed fault), background and bar show how hard the room is heating or cooling.
+**Room card with a dial.** Blue up to the measured temperature, orange above it. The triangle outside is the target and can be dragged, the dark notch is the plan. A tap on “Automatic” chooses the mode, and everything that is limited in time shows how long it still lasts, with a button to go back. The border shows the reason (blue set back, orange raised, purple manual, turquoise window, red dashed fault), background and bar show how hard the room is heating or cooling. The compact card is half as high.
 
-![Compact room cards and the settings behind the gear](docs/images/kompaktkarte.png)
+![Room cards with a dial and compact room cards](docs/images/raumkarte.png)
+
+**Settings behind the gear.** For admins only. Defaults are dashed and in italics in the empty field, a room’s own values have a blue frame.
+
+![Settings of a room as a popup](docs/images/raumkarte-einstellungen.png)
 
 **Everything about one room.** The room view shows the calculation chain and the week program of the CCU. P1 (heating) and P4 (cooling) can be edited right there and saved to the CCU.
 
@@ -135,7 +139,7 @@ Possible deviations: presence, window open, energy management “warmer” (sola
    ```
 
    For a single room: `type: custom:hmip-thermostate-room-card` with `area: <area>` and optionally `compact: true`.
-5. Only when everything is right, turn on **Write to thermostats** in the rooms (gear on the compact card or the room’s device page).
+5. Only when everything is right, turn on **Write to thermostats** in the rooms (gear on the room card or the room’s device page).
 
 Optional: set up the [watchdog in the CCU](#watchdog-in-the-ccu), so the thermostats go back to their plan if Home Assistant fails.
 
@@ -176,7 +180,7 @@ The thermostat of a room is always a Homematic IP heating group of the CCU: the 
 
 ## Status
 
-Version 0.14.0. The integration calculates, displays and writes to the thermostats. **Cooling has so far only been checked in the automated tests**, not on real thermostats, see [Cooling](#cooling).
+Version 0.16.0. The integration calculates, displays and writes to the thermostats. **Cooling has so far only been checked in the automated tests**, not on real thermostats, see [Cooling](#cooling).
 
 ---
 
@@ -204,7 +208,10 @@ The names of switches, entities and setup pages are given here as they appear in
 - Offset suggestion for the control sensor (display only)
 - Valve opening per room from heating group, floor heating actuator (FALMOT) and radiator thermostats (display only), see [Valve opening](#valve-opening)
 - Sync of panels (thermostats outside the group) in both directions: target, mode and boost, off at first
-- Cards for the whole house and for one room, compact with a gear, coloured by deviation and heating power, see [Cards](#cards)
+- Cards for the whole house and for one room, coloured by deviation and heating power, see [Cards](#cards)
+- Mode right on the room card: automatic, heating, cooling, off, warmer, colder, away, party and vacation with from and until, showing the time left and a button to go back
+- Shows which user or which device made a manual change
+- Change the room’s settings right on the card (admins only)
 - History of target, actual and valve opening as a popup when the room card is clicked
 - Edit the week programs P1 and P4 right in the room card, fill P4 from P1 with a chosen difference
 - German and English
@@ -250,7 +257,7 @@ Optional: `title: My title`. If the card is not found, clear the browser cache.
 
 ### Card for one room
 
-Shows everything about one room. When adding a card, choose “HA HMIP Thermostate: room” and set the area, or in YAML:
+Shows one room with its dial, mode and settings, see [Room card](#room-card). When adding a card, choose “HA HMIP Thermostate: room” and set the area, or in YAML:
 
 ```yaml
 type: custom:hmip-thermostate-room-card
@@ -260,7 +267,7 @@ area: e_esszimmer
 | Option | Meaning |
 |---|---|
 | `area` | Area. For an open-plan room any of its areas fits. |
-| `compact: true` | Compact card: current, target with − / +, reason, humidity, valve, automatic. The gear turns it to the room’s settings, “Details” opens the full room view. |
+| `compact: true` | Compact card: half the height, no dial, the mode only as a symbol. |
 | `room` | Instead of `area`: name or code of the room, if an area has several rooms. |
 
 ## Raise in steps
@@ -401,7 +408,7 @@ The own window list stays as it is and is used again as soon as Room Properties 
 
 ## Cards
 
-**Marking:** every room tile, the compact card and the header of the room view are subtly marked.
+**Marking:** every room tile, the room card and the header of the room view are subtly marked.
 
 | Border | Meaning |
 |---|---|
@@ -424,9 +431,31 @@ Set back and raised compare target and plan, when cooling with P4.
 
 Without a valve value, the gap between room temperature and target counts: from 0.3 K “heating” (or “cooling”), from 1.5 K “hard”. The state is also written as text on the card, and a bar at the bottom shows the highest valve value.
 
-**Compact card:** − and + set a manual override. It is sent 1.5 seconds after the last tap and applies until the conditions under “Manual and party”. Behind the gear are the room’s switches (Write to thermostats, Consider absence, Humidity protection, Cooling, Panel sync, Write offset) and the temperature raise.
+### Room card
 
-**History:** A click on a free spot of the compact card or on the head of the room view opens a popup with target, actual temperature and valve opening of the last 24 hours, 3 or 7 days. The temperature in °C is on the left, the valve opening in % on the right. Mouse, finger or arrow keys read the values at any point in time. In the house card a click on a tile still opens the room view, which has the “History” button.
+![Choosing the mode on the room card](docs/images/raumkarte-modus.png)
+
+**Change the target:** with − and +, by dragging the triangle or with the arrow keys. This is a manual change with the room’s end conditions. − and + are sent 1.5 seconds after the last tap. If you put the target on the value of the automatic, the automatic applies again.
+
+**Mode:** a tap on “Automatic”, on the compact card on the symbol.
+
+| Mode | Effect | End |
+|---|---|---|
+| Automatic | plan, presence, energy management and everything else | – |
+| Heating, Cooling | holds the target, without the plan. Only what the system is doing at the moment is possible. | until revoked, or when the system changes between heating and cooling |
+| Off | switches the heating group off | until revoked |
+| Warmer, Colder | +2 K or −2 K | after 3 hours, earlier at the next switch point of the plan |
+| Away | the “everybody away” setback at once, without a delay | as soon as somebody of this room comes or goes. Without persons until revoked |
+| Party | its own temperature | after the chosen duration |
+| Vacation | vacation temperature, for the whole house or only this room | from and until with a time, also in advance |
+
+**Time left and back:** as long as something is limited in time, the card shows how long it still lasts. The arrow in the ring ends it at once. It goes back one step: if you changed the target during a party, you are back at the party. During a vacation of the whole house it only frees this room. A vacation by the switch or the calendar is ended only by these.
+
+**Details (diamond):** apparent temperature, dew point, absolute humidity, the calculation chain, the last changes by hand, persons, windows and the blinds recommendation. Changes show the Home Assistant user or the device. If only the heating group reports the change, the group is named.
+
+**Settings (gear, admins only):** week program, how long manual changes last, heating type, limits, offset, “Presence and setback” (without persons), “Raise and comfort” and the room’s switches. Empty fields show the default dashed and in italics, own values have a blue frame, and × resets them. Sensors, windows and persons stay under “Change room”. In the room view, too, only admins can change the week program, switches and settings.
+
+**History:** A click on a free spot of the room card or on the head of the room view opens a popup with target, actual temperature and valve opening of the last 24 hours, 3 or 7 days. The temperature in °C is on the left, the valve opening in % on the right. Mouse, finger or arrow keys read the values at any point in time. In the house card a click on a tile still opens the room view, which has the “History” button.
 
 ![Popup with the history of target, actual temperature and valve opening](docs/images/verlauf.png)
 

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from datetime import datetime, timedelta
+from time import monotonic
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
@@ -60,6 +61,18 @@ if TYPE_CHECKING:
 # The clocks of the CCU and of Home Assistant may differ a little.
 CLOCK_TOLERANCE = timedelta(minutes=2)
 SAME_TEMPERATURE = 0.25
+# Kinds of a changed target
+MANUAL = "manual"
+HOLD = "hold"
+WARMER = "warmer"
+COLDER = "colder"
+# "Warmer" and "colder" last this long, or until the next switch point
+SHIFT = Conditions(hours=3.0, switch_point=True, absence=False)
+# "Heating" and "cooling" keep the target until somebody changes it
+KEEP = Conditions(hours=None, switch_point=False, absence=False)
+# The group follows the thermostat that was turned within a few seconds
+TURNED_WINDOW = 60
+LOG_LENGTH = 10
 
 
 class Situation:
@@ -73,6 +86,12 @@ class Situation:
         self._rooms: dict[str, dict[str, Any]] = {}
         # person -> end of preheating
         self._preheat: dict[str, str] = {}
+        # Vacation of the whole house: from, until
+        self._vacation: dict[str, str] | None = None
+        # user id -> name, for "who changed it"
+        self._users: dict[str, str | None] = {}
+        # thermostat -> target and time of its last change
+        self._turned: dict[str, tuple[float, float]] = {}
         # Raise in steps: how many steps all rooms are raised by
         self.stage = 0
 
@@ -82,6 +101,7 @@ class Situation:
         rooms = stored.get("rooms", {})
         self._rooms = {key: rooms[key] for key in self._hub.rooms if key in rooms}
         self._preheat = stored.get("preheat", {})
+        self._vacation = stored.get("vacation")
         self.stage = int(stored.get("stage", 0))
 
     async def async_save(self) -> None:
@@ -94,7 +114,12 @@ class Situation:
 
     @callback
     def _as_dict(self) -> dict[str, Any]:
-        return {"rooms": self._rooms, "preheat": self._preheat, "stage": self.stage}
+        return {
+            "rooms": self._rooms,
+            "preheat": self._preheat,
+            "stage": self.stage,
+            "vacation": self._vacation,
+        }
 
     def _room(self, room_id: str) -> dict[str, Any]:
         return self._rooms.setdefault(room_id, {})
@@ -148,8 +173,20 @@ class Situation:
     # --- Commands -----------------------------------------------------------
 
     @callback
-    def set_override(self, room_id: str, temperature: float, now: datetime) -> None:
+    def set_override(
+        self,
+        room_id: str,
+        temperature: float,
+        now: datetime,
+        *,
+        kind: str = MANUAL,
+        source: Mapping[str, Any] | None = None,
+    ) -> None:
         """Start a manual change."""
+        running = self._room(room_id).get("override")
+        if kind == MANUAL and running and running.get("kind") == HOLD:
+            # Only the target that is kept changes.
+            kind = HOLD
         data = self._hub.rooms[room_id].data
         state = self.hass.states.get(data[CONF_CLIMATE])
         plan = state.attributes.get("schedule_data") if state else None
@@ -158,8 +195,13 @@ class Situation:
             "value": temperature,
             "start": now.isoformat(),
             "switch_at": point.at.isoformat() if point else None,
+            "kind": kind,
         }
-        self._changed()
+        if kind == HOLD:
+            # Heating does not go on as cooling when the system changes over.
+            override = self._room(room_id)["override"]
+            override["mode"] = self._hub.room_mode(room_id)[0]
+        self._log(room_id, kind, temperature, now, source)
 
     @callback
     def clear_override(self, room_id: str) -> None:
@@ -168,18 +210,161 @@ class Situation:
             self._changed()
 
     @callback
-    def start_party(self, room_id: str, temperature: float, until: datetime) -> None:
+    def start_party(
+        self,
+        room_id: str,
+        temperature: float,
+        until: datetime,
+        source: Mapping[str, Any] | None = None,
+    ) -> None:
         """Start the party mode."""
         room = self._room(room_id)
+        now = dt_util.now()
         room.pop("override", None)
-        room["party"] = {"value": temperature, "until": until.isoformat()}
-        self._changed()
+        room["party"] = {
+            "value": temperature,
+            "until": until.isoformat(),
+            "start": now.isoformat(),
+        }
+        self._log(room_id, "party", temperature, now, source)
 
     @callback
     def stop_party(self, room_id: str) -> None:
         """End the party mode."""
         if self._room(room_id).pop("party", None):
             self._changed()
+
+    @callback
+    def set_absent(
+        self,
+        room_id: str,
+        now: datetime,
+        source: Mapping[str, Any] | None = None,
+    ) -> None:
+        """Treat the room as empty until somebody of it comes or goes."""
+        room = self._room(room_id)
+        room.pop("override", None)
+        room.pop("party", None)
+        room["absent"] = {
+            "start": now.isoformat(),
+            "home": self._home(self.persons(self._hub.rooms[room_id].data)),
+        }
+        self._log(room_id, "absent", None, now, source)
+
+    @callback
+    def clear_absent(self, room_id: str) -> None:
+        """End the absence set by hand."""
+        if self._room(room_id).pop("absent", None):
+            self._changed()
+
+    @callback
+    def clear_modes(self, room_id: str) -> None:
+        """End everything that was set by hand, except a vacation."""
+        self.clear_override(room_id)
+        self.stop_party(room_id)
+        self.clear_absent(room_id)
+
+    @callback
+    def set_vacation(
+        self,
+        room_id: str | None,
+        start: datetime,
+        until: datetime,
+        source: Mapping[str, Any] | None = None,
+    ) -> None:
+        """Plan a vacation of a room, or of the whole house without one."""
+        plan = {"from": start.isoformat(), "until": until.isoformat()}
+        rooms = [room_id] if room_id else list(self._hub.rooms)
+        if room_id is None:
+            self._vacation = plan
+        for key in rooms:
+            room = self._room(key)
+            for old in ("vacation", "vacation_skip", "vacation_seen"):
+                room.pop(old, None)
+            if room_id:
+                room["vacation"] = plan
+            self._log(key, "vacation", None, dt_util.now(), source)
+
+    @callback
+    def end_vacation(self, room_id: str) -> None:
+        """End the vacation of one room, the rest of the house keeps it."""
+        room = self._room(room_id)
+        if room.pop("vacation", None) is None and self._vacation:
+            room["vacation_skip"] = self._vacation["until"]
+        self._changed()
+
+    @callback
+    def end_house_vacation(self) -> None:
+        """End the vacation of the whole house."""
+        self._vacation = None
+        self._changed()
+
+    @callback
+    def _log(
+        self,
+        room_id: str,
+        kind: str,
+        value: float | None,
+        now: datetime,
+        source: Mapping[str, Any] | None,
+    ) -> None:
+        """Remember who changed what."""
+        entries = self._room(room_id).setdefault("log", [])
+        entry = {
+            "at": now.isoformat(),
+            "kind": kind,
+            "value": value,
+            "source": dict(source or {"type": "automation"}),
+        }
+        # Several taps on + in a row are one change.
+        if entries and kind == MANUAL and entries[0]["kind"] == MANUAL:
+            last = dt_util.parse_datetime(entries[0]["at"])
+            if (
+                entries[0]["source"] == entry["source"]
+                and last is not None
+                and now - last < timedelta(minutes=1)
+            ):
+                entries.pop(0)
+        entries.insert(0, entry)
+        del entries[LOG_LENGTH:]
+        self._changed()
+
+    def log(self, room_id: str) -> list[dict[str, Any]]:
+        """Return the last changes by hand, the newest first."""
+        return self._room(room_id).get("log", [])
+
+    @callback
+    def log_off(
+        self, room_id: str, now: datetime, source: Mapping[str, Any] | None
+    ) -> None:
+        """Remember who switched the room off."""
+        self._log(room_id, "off", None, now, source)
+
+    async def async_load_users(self) -> None:
+        """Learn the names of the users."""
+        self._users = {u.id: u.name for u in await self.hass.auth.async_get_users()}
+
+    def source_of(self, user_id: str | None) -> dict[str, Any]:
+        """Return who stands behind a change made in Home Assistant."""
+        if user_id is None:
+            return {"type": "automation"}
+        return {"type": "user", "name": self._users.get(user_id)}
+
+    def _device_source(self, group: str, value: float, event: Event) -> dict[str, Any]:
+        """Return who or which thermostat changed the target of a group."""
+        if event.context.user_id:
+            return self.source_of(event.context.user_id)
+        now = monotonic()
+        turned = [
+            (at, entity_id)
+            for entity_id in self._hub.members(group)
+            if (found := self._turned.get(entity_id))
+            and found[0] == value
+            and now - (at := found[1]) <= TURNED_WINDOW
+        ]
+        # The first one was turned, the others follow it.
+        entity_id = min(turned)[1] if turned else group
+        return {"type": "device", "name": self._hub.name_of(entity_id)}
 
     @callback
     def set_conditions(self, room_id: str, conditions: Mapping[str, Any]) -> None:
@@ -223,9 +408,12 @@ class Situation:
     @callback
     def _on_climate(self, event: Event[EventStateChangedData]) -> None:
         old, new = event.data["old_state"], event.data["new_state"]
-        if old is None or new is None or new.state == "off":
+        # Switched on again, the thermostat first goes back to its plan.
+        if old is None or new is None or "off" in (old.state, new.state):
             return
         value = number(new.attributes.get("temperature"))
+        if value is not None and value != number(old.attributes.get("temperature")):
+            self._turned[new.entity_id] = (value, monotonic())
         if value is None or self._hub.writer.is_own(new.entity_id, value):
             return
         changed = value != number(old.attributes.get("temperature"))
@@ -244,7 +432,12 @@ class Situation:
             group = sub.data[CONF_CLIMATE]
             if new.entity_id == group:
                 if to_manual:
-                    self.set_override(room_id, value, now)
+                    self.set_override(
+                        room_id,
+                        value,
+                        now,
+                        source=self._device_source(group, value, event),
+                    )
                     continue
             # The mode of a panel says nothing about the room.
             elif new.entity_id not in sub.data.get(CONF_PANELS, []) or not changed:
@@ -262,6 +455,8 @@ class Situation:
                 continue
             if any(abs(value - plan) < SAME_TEMPERATURE for plan in planned):
                 # A switch point, or somebody went back to the plan.
+                if len(set(planned)) > 1 and self._outlasts_plan(room_id):
+                    continue
                 self.clear_override(room_id)
             elif new.entity_id != group and any(
                 abs(value - plan) < SAME_TEMPERATURE
@@ -270,7 +465,35 @@ class Situation:
                 # The panel follows a week program of its own.
                 continue
             elif changed:
-                self.set_override(room_id, value, now)
+                self.set_override(
+                    room_id,
+                    value,
+                    now,
+                    source=(
+                        self._device_source(group, value, event)
+                        if new.entity_id == group or event.context.user_id
+                        else {
+                            "type": "device",
+                            "name": self._hub.name_of(new.entity_id),
+                        }
+                    ),
+                )
+
+    def _outlasts_plan(self, room_id: str) -> bool:
+        """Return if the manual change goes on after a switch point."""
+        override = self._room(room_id).get("override")
+        return (
+            bool(override) and not self._conditions_of(room_id, override).switch_point
+        )
+
+    def _conditions_of(
+        self, room_id: str, override: Mapping[str, Any] | None
+    ) -> Conditions:
+        """Return what ends this change: its kind, or the setting of the room."""
+        kind = (override or {}).get("kind")
+        if kind in (WARMER, COLDER):
+            return SHIFT
+        return KEEP if kind == HOLD else self.conditions(room_id)
 
     def _planned(self, entity_id: str, now: datetime) -> list[float]:
         """Return the planned temperatures around now."""
@@ -303,6 +526,27 @@ class Situation:
             self.value(CONF_FAR_DISTANCE),
         )
 
+    def _home(self, persons: list[str]) -> dict[str, bool]:
+        """Return who is at home, without persons whose place is unknown."""
+        return {
+            entity_id: state.state == "home"
+            for entity_id in persons
+            if (state := self.hass.states.get(entity_id)) is not None
+            and is_usable(state)
+        }
+
+    def _absent(self, room_id: str, persons: list[str]) -> dict[str, Any] | None:
+        """Return the absence set by hand, if nobody came or went since."""
+        room = self._room(room_id)
+        absent: dict[str, Any] | None = room.get("absent")
+        if absent is None:
+            return None
+        home = self._home(persons)
+        if any(home.get(p, was) != was for p, was in absent["home"].items()):
+            self.clear_absent(room_id)
+            return None
+        return absent
+
     def _preheating(self, persons: list[str], now: datetime) -> bool:
         for entity_id, until in list(self._preheat.items()):
             end = dt_util.parse_datetime(until)
@@ -334,13 +578,17 @@ class Situation:
         elif since is None:
             since = now
             room["absent_since"] = now.isoformat()
-            if self.conditions(room_id).absence:
+            if self._conditions_of(room_id, room.get("override")).absence:
                 room.pop("override", None)
             self._changed()
 
+        absent = self._absent(room_id, persons)
+        vacation = self._vacation_of(room_id, now)
         override = self._override(room_id, now)
         if override:
-            if override["until"]:
+            if override["kind"] in (HOLD, WARMER, COLDER):
+                reason = f"override_{override['kind']}"
+            elif override["until"]:
                 reason = "override"
             else:
                 reason = "override_absence" if override["absence"] else "override_open"
@@ -357,7 +605,7 @@ class Situation:
                 requests[engine.WINDOW] = engine.Request(
                     self.value(CONF_WINDOW_TEMPERATURE, data)
                 )
-            if self.vacation:
+            if vacation["active"]:
                 requests[engine.VACATION] = engine.Request(
                     self.value(CONF_VACATION_TEMPERATURE, data)
                 )
@@ -373,7 +621,7 @@ class Situation:
                 requests[engine.WINDOW] = engine.Request(
                     NO_COOLING, reason="window_cooling"
                 )
-            if self.vacation:
+            if vacation["active"]:
                 requests[engine.VACATION] = engine.Request(
                     NO_COOLING, reason="vacation_cooling"
                 )
@@ -395,7 +643,26 @@ class Situation:
                     reason=warmer.reason,
                     params={k: v for k, v in warmer.params.items() if k != "max"},
                 )
-        return {"requests": requests, "override": override, "party": party}
+        # What the automatic alone would do
+        automatic = {
+            key: request
+            for key, request in requests.items()
+            if key not in (engine.OVERRIDE, engine.PARTY)
+        }
+        if absent and (heating or cooling) and level != presence.FAR:
+            # Lowered at once, also where absence is not considered otherwise.
+            delta = self.value(CONF_AWAY_DELTA, data) or DEFAULTS[CONF_AWAY_DELTA]
+            requests[engine.PRESENCE] = engine.Request(
+                delta if heating else -delta, relative=True, reason="presence_manual"
+            )
+        return {
+            "requests": requests,
+            "automatic": automatic,
+            "override": override,
+            "party": party,
+            "absent": {**absent, "open": not absent["home"]} if absent else None,
+            "vacation": vacation,
+        }
 
     def _presence(
         self,
@@ -437,10 +704,62 @@ class Situation:
 
     @property
     def vacation(self) -> bool:
+        """Return if the whole house is on vacation."""
+        now = dt_util.now()
+        return self._vacation_switched or bool(
+            (plan := self._current(self._vacation, now)) and plan["active"]
+        )
+
+    @property
+    def _vacation_switched(self) -> bool:
         """Return if the vacation switch or calendar is on."""
         return self._hub.switch(SWITCH_VACATION) or self._calendar_on(
             CONF_VACATION_CALENDAR
         )
+
+    @staticmethod
+    def _current(
+        plan: Mapping[str, str] | None, now: datetime
+    ) -> dict[str, Any] | None:
+        """Return a planned vacation that is not over."""
+        if not plan:
+            return None
+        start = dt_util.parse_datetime(plan["from"])
+        until = dt_util.parse_datetime(plan["until"])
+        if start is None or until is None or until <= now:
+            return None
+        return {
+            "active": start <= now,
+            "from": dt_util.as_local(start).isoformat(),
+            "until": dt_util.as_local(until).isoformat(),
+        }
+
+    def _vacation_of(self, room_id: str, now: datetime) -> dict[str, Any]:
+        """Return the vacation of a room: its own, that of the house, or none."""
+        room = self._room(room_id)
+        found: list[dict[str, Any]] = []
+        if room.get("vacation"):
+            if own := self._current(room["vacation"], now):
+                found.append({**own, "scope": "room"})
+            else:
+                del room["vacation"]
+                self._changed()
+        house = self._current(self._vacation, now)
+        if house and room.get("vacation_skip") != (self._vacation or {}).get("until"):
+            found.append({**house, "scope": "house"})
+        # A running one before one that is only planned
+        plan = next((v for v in found if v["active"]), found[0] if found else None)
+        if self._vacation_switched and not (plan and plan["active"]):
+            return {"active": True, "from": None, "until": None, "scope": "switch"}
+        if plan is None:
+            return {"active": False, "from": None, "until": None, "scope": None}
+        if plan["active"] and room.get("vacation_seen") != plan["until"]:
+            # It starts: what was set by hand before is over.
+            room["vacation_seen"] = plan["until"]
+            for key in ("override", "party", "absent"):
+                room.pop(key, None)
+            self._changed()
+        return plan
 
     def guests_present(self, data: Mapping[str, Any]) -> bool:
         """Return if the room has guests according to the calendar."""
@@ -536,7 +855,11 @@ class Situation:
         override = self._room(room_id).get("override")
         if not override:
             return None
-        conditions = self.conditions(room_id)
+        kind = override.get("kind", MANUAL)
+        if kind == HOLD and override.get("mode") != self._hub.room_mode(room_id)[0]:
+            self.clear_override(room_id)
+            return None
+        conditions = self._conditions_of(room_id, override)
         start = dt_util.parse_datetime(override["start"])
         switch_at = dt_util.parse_datetime(override["switch_at"] or "")
         end = override_end(start, switch_at, conditions) if start else now
@@ -545,6 +868,8 @@ class Situation:
             return None
         return {
             "value": override["value"],
+            "kind": kind,
+            "start": override["start"],
             "until": dt_util.as_local(end).isoformat() if end else None,
             "absence": conditions.absence,
         }

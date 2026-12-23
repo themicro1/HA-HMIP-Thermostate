@@ -62,9 +62,13 @@ Alle Funktionen im Detail stehen weiter unten unter [Alle Funktionen](#alle-funk
 
 ## Wie es aussieht
 
-**Kompakte Raumkarte mit Zahnrad.** Soll mit − und + direkt auf der Karte, „Automatik“ bringt den Raum zurück zum Plan. Das Zahnrad öffnet die seltenen Schalter des Raums. Der Rahmen zeigt den Grund (blau abgesenkt, orange erhöht, lila manuell, türkis Fenster, rot gestrichelt Störung), Hintergrund und Balken zeigen, wie stark der Raum heizt oder kühlt.
+**Raumkarte mit Bogen.** Blau bis zur gemessenen Temperatur, orange darüber. Das Dreieck außen ist das Soll und lässt sich ziehen, die dunkle Kerbe ist der Plan. Ein Tipp auf „Automatik“ wählt den Modus, bei allem auf Zeit steht die Restdauer mit einem Knopf zurück. Der Rahmen zeigt den Grund (blau abgesenkt, orange erhöht, lila manuell, türkis Fenster, rot gestrichelt Störung), Hintergrund und Balken zeigen, wie stark der Raum heizt oder kühlt. Kompakt ist die Karte halb so hoch.
 
-![Kompakte Raumkarten und die Einstellungen hinter dem Zahnrad](docs/images/kompaktkarte.png)
+![Raumkarten mit Bogen und kompakte Raumkarten](docs/images/raumkarte.png)
+
+**Einstellungen hinter dem Zahnrad.** Nur für Admins. Vorgaben stehen gestrichelt und kursiv im leeren Feld, eigene Werte des Raums sind blau umrandet.
+
+![Einstellungen eines Raums als Popup](docs/images/raumkarte-einstellungen.png)
 
 **Alles zu einem Raum.** Die Raumansicht zeigt die Rechenkette und das Wochenprogramm der CCU. P1 (Heizen) und P4 (Kühlen) lassen sich direkt dort bearbeiten und in die CCU speichern.
 
@@ -135,7 +139,7 @@ Mögliche Abweichungen: Anwesenheit, Fenster offen, EMS „wärmer“ (PV-Übers
    ```
 
    Für einen einzelnen Raum: `type: custom:hmip-thermostate-room-card` mit `area: <bereich>` und optional `compact: true`.
-5. Erst wenn alles stimmt, in den Räumen **Auf Thermostate schreiben** einschalten (Zahnrad auf der kompakten Karte oder Geräteseite des Raums).
+5. Erst wenn alles stimmt, in den Räumen **Auf Thermostate schreiben** einschalten (Zahnrad auf der Raumkarte oder Geräteseite des Raums).
 
 Optional: den [Watchdog in der CCU](#watchdog-in-der-ccu) einrichten, damit die Thermostate bei einem Ausfall von Home Assistant auf ihren Plan zurückgehen.
 
@@ -176,7 +180,7 @@ Das Thermostat eines Raums ist immer eine Homematic-IP-Heizungsgruppe der CCU: V
 
 ## Stand
 
-Version 0.14.0. Die Integration rechnet, zeigt an und schreibt auf die Thermostate. **Kühlen ist bisher nur in den automatischen Tests geprüft**, nicht an echten Thermostaten, siehe [Kühlen](#kühlen).
+Version 0.16.0. Die Integration rechnet, zeigt an und schreibt auf die Thermostate. **Kühlen ist bisher nur in den automatischen Tests geprüft**, nicht an echten Thermostaten, siehe [Kühlen](#kühlen).
 
 ---
 
@@ -202,7 +206,10 @@ Version 0.14.0. Die Integration rechnet, zeigt an und schreibt auf die Thermosta
 - Offset-Vorschlag für den Regelfühler (nur Anzeige)
 - Ventilöffnung je Raum aus Heizungsgruppe, Fußbodenheizungsaktor (FALMOT) und Heizkörperthermostaten (nur Anzeige), siehe [Ventilöffnung](#ventilöffnung)
 - Abgleich von Bedienteilen (Thermostate außerhalb der Gruppe) in beide Richtungen: Sollwert, Modus und Boost, anfangs aus
-- Karten für das ganze Haus und für einen Raum, kompakt mit Zahnrad, farbig markiert nach Abweichung und Heizleistung, siehe [Karten](#karten)
+- Karten für das ganze Haus und für einen Raum, farbig markiert nach Abweichung und Heizleistung, siehe [Karten](#karten)
+- Modus direkt auf der Raumkarte: Automatik, Heizen, Kühlen, Aus, Wärmer, Kälter, Abwesend, Party und Urlaub mit Von und Bis, mit Restdauer und Knopf zurück
+- Anzeige, welcher Benutzer oder welches Gerät von Hand verstellt hat
+- Einstellungen des Raums direkt auf der Karte ändern (nur Admins)
 - Verlauf von Soll, Ist und Ventilöffnung als Popup beim Klick auf die Raumkarte
 - Wochenprogramme P1 und P4 direkt in der Raumkarte bearbeiten, P4 aus P1 mit wählbarer Differenz füllen
 - Deutsch und Englisch
@@ -248,7 +255,7 @@ Optional: `title: Mein Titel`. Wird die Karte nicht gefunden, den Browser-Cache 
 
 ### Karte für einen Raum
 
-Zeigt alles zu einem Raum. Beim Hinzufügen einer Karte „HA HMIP Thermostate: Raum“ wählen und den Bereich einstellen, oder in YAML:
+Zeigt einen Raum mit Bogen, Modus und Einstellungen, siehe [Raumkarte](#raumkarte). Beim Hinzufügen einer Karte „HA HMIP Thermostate: Raum“ wählen und den Bereich einstellen, oder in YAML:
 
 ```yaml
 type: custom:hmip-thermostate-room-card
@@ -258,7 +265,7 @@ area: e_esszimmer
 | Option | Bedeutung |
 |---|---|
 | `area` | Bereich. Bei einem offenen Raum passt jeder seiner Bereiche. |
-| `compact: true` | Kompakte Karte: Ist, Soll mit − / +, Grund, Feuchte, Ventil, Automatik. Das Zahnrad dreht sie auf die Einstellungen des Raums, „Details“ öffnet die ganze Raumansicht. |
+| `compact: true` | Kompakte Karte: halbe Höhe, ohne Bogen, der Modus nur als Symbol. |
 | `room` | Statt `area`: Name oder Kürzel des Raums, falls ein Bereich mehrere Räume hat. |
 
 ## Anhebung in Stufen
@@ -399,7 +406,7 @@ Die eigene Fensterliste bleibt unverändert und gilt wieder, sobald Raumeigensch
 
 ## Karten
 
-**Markierung:** Jede Raumkachel, die kompakte Karte und der Kopf der Raumansicht sind dezent markiert.
+**Markierung:** Jede Raumkachel, die Raumkarte und der Kopf der Raumansicht sind dezent markiert.
 
 | Rand | Bedeutung |
 |---|---|
@@ -422,9 +429,31 @@ Abgesenkt und erhöht vergleichen Soll und Plan, beim Kühlen also mit P4.
 
 Ohne Ventilwert zählt der Abstand von Raumtemperatur und Soll: ab 0,3 K „heizt“ (bzw. „kühlt“), ab 1,5 K „stark“. Der Zustand steht zusätzlich als Text auf der Karte, unten zeigt ein Balken den größten Ventilwert.
 
-**Kompakte Karte:** − und + stellen eine manuelle Übersteuerung ein. Sie wird 1,5 Sekunden nach dem letzten Tippen gesendet und gilt bis zu den Bedingungen unter „Manuell und Party“. Hinter dem Zahnrad liegen die Schalter des Raums (Auf Thermostate schreiben, Abwesenheit, Feuchteschutz, Kühlen, Bedienteil-Abgleich, Offset schreiben) und die Temperaturanhebung.
+### Raumkarte
 
-**Verlauf:** Ein Klick auf eine freie Stelle der kompakten Karte oder auf den Kopf der Raumansicht öffnet ein Popup mit Soll, Ist und Ventilöffnung der letzten 24 Stunden, 3 oder 7 Tage. Links steht die Temperatur in °C, rechts die Ventilöffnung in %. Mit Maus, Finger oder Pfeiltasten lassen sich die Werte zu jedem Zeitpunkt ablesen. In der Hauskarte öffnet ein Klick auf eine Kachel wie bisher die Raumansicht, dort steht der Knopf „Verlauf“.
+![Moduswahl der Raumkarte](docs/images/raumkarte-modus.png)
+
+**Soll ändern:** mit − und +, durch Ziehen am Dreieck oder mit den Pfeiltasten. Das ist eine manuelle Änderung mit den Endbedingungen des Raums. − und + werden 1,5 Sekunden nach dem letzten Tippen gesendet. Stellst du das Soll auf den Wert der Automatik, gilt wieder die Automatik.
+
+**Modus:** ein Tipp auf „Automatik“, auf der kompakten Karte auf das Symbol.
+
+| Modus | Wirkung | Ende |
+|---|---|---|
+| Automatik | Plan, Anwesenheit, EMS und alles andere | – |
+| Heizen, Kühlen | hält das Soll fest, ohne Plan. Es geht nur, was die Anlage gerade tut. | bis auf Widerruf, oder wenn die Anlage zwischen Heizen und Kühlen wechselt |
+| Aus | schaltet die Heizungsgruppe aus | bis auf Widerruf |
+| Wärmer, Kälter | +2 K oder −2 K | nach 3 Stunden, früher beim nächsten Schaltpunkt im Plan |
+| Abwesend | sofort die Absenkung „alle weg“, ohne Verzögerung | sobald jemand aus diesem Raum kommt oder geht. Ohne Personen bis auf Widerruf |
+| Party | eigene Temperatur | nach der gewählten Dauer |
+| Urlaub | Urlaubstemperatur, für das ganze Haus oder nur den Raum | von und bis mit Uhrzeit, auch im Voraus |
+
+**Restdauer und zurück:** Solange etwas auf Zeit gilt, steht auf der Karte, wie lange noch. Der Pfeil im Ring beendet es sofort. Er geht einen Schritt zurück: Wer während der Party am Soll gedreht hat, landet wieder bei der Party. Während eines Urlaubs für das ganze Haus gibt er nur diesen Raum frei. Einen Urlaub durch Schalter oder Kalender beenden nur diese.
+
+**Details (Diamant):** gefühlte Temperatur, Taupunkt, absolute Feuchte, die Rechenkette, die letzten Änderungen von Hand, Personen, Fenster und die Rollo-Empfehlung. Bei Änderungen steht der Benutzer von Home Assistant oder das Gerät. Meldet nur die Heizungsgruppe die Änderung, steht dort die Gruppe.
+
+**Einstellungen (Zahnrad, nur Admins):** Zeitplan, Dauer manueller Änderungen, Heizart, Grenzwerte, Offset, „Anwesenheit und Absenkung“ (ohne Personen), „Anhebung und Komfort“ und die Schalter des Raums. Leere Felder zeigen die Vorgabe gestrichelt und kursiv, eigene Werte sind blau umrandet, das × setzt sie zurück. Fühler, Fenster und Personen bleiben unter „Raum ändern“. Zeitplan, Schalter und Einstellungen ändern auch in der Raumansicht nur Admins.
+
+**Verlauf:** Ein Klick auf eine freie Stelle der Raumkarte oder auf den Kopf der Raumansicht öffnet ein Popup mit Soll, Ist und Ventilöffnung der letzten 24 Stunden, 3 oder 7 Tage. Links steht die Temperatur in °C, rechts die Ventilöffnung in %. Mit Maus, Finger oder Pfeiltasten lassen sich die Werte zu jedem Zeitpunkt ablesen. In der Hauskarte öffnet ein Klick auf eine Kachel wie bisher die Raumansicht, dort steht der Knopf „Verlauf“.
 
 ![Popup mit dem Verlauf von Soll, Ist und Ventilöffnung](docs/images/verlauf.png)
 

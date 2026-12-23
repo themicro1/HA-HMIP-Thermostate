@@ -31,6 +31,7 @@ from homeassistant.util import dt as dt_util
 from .const import CONF_CLIMATE, MODE_COOLING
 from .entity import HubEntity
 from .hub import HubConfigEntry
+from .modes import async_group_mode, set_target
 from .values import is_usable, number
 from .writer import PROFILES, wanted_profile
 
@@ -84,20 +85,14 @@ class RoomClimate(HubEntity, ClimateEntity):
         )
 
     async def _group_mode(self, mode: str) -> None:
-        group = self._group
-        if group is None or group.state == mode:
-            return
-        if mode not in (group.attributes.get("hvac_modes") or ()):
-            # A group in cooling may know only "cool", or only "heat".
-            mode = next(
-                (
-                    m
-                    for m in ("heat", "cool")
-                    if m in (group.attributes.get("hvac_modes") or ())
-                ),
-                mode,
-            )
-        await self._call("set_hvac_mode", hvac_mode=mode)
+        await async_group_mode(self.hass, self._group_id, mode, self._context)
+
+    @property
+    def _source(self) -> dict[str, Any]:
+        """Return who changes the room."""
+        return self.coordinator.situation.source_of(
+            self._context.user_id if self._context else None
+        )
 
     def _writing(self) -> bool:
         assert self._room_id is not None
@@ -247,7 +242,7 @@ class RoomClimate(HubEntity, ClimateEntity):
         if group is not None and group.state == "off":
             await self._group_mode("auto")
         if self._writing():
-            hub.situation.set_override(self._room_id, temperature, dt_util.now())
+            set_target(hub, self._room_id, temperature, self._source)
             hub.recalculate()
         else:
             await self._call("set_temperature", temperature=temperature)
@@ -258,12 +253,11 @@ class RoomClimate(HubEntity, ClimateEntity):
         hub = self.coordinator
         situation = hub.situation
         if hvac_mode == HVACMode.OFF:
-            situation.clear_override(self._room_id)
-            situation.stop_party(self._room_id)
+            situation.clear_modes(self._room_id)
+            situation.log_off(self._room_id, dt_util.now(), self._source)
             await self._group_mode("off")
         elif hvac_mode == HVACMode.AUTO:
-            situation.clear_override(self._room_id)
-            situation.stop_party(self._room_id)
+            situation.clear_modes(self._room_id)
             await self._group_mode("auto")
         else:
             target = self.target_temperature or self.room["device_target"]
@@ -271,7 +265,9 @@ class RoomClimate(HubEntity, ClimateEntity):
                 group = self._group
                 if group is not None and group.state == "off":
                     await self._group_mode("auto")
-                situation.set_override(self._room_id, target, dt_util.now())
+                situation.set_override(
+                    self._room_id, target, dt_util.now(), source=self._source
+                )
             else:
                 await self._group_mode(self._manual_mode.value)
         hub.recalculate()
