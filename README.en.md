@@ -180,7 +180,7 @@ The thermostat of a room is always a Homematic IP heating group of the CCU: the 
 
 ## Status
 
-Version 0.16.0. The integration calculates, displays and writes to the thermostats. **Cooling has so far only been checked in the automated tests**, not on real thermostats, see [Cooling](#cooling).
+Version 0.16.1. The integration calculates, displays and writes to the thermostats. **Cooling has so far only been checked in the automated tests**, not on real thermostats, see [Cooling](#cooling).
 
 ---
 

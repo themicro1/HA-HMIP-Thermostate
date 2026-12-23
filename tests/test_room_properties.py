@@ -67,8 +67,8 @@ UNKNOWN = type("Unknown", (), {"__bool__": lambda self: False})()
 def fake_api():
     """Put a fake API of Room Properties in place."""
     module = types.ModuleType(f"custom_components.{RP_DOMAIN}.api")
-    module.API_VERSION_CURRENT = 3
-    module.API_VERSION_COMPATIBLE = 2
+    module.API_VERSION_CURRENT = 4
+    module.API_VERSION_COMPATIBLE = 3
     module.UNKNOWN = UNKNOWN
     module.windows = {}
     module.climate = {}
@@ -378,14 +378,20 @@ async def test_versions_of_the_api(hass, entry, fake_api, freezer, caplog):
     assert source() == "room_properties"
     link._check_version()
     assert warnings() == 0
+    # 0.3.0 and 0.4.0: only the state of the sensors differs, read as well.
+    for versions in ((3, 2), (4, 3)):
+        fake_api.API_VERSION_CURRENT, fake_api.API_VERSION_COMPATIBLE = versions
+        assert source() == "room_properties"
+        link._check_version()
+    assert warnings() == 0
     # Something new there: still read, a warning once a day.
-    fake_api.API_VERSION_CURRENT, fake_api.API_VERSION_COMPATIBLE = 4, 2
+    fake_api.API_VERSION_CURRENT, fake_api.API_VERSION_COMPATIBLE = 5, 3
     assert source() == "room_properties"
     link._check_version()
     link._check_version()
     assert warnings() == 1
     # Something else there: the windows last received, and a note in the settings.
-    fake_api.API_VERSION_CURRENT, fake_api.API_VERSION_COMPATIBLE = 5, 5
+    fake_api.API_VERSION_CURRENT, fake_api.API_VERSION_COMPATIBLE = 6, 6
     assert source() == "cache"
     assert link.heating_type(room.data) is None
     result = await hass.config_entries.options.async_init(entry.entry_id)

@@ -182,7 +182,7 @@ Le thermostat d’une pièce est toujours un groupe de chauffage Homematic IP de
 
 ## État
 
-Version 0.16.0. L’intégration calcule, affiche et écrit sur les thermostats. **Le rafraîchissement n’a été vérifié jusqu’ici que par les tests automatiques**, pas sur de vrais thermostats, voir [Rafraîchissement](#rafraîchissement).
+Version 0.16.1. L’intégration calcule, affiche et écrit sur les thermostats. **Le rafraîchissement n’a été vérifié jusqu’ici que par les tests automatiques**, pas sur de vrais thermostats, voir [Rafraîchissement](#rafraîchissement).
 
 ---
 
