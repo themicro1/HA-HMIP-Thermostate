@@ -40,6 +40,14 @@ def dew_point(temperature: float, humidity: float) -> float | None:
     return 243.12 * gamma / (17.62 - gamma)
 
 
+def felt_temperature(temperature: float, humidity: float) -> float | None:
+    """Return the apparent temperature indoors in °C (Steadman, without wind)."""
+    if not 0 < humidity <= 100:
+        return None
+    saturation = 6.105 * math.exp(17.27 * temperature / (237.7 + temperature))
+    return temperature + 0.33 * humidity / 100 * saturation - 4.0
+
+
 def weather_dew_point(attributes: Mapping[str, object]) -> float | None:
     """Return the dew point in °C from the attributes of a weather entity.
 

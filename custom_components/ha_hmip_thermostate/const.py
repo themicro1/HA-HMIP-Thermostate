@@ -4,7 +4,7 @@ from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "ha_hmip_thermostate"
-VERSION: Final = "0.15.0"
+VERSION: Final = "0.16.0"
 SUBENTRY_ROOM: Final = "room"
 
 # Global options
@@ -175,6 +175,9 @@ SWITCH_HUMIDITY: Final = "humidity"
 SWITCH_OFFSET: Final = "offset_write"
 
 # Nothing is written until the user allows it.
+# Sent when the entry is loaded (again), so that open cards go on
+SIGNAL_LOADED: Final = f"{DOMAIN}_loaded"
+
 SWITCH_DEFAULTS: Final = {
     SWITCH_ACTIVE: True,
     SWITCH_DISPLAY_ONLY: True,

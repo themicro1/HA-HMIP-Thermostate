@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import time
+from typing import Any
 
 import voluptuous as vol
 
@@ -45,15 +47,16 @@ def run(
     action: str,
     temperature: float | None = None,
     until: time | None = None,
+    source: Mapping[str, Any] | None = None,
 ) -> None:
     """Run an action in a room."""
     now = dt_util.now()
     situation = hub.situation
     if action == "set_override" and temperature is not None:
-        situation.set_override(room_id, temperature, now)
+        situation.set_override(room_id, temperature, now, source=source)
     elif action == "start_party" and temperature is not None and until is not None:
         situation.start_party(
-            room_id, temperature, party_end(now, until.hour, until.minute)
+            room_id, temperature, party_end(now, until.hour, until.minute), source
         )
     elif action == "clear_override":
         situation.clear_override(room_id)
@@ -95,6 +98,7 @@ def async_register_services(hass: HomeAssistant) -> None:
                 call.service,
                 call.data.get("temperature"),
                 call.data.get("until"),
+                hub.situation.source_of(call.context.user_id),
             )
         hub.recalculate()
 

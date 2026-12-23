@@ -65,9 +65,11 @@ def wanted_profile(room: Mapping[str, Any]) -> str:
     """Return the profile that fits the presence."""
     for step in room["steps"]:
         if step["key"] == "presence" and step["state"] != "inactive":
-            return {"presence_work": "P2", "presence_away": "P3"}.get(
-                step["reason"], "P1"
-            )
+            return {
+                "presence_work": "P2",
+                "presence_away": "P3",
+                "presence_manual": "P3",
+            }.get(step["reason"], "P1")
     return "P1"
 
 
@@ -235,6 +237,16 @@ class Writer:
         if state.state != "auto":
             if not room["override"] and not room["party"]:
                 await self._call(group, "mode", "auto", "set_hvac_mode")
+                return
+            # In manual mode nothing but the target counts.
+            target = room["target"]
+            device = number(state.attributes.get("temperature"))
+            if (
+                target is not None
+                and device is not None
+                and abs(device - target) >= MIN_DIFFERENCE
+            ):
+                await self._call(group, "temperature", target, "set_temperature")
             return
 
         # 4. Short term values on top of the profile

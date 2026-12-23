@@ -703,6 +703,7 @@ async def test_actions(hass, freezer, auto):
 
 async def test_websocket_room(hass, auto):
     connection = MagicMock()
+    connection.user.name = "Anna"
     room_id = room_of(auto)["id"]
     base = {"id": 1, "type": f"{DOMAIN}/room", "room_id": room_id}
     ws_room(hass, connection, {**base, "action": "set_override", "temperature": 21.0})

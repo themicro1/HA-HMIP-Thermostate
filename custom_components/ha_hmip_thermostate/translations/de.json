@@ -8,6 +8,9 @@
     "reason_override": "Manuell {value} bis {until}",
     "reason_override_absence": "Manuell {value} bis zur Abwesenheit",
     "reason_override_open": "Manuell {value} bis auf Widerruf",
+    "reason_override_warmer": "Wärmer {value} bis {until}",
+    "reason_override_colder": "Kälter {value} bis {until}",
+    "reason_override_hold": "Gehalten {value}, ohne Plan",
     "reason_party": "Party {value} bis {until}",
     "reason_humidity": "Zu feucht, mindestens {value}",
     "reason_window": "Fenster offen {value}",
@@ -15,6 +18,7 @@
     "reason_presence_work": "Plan {plan} · Arbeit/Schule {value}",
     "reason_presence_away": "Plan {plan} · alle weg {value}",
     "reason_presence_away_persons": "Plan {plan} · {persons} weg {value}",
+    "reason_presence_manual": "Plan {plan} · abwesend gestellt {value}",
     "reason_presence_preheat": "Plan {plan} · Vorheizen {value}",
     "reason_presence_far": "Alle weiter weg {value}",
     "reason_cooling_off": "Kühlen aus",
@@ -541,14 +545,23 @@
     }
   },
   "exceptions": {
+    "max_below_min": {
+      "message": "Der Höchstwert liegt unter dem Mindestwert."
+    },
     "no_plan": {
       "message": "Für {room} ist noch kein P1 bekannt."
+    },
+    "no_target": {
+      "message": "Dafür fehlt eine Temperatur."
+    },
+    "not_a_room": {
+      "message": "Das ist kein Raum von HA HMIP Thermostate."
     },
     "not_loaded": {
       "message": "HA HMIP Thermostate ist nicht geladen."
     },
-    "not_a_room": {
-      "message": "Das ist kein Raum von HA HMIP Thermostate."
+    "wrong_mode": {
+      "message": "Das geht nur, wenn die Anlage gerade so arbeitet (Heizen oder Kühlen)."
     }
   },
   "services": {

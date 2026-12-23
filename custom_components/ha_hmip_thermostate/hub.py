@@ -76,6 +76,7 @@ from .const import (
     CONF_TEMPERATURE_AGGREGATION,
     CONF_TEMPERATURE_SENSORS,
     CONF_VACATION_CALENDAR,
+    CONF_VACATION_TEMPERATURE,
     CONF_WINDOWS,
     CONF_WORK_DELTA,
     CONF_WORK_ZONES,
@@ -109,6 +110,7 @@ from .core import climate_math, engine, profiles, schedule, shading
 from .falmot import Falmot
 from .hiding import Hider
 from .humidity import Humidity
+from .modes import control_of
 from .room_properties import RoomPropertiesLink
 from .situation import Situation
 from .values import is_usable, number, window_open
@@ -212,6 +214,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         """Load the switches and start listening."""
         self._switches = await self._store.async_load() or {}
         await self.situation.async_load()
+        await self.situation.async_load_users()
         await self.writer.async_load()
         await self.humidity.async_load()
         self._p1 = await self._p1_store.async_load() or {}
@@ -265,8 +268,11 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         # The actuators and the window contacts linked in the CCU
         entities = {*self.falmot.entities, *self.falmot.valve_entities}
         for sub in self.rooms.values():
-            entities.update(self.falmot.contacts(self._thermostats(sub.data)))
-        if entities := sorted(entities):
+            thermostats = self._thermostats(sub.data)
+            entities.update(self.falmot.contacts(thermostats))
+            # Tells which thermostat of a group was turned
+            entities.update(thermostats)
+        if entities := sorted(entities - set(self._watched_entities())):
             self._falmot_tracker = async_track_state_change_event(
                 self.hass, entities, self._on_state
             )
@@ -414,6 +420,12 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             *find_members(self.hass, data[CONF_CLIMATE]),
         ]
         return [e for e in dict.fromkeys(found) if e]
+
+    def members(self, group: str) -> list[str]:
+        """Return the thermostats in a heating group."""
+        from .config_flow import find_members  # noqa: PLC0415, the flow imports us
+
+        return find_members(self.hass, group)
 
     def room_mode(self, room_id: str) -> tuple[str, str, str | None]:
         """Return heating or cooling of a room, where it comes from and the entity.
@@ -950,6 +962,13 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             "absolute_humidity": None if absolute is None else round(absolute, 1),
         }
 
+    @staticmethod
+    def _felt(temperature: float | None, humidity: float | None) -> float | None:
+        if temperature is None or humidity is None:
+            return None
+        felt = climate_math.felt_temperature(temperature, humidity)
+        return None if felt is None else round(felt, 1)
+
     def _room(self, room_id: str, sub: ConfigSubentry, now: datetime) -> dict[str, Any]:
         data = sub.data
         state = self.hass.states.get(data[CONF_CLIMATE])
@@ -989,13 +1008,16 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             plan = None
         point = schedule.next_switch_point(plan_data, now) if usable else None
         situation = self.situation.update(room_id, now, mode == MODE_HEATING, cooling)
-        result = engine.calculate(
-            plan,
-            situation["requests"],
-            minimum=low,
-            maximum=high,
-            step=number(attributes.get("target_temp_step")) or 0.5,
-            floor=self._humidity_floor(room_id, data, humidity, temperature),
+        result, automatic = (
+            engine.calculate(
+                plan,
+                situation[requests],
+                minimum=low,
+                maximum=high,
+                step=number(attributes.get("target_temp_step")) or 0.5,
+                floor=self._humidity_floor(room_id, data, humidity, temperature),
+            )
+            for requests in ("requests", "automatic")
         )
         device_target = number(attributes.get("temperature")) if usable else None
         hvac = state.state if state is not None and usable else None
@@ -1084,6 +1106,14 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             "reason_params": params,
             "steps": [step.as_dict() for step in result.steps],
             "plan": plan,
+            # The target without anything set by hand
+            "automatic_target": automatic.target,
+            "control": control_of(situation, hvac, mode),
+            "vacation": {
+                **situation["vacation"],
+                "temperature": self.situation.value(CONF_VACATION_TEMPERATURE, data),
+            },
+            "log": self.situation.log(room_id),
             "profile": "P1",
             "active_profile": attributes.get("current_schedule_profile"),
             "write": self.switch(SWITCH_WRITE, room_id),
@@ -1133,6 +1163,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             "temperature": temperature,
             "humidity": humidity,
             "dew_point": dew,
+            "felt": self._felt(temperature["result"], humidity["result"]),
             "valves": room_valves(
                 self.hass, thermostats, self.falmot.valves(thermostats)
             ),

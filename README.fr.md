@@ -64,9 +64,13 @@ Toutes les fonctions en détail se trouvent plus bas sous [Toutes les fonctions]
 
 ## À quoi ça ressemble
 
-**Carte de pièce compacte avec roue dentée.** Consigne avec − et + directement sur la carte, « Automatic » ramène la pièce au programme. La roue dentée ouvre les interrupteurs rarement utilisés de la pièce. Le cadre indique la raison (bleu abaissé, orange relevé, violet manuel, turquoise fenêtre, rouge pointillé panne), le fond et la barre montrent l’intensité du chauffage ou du rafraîchissement.
+**Carte de pièce avec cadran.** Bleu jusqu’à la température mesurée, orange au-dessus. Le triangle extérieur est la consigne et se déplace au doigt, l’encoche sombre est le programme. Un appui sur « Automatic » choisit le mode, et tout ce qui est limité dans le temps indique la durée restante avec un bouton de retour. Le cadre indique la raison (bleu abaissé, orange relevé, violet manuel, turquoise fenêtre, rouge pointillé panne), le fond et la barre montrent l’intensité du chauffage ou du rafraîchissement. La carte compacte est deux fois moins haute.
 
-![Cartes de pièce compactes et les réglages derrière la roue dentée](docs/images/kompaktkarte.png)
+![Cartes de pièce avec cadran et cartes compactes](docs/images/raumkarte.png)
+
+**Réglages derrière la roue dentée.** Pour les administrateurs seulement. Les valeurs par défaut apparaissent en pointillé et en italique dans le champ vide, les valeurs propres à la pièce ont un cadre bleu.
+
+![Réglages d’une pièce dans une fenêtre](docs/images/raumkarte-einstellungen.png)
 
 **Tout sur une pièce.** La vue de la pièce montre la chaîne de calcul et le programme hebdomadaire de la CCU. P1 (chauffage) et P4 (rafraîchissement) se modifient directement là et s’enregistrent dans la CCU.
 
@@ -137,7 +141,7 @@ Chaque pièce affiche cette chaîne. On voit toujours quelle valeur s’applique
    ```
 
    Pour une seule pièce : `type: custom:hmip-thermostate-room-card` avec `area: <zone>` et éventuellement `compact: true`.
-5. Seulement quand tout est correct, activer **Write to thermostats** dans les pièces (roue dentée de la carte compacte ou page de l’appareil de la pièce).
+5. Seulement quand tout est correct, activer **Write to thermostats** dans les pièces (roue dentée de la carte de pièce ou page de l’appareil de la pièce).
 
 En option : configurer le [chien de garde dans la CCU](#chien-de-garde-dans-la-ccu), pour que les thermostats reviennent à leur programme si Home Assistant tombe en panne.
 
@@ -178,7 +182,7 @@ Le thermostat d’une pièce est toujours un groupe de chauffage Homematic IP de
 
 ## État
 
-Version 0.14.0. L’intégration calcule, affiche et écrit sur les thermostats. **Le rafraîchissement n’a été vérifié jusqu’ici que par les tests automatiques**, pas sur de vrais thermostats, voir [Rafraîchissement](#rafraîchissement).
+Version 0.16.0. L’intégration calcule, affiche et écrit sur les thermostats. **Le rafraîchissement n’a été vérifié jusqu’ici que par les tests automatiques**, pas sur de vrais thermostats, voir [Rafraîchissement](#rafraîchissement).
 
 ---
 
@@ -204,7 +208,10 @@ Version 0.14.0. L’intégration calcule, affiche et écrit sur les thermostats.
 - Proposition d’offset pour la sonde de régulation (affichage seulement)
 - Ouverture des vannes par pièce depuis le groupe de chauffage, le module de chauffage au sol (FALMOT) et les têtes thermostatiques (affichage seulement), voir [Ouverture des vannes](#ouverture-des-vannes)
 - Synchronisation des organes de commande (thermostats hors du groupe) dans les deux sens : consigne, mode et boost, désactivée au départ
-- Cartes pour toute la maison et pour une pièce, compacte avec roue dentée, colorées selon l’écart et la puissance de chauffe, voir [Cartes](#cartes)
+- Cartes pour toute la maison et pour une pièce, colorées selon l’écart et la puissance de chauffe, voir [Cartes](#cartes)
+- Mode directement sur la carte de pièce : automatique, chauffage, rafraîchissement, arrêt, plus chaud, plus froid, absent, fête et vacances avec début et fin, avec la durée restante et un bouton de retour
+- Indique quel utilisateur ou quel appareil a fait une modification manuelle
+- Modifier les réglages de la pièce directement sur la carte (administrateurs seulement)
 - Historique de la consigne, de la température et de l’ouverture de vanne dans une fenêtre, d’un clic sur la carte de pièce
 - Modifier les programmes P1 et P4 directement dans la carte de pièce, remplir P4 à partir de P1 avec une différence au choix
 - Allemand et anglais
@@ -250,7 +257,7 @@ En option : `title: Mon titre`. Si la carte n’est pas trouvée, vider le cache
 
 ### Carte pour une pièce
 
-Affiche tout sur une pièce. En ajoutant une carte, choisir « HA HMIP Thermostate: room » et régler la zone, ou en YAML :
+Affiche une pièce avec cadran, mode et réglages, voir [Carte de pièce](#carte-de-pièce). En ajoutant une carte, choisir « HA HMIP Thermostate: room » et régler la zone, ou en YAML :
 
 ```yaml
 type: custom:hmip-thermostate-room-card
@@ -260,7 +267,7 @@ area: e_esszimmer
 | Option | Signification |
 |---|---|
 | `area` | Zone. Pour une pièce ouverte, chacune de ses zones convient. |
-| `compact: true` | Carte compacte : température actuelle, consigne avec − / +, raison, humidité, vanne, automatique. La roue dentée la retourne vers les réglages de la pièce, « Details » ouvre la vue complète. |
+| `compact: true` | Carte compacte : moitié de la hauteur, sans cadran, le mode seulement en symbole. |
 | `room` | Au lieu de `area` : nom ou code de la pièce, si une zone contient plusieurs pièces. |
 
 ## Relèvement par paliers
@@ -401,7 +408,7 @@ La liste de fenêtres propre reste inchangée et s’applique de nouveau dès qu
 
 ## Cartes
 
-**Marquage :** chaque tuile de pièce, la carte compacte et l’en-tête de la vue de pièce sont discrètement marqués.
+**Marquage :** chaque tuile de pièce, la carte de pièce et l’en-tête de la vue de pièce sont discrètement marqués.
 
 | Cadre | Signification |
 |---|---|
@@ -424,9 +431,31 @@ Abaissé et relevé comparent consigne et programme, en rafraîchissement avec P
 
 Sans valeur de vanne, c’est l’écart entre température de la pièce et consigne qui compte : à partir de 0,3 K « chauffe » (ou « rafraîchit »), à partir de 1,5 K « fort ». L’état est aussi écrit en texte sur la carte, et une barre en bas montre la plus grande valeur de vanne.
 
-**Carte compacte :** − et + règlent un forçage manuel. Il est envoyé 1,5 seconde après le dernier appui et s’applique jusqu’aux conditions sous « Manual and party ». Derrière la roue dentée se trouvent les interrupteurs de la pièce (Write to thermostats, Consider absence, Humidity protection, Cooling, Panel sync, Write offset) et le relèvement de température.
+### Carte de pièce
 
-**Historique :** Un clic sur une zone libre de la carte compacte ou sur l’en-tête de la vue de pièce ouvre une fenêtre avec la consigne, la température actuelle et l’ouverture de vanne des dernières 24 heures, 3 ou 7 jours. La température en °C est à gauche, l’ouverture de vanne en % à droite. La souris, le doigt ou les flèches du clavier donnent les valeurs à chaque instant. Dans la carte de la maison, un clic sur une tuile ouvre toujours la vue de pièce, où se trouve le bouton « History ».
+![Choix du mode sur la carte de pièce](docs/images/raumkarte-modus.png)
+
+**Changer la consigne :** avec − et +, en déplaçant le triangle ou avec les flèches du clavier. C’est une modification manuelle avec les conditions de fin de la pièce. − et + sont envoyés 1,5 seconde après le dernier appui. Si la consigne est remise sur la valeur de l’automatique, l’automatique s’applique de nouveau.
+
+**Mode :** un appui sur « Automatic », ou sur le symbole de la carte compacte.
+
+| Mode | Effet | Fin |
+|---|---|---|
+| Automatic | programme, présence, gestionnaire d’énergie et tout le reste | – |
+| Heating, Cooling | maintient la consigne, sans programme. Seul ce que fait l’installation en ce moment est possible. | jusqu’à révocation, ou quand l’installation passe du chauffage au rafraîchissement ou inversement |
+| Off | éteint le groupe de chauffage | jusqu’à révocation |
+| Warmer, Colder | +2 K ou −2 K | après 3 heures, plus tôt au prochain changement du programme |
+| Away | tout de suite l’abaissement « tout le monde absent », sans délai | dès que quelqu’un de cette pièce arrive ou part. Sans personnes, jusqu’à révocation |
+| Party | sa propre température | après la durée choisie |
+| Vacation | température de vacances, pour toute la maison ou seulement cette pièce | de … à … avec l’heure, aussi à l’avance |
+
+**Durée restante et retour :** tant que quelque chose est limité dans le temps, la carte indique pour combien de temps encore. La flèche dans l’anneau y met fin tout de suite. Elle revient d’un pas : si la consigne a été changée pendant une fête, la fête reprend. Pendant des vacances de toute la maison, elle ne libère que cette pièce. Des vacances par l’interrupteur ou le calendrier ne se terminent que par ceux-ci.
+
+**Détails (diamant) :** température ressentie, point de rosée, humidité absolue, la chaîne de calcul, les dernières modifications manuelles, personnes, fenêtres et la recommandation de volets. Les modifications indiquent l’utilisateur de Home Assistant ou l’appareil. Si seul le groupe de chauffage signale la modification, c’est le groupe qui est nommé.
+
+**Réglages (roue dentée, administrateurs seulement) :** programme hebdomadaire, durée des modifications manuelles, type de chauffage, limites, offset, « Presence and setback » (sans personnes), « Raise and comfort » et les interrupteurs de la pièce. Les champs vides montrent la valeur par défaut en pointillé et en italique, les valeurs propres ont un cadre bleu, le × les réinitialise. Capteurs, fenêtres et personnes restent sous « Change room ». Dans la vue de pièce aussi, seuls les administrateurs modifient le programme, les interrupteurs et les réglages.
+
+**Historique :** Un clic sur une zone libre de la carte de pièce ou sur l’en-tête de la vue de pièce ouvre une fenêtre avec la consigne, la température actuelle et l’ouverture de vanne des dernières 24 heures, 3 ou 7 jours. La température en °C est à gauche, l’ouverture de vanne en % à droite. La souris, le doigt ou les flèches du clavier donnent les valeurs à chaque instant. Dans la carte de la maison, un clic sur une tuile ouvre toujours la vue de pièce, où se trouve le bouton « History ».
 
 ![Fenêtre avec l’historique de la consigne, de la température et de l’ouverture de vanne](docs/images/verlauf.png)
 
