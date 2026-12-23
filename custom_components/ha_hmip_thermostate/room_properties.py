@@ -54,9 +54,11 @@ RP_DOMAIN = "ha_room_properties"
 RP_SIGNAL = f"{RP_DOMAIN}_updated"
 # Versions of the API of Room Properties this was built for. "Current" is raised
 # there for anything new, "compatible" only if something goes away or behaves
-# differently: 2 asks for values by name.
-RP_CURRENT = 3
-RP_COMPATIBLE = 2
+# differently: 2 asks for values by name, 3 changed only the state of its
+# sensors, which are not used here.
+RP_CURRENT = 4
+RP_COMPATIBLE = 3
+RP_OLDEST = 2
 # Kinds of elements whose changes matter here; blinds belong to the windows
 RP_TYPES = frozenset({"window", "shading", "climate"})
 WARN_INTERVAL = timedelta(days=1)
@@ -125,10 +127,15 @@ def _versions(api: ModuleType) -> tuple[int, int]:
     )
 
 
+def _readable(compatible: int) -> bool:
+    """Return if an API with this compatible version can be read."""
+    return RP_OLDEST <= compatible <= RP_COMPATIBLE
+
+
 def _api(hass: HomeAssistant) -> ModuleType | None:
     """Return the API of Room Properties if it is loaded and compatible."""
     api = _module(hass)
-    if api is None or _versions(api)[1] != RP_COMPATIBLE:
+    if api is None or not _readable(_versions(api)[1]):
         return None
     return api
 
@@ -303,7 +310,7 @@ class RoomPropertiesLink:
         if (api := _module(self.hass)) is None:
             return
         current, compatible = _versions(api)
-        if compatible == RP_COMPATIBLE and current <= RP_CURRENT:
+        if _readable(compatible) and current <= RP_CURRENT:
             return
         now, last = dt_util.utcnow(), self.hass.data.get(WARNED)
         # Not again with every reload; the timer may come a moment early
@@ -317,7 +324,7 @@ class RoomPropertiesLink:
             RP_CURRENT,
             RP_COMPATIBLE,
             "it is still read"
-            if compatible == RP_COMPATIBLE
+            if _readable(compatible)
             else "it is not read, the values known here are used",
         )
 

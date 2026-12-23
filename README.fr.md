@@ -182,7 +182,7 @@ Le thermostat d’une pièce est toujours un groupe de chauffage Homematic IP de
 
 ## État
 
-Version 0.16.0. L’intégration calcule, affiche et écrit sur les thermostats. **Le rafraîchissement n’a été vérifié jusqu’ici que par les tests automatiques**, pas sur de vrais thermostats, voir [Rafraîchissement](#rafraîchissement).
+Version 0.16.1. L’intégration calcule, affiche et écrit sur les thermostats. **Le rafraîchissement n’a été vérifié jusqu’ici que par les tests automatiques**, pas sur de vrais thermostats, voir [Rafraîchissement](#rafraîchissement).
 
 ---
 
@@ -269,6 +269,8 @@ area: e_esszimmer
 | `area` | Zone. Pour une pièce ouverte, chacune de ses zones convient. |
 | `compact: true` | Carte compacte : moitié de la hauteur, sans cadran, le mode seulement en symbole. |
 | `room` | Au lieu de `area` : nom ou code de la pièce, si une zone contient plusieurs pièces. |
+
+Les deux cartes sont prévues pour 8 colonnes sur 12 (`grid_options: {columns: 8}`). Dans une section de largeur double (`column_span: 2`), trois cartes tiennent côte à côte.
 
 ## Relèvement par paliers
 

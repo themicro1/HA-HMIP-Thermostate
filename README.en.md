@@ -180,7 +180,7 @@ The thermostat of a room is always a Homematic IP heating group of the CCU: the 
 
 ## Status
 
-Version 0.16.0. The integration calculates, displays and writes to the thermostats. **Cooling has so far only been checked in the automated tests**, not on real thermostats, see [Cooling](#cooling).
+Version 0.16.1. The integration calculates, displays and writes to the thermostats. **Cooling has so far only been checked in the automated tests**, not on real thermostats, see [Cooling](#cooling).
 
 ---
 
@@ -269,6 +269,8 @@ area: e_esszimmer
 | `area` | Area. For an open-plan room any of its areas fits. |
 | `compact: true` | Compact card: half the height, no dial, the mode only as a symbol. |
 | `room` | Instead of `area`: name or code of the room, if an area has several rooms. |
+
+Both cards are made for 8 of 12 columns (`grid_options: {columns: 8}`). In a section of double width (`column_span: 2`), three of them fit side by side.
 
 ## Raise in steps
 

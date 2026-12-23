@@ -180,7 +180,7 @@ Das Thermostat eines Raums ist immer eine Homematic-IP-Heizungsgruppe der CCU: V
 
 ## Stand
 
-Version 0.16.0. Die Integration rechnet, zeigt an und schreibt auf die Thermostate. **Kühlen ist bisher nur in den automatischen Tests geprüft**, nicht an echten Thermostaten, siehe [Kühlen](#kühlen).
+Version 0.16.1. Die Integration rechnet, zeigt an und schreibt auf die Thermostate. **Kühlen ist bisher nur in den automatischen Tests geprüft**, nicht an echten Thermostaten, siehe [Kühlen](#kühlen).
 
 ---
 
@@ -267,6 +267,8 @@ area: e_esszimmer
 | `area` | Bereich. Bei einem offenen Raum passt jeder seiner Bereiche. |
 | `compact: true` | Kompakte Karte: halbe Höhe, ohne Bogen, der Modus nur als Symbol. |
 | `room` | Statt `area`: Name oder Kürzel des Raums, falls ein Bereich mehrere Räume hat. |
+
+Beide Karten sind für 8 von 12 Spalten gemacht (`grid_options: {columns: 8}`). In einem Abschnitt mit doppelter Breite (`column_span: 2`) stehen dann drei nebeneinander.
 
 ## Anhebung in Stufen
 
