@@ -43,6 +43,7 @@ Auf die Thermostate schreibt die Integration nur in Räumen, in denen du „Auf 
 
 - **Anwesenheit:** absenken, wenn alle weg sind oder bei Arbeit und Schule, vorheizen auf dem Heimweg
 - **Urlaub und Gäste:** feste Temperatur per Schalter oder Kalender, Gäste zählen wie Bewohner
+- **Feiertage:** jeder Raum heizt nach seinem Sonntagsprogramm, auf Wunsch wie samstags oder gar nicht anders
 - **Fenster:** Kontakte und motorische Fenster senken den Raum ab
 - **PV und Strompreis:** meldet das EMS „wärmer“, heizen die Räume in 1-K-Stufen vor
 
@@ -193,6 +194,7 @@ Version 0.16.1. Die Integration rechnet, zeigt an und schreibt auf die Thermosta
 - Anwesenheit: Absenkung bei Arbeit/Schule und wenn alle weg sind, feste Temperatur bei „weiter weg“, Vorheizen nach Verlassen der Arbeits- oder Schulzone
 - Urlaub als feste Temperatur über einen Schalter oder einen Kalender
 - Gäste: Läuft ein Eintrag im Gästekalender, zählen Gäste in den markierten Räumen wie anwesende Personen
+- Feiertage aus einem oder mehreren Kalendern laufen wie ein Sonntag, je Raum änderbar, siehe [Feiertage](#feiertage)
 - Fenster aus anderen Quellen: Fensterkontakte (`binary_sensor`) oder motorische Fenster (`cover`, offen ab Position > 0)
 - Manuelle Änderungen am Thermostat erkennen, mit wählbarem Ende, sowie Partymodus
 - Temperaturanhebung, wenn das EMS „wärmer“ meldet (PV-Überschuss oder günstiger Strom, ein gemeinsames Signal): je Raum gar nicht, immer oder nur tagsüber, als feste Anhebung oder in 1-K-Stufen bis zu einem Maximum. Die nächste Stufe kommt erst, wenn die Hälfte der angehobenen Räume ihr Ziel erreicht hat.
@@ -269,6 +271,22 @@ area: e_esszimmer
 | `room` | Statt `area`: Name oder Kürzel des Raums, falls ein Bereich mehrere Räume hat. |
 
 Beide Karten sind für 8 von 12 Spalten gemacht (`grid_options: {columns: 8}`). In einem Abschnitt mit doppelter Breite (`column_span: 2`) stehen dann drei nebeneinander.
+
+## Feiertage
+
+An einem Feiertag gilt in jedem Raum das Sonntagsprogramm, auch für die Absenkungen P2 und P3 und beim Kühlen für P4. Die Karte nennt den Grund, z. B. „Erster Weihnachtstag, Plan wie Sonntag“.
+
+1. In Home Assistant die Integration **Feiertag** (Holiday) hinzufügen, Land und Bundesland wählen. Sie legt einen Kalender an.
+2. Bei HA HMIP Thermostate unter **Konfigurieren** diesen Kalender als **Feiertagskalender** auswählen. Mehrere sind möglich, z. B. ein eigener Kalender für Brückentage.
+3. Wer möchte, schaltet dort **Heiligabend und Silvester wie Feiertage behandeln** ein (Standard: aus). Das gilt den ganzen Tag und geht auch ohne Kalender.
+
+Es zählen nur ganztägige Termine, davon aber alle. Ein Kalender mit Geburtstagen eignet sich also nicht.
+
+**Je Raum** wählst du „wie Sonntag“ (Standard), „wie Samstag“ oder „ignorieren“, auf der Karte unter Einstellungen → Anwesenheit und Absenkung oder über „Raum ändern“. Ein Sonntag bleibt immer ein Sonntag.
+
+Urlaub, Abwesenheit, offene Fenster und Änderungen von Hand gehen wie immer vor. P1 in der CCU bleibt unverändert: An dem Tag schreibt die Integration nur Sollwerte, und nur in Räumen mit „Auf Thermostate schreiben“. Schaltet die CCU nach dem Programm des Wochentags, stellt die Integration den Wert nach einigen Sekunden wieder richtig. Fällt Home Assistant aus, läuft das normale Programm des Wochentags.
+
+Die Kalender werden stündlich und bei Änderungen für die nächsten 10 Tage gelesen, deshalb stimmt auch der nächste Wechsel über Mitternacht. Die Hauskarte zeigt den nächsten Feiertag in diesem Zeitraum.
 
 ## Anhebung in Stufen
 
@@ -493,7 +511,7 @@ Gilt nur für Räume mit „Auf Thermostate schreiben“, solange Aktiv und Auto
 3. **Zurück auf Automatik**, wenn eine manuelle Änderung oder die Party vorbei ist.
 4. **Sollwerte auf Zeit** für alles, was kein Profil ist: Übersteuerung, Party, Fenster, Urlaub, weiter weg, Vorheizen und Anhebung. HmIP hält so einen Wert bis zum nächsten Schaltpunkt, danach setzt die Integration ihn erneut. Kurz vor einem Schaltpunkt wartet sie, damit sie der CCU nicht zuvorkommt.
 
-Jeder Wert wird höchstens alle 20 Sekunden geschrieben (eine frühere Änderung folgt danach) und erst ab 0,5 K Unterschied. Eigene Änderungen werden nicht als manuelle Übersteuerung gewertet. Beim Kühlen schreibt die Integration nichts.
+Jeder Wert wird höchstens alle 20 Sekunden geschrieben (eine frühere Änderung folgt danach) und erst ab 0,5 K Unterschied. Eigene Änderungen werden nicht als manuelle Übersteuerung gewertet. Beim Kühlen schreibt die Integration nichts. An einem Feiertag schaltet die CCU weiter wie am Wochentag, die Integration setzt danach jeweils den Sollwert des Feiertags.
 
 ## Watchdog in der CCU
 

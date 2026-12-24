@@ -43,6 +43,7 @@ The integration only writes to the thermostats in rooms where you turn on “Wri
 
 - **Presence:** set back when everybody is away or at work and school, preheat on the way home
 - **Vacation and guests:** fixed temperature by switch or calendar, guests count like residents
+- **Public holidays:** every room runs its Sunday program, or on request that of a Saturday, or no other one at all
 - **Windows:** contacts and motorised windows set the room back
 - **Solar power and electricity price:** when the energy management says “warmer”, the rooms preheat in 1 K steps
 
@@ -195,6 +196,7 @@ The names of switches, entities and setup pages are given here as they appear in
 - Presence: setback at work/school and when everybody is away, fixed temperature when “far away”, preheating after leaving the work or school zone
 - Vacation as a fixed temperature through a switch or a calendar
 - Guests: while an entry in the guest calendar runs, guests in the marked rooms count like persons at home
+- Public holidays from one or more calendars run like a Sunday, can be changed per room, see [Public holidays](#public-holidays)
 - Windows from other sources: window contacts (`binary_sensor`) or motorised windows (`cover`, open from position > 0)
 - Detect manual changes on the thermostat, with a selectable end, and party mode
 - Temperature raise when the energy management says “warmer” (solar surplus or cheap electricity, one common signal): per room never, always or daytime only, as a fixed raise or in 1 K steps up to a maximum. The next step only comes when half of the raised rooms have reached their target.
@@ -271,6 +273,22 @@ area: e_esszimmer
 | `room` | Instead of `area`: name or code of the room, if an area has several rooms. |
 
 Both cards are made for 8 of 12 columns (`grid_options: {columns: 8}`). In a section of double width (`column_span: 2`), three of them fit side by side.
+
+## Public holidays
+
+On a public holiday every room runs its Sunday program, also for the setbacks P2 and P3, and for P4 while cooling. The card shows the reason, e.g. “Christmas Day, Sunday schedule”.
+
+1. Add the integration **Holiday** in Home Assistant and choose country and region. It creates a calendar.
+2. In HA HMIP Thermostate, under **Configure**, choose this calendar as **Holiday calendar**. Several are possible, e.g. one of your own for other days off.
+3. If you like, turn on **Treat Christmas Eve and New Year's Eve like public holidays** there (default: off). It applies to the whole day and works without a calendar.
+
+Only all-day events count, but all of them. So a calendar with birthdays is not suitable.
+
+**Per room** you choose “like Sunday” (default), “like Saturday” or “ignore”, on the card under Settings → Presence and setback or through “Change room”. A Sunday always stays a Sunday.
+
+Vacation, absence, open windows and changes by hand take precedence as always. P1 in the CCU stays unchanged: on that day the integration only writes targets, and only in rooms with “Write to thermostats”. When the CCU switches by the program of the weekday, the integration corrects the value a few seconds later. If Home Assistant fails, the normal program of the weekday runs.
+
+The calendars are read for the next 10 days, every hour and when they change, so the next change is right across midnight as well. The house card shows the next holiday within that time.
 
 ## Raise in steps
 
@@ -495,7 +513,7 @@ Only for rooms with “Write to thermostats”, while Active and Automatic are o
 3. **Back to automatic** when a manual change or the party is over.
 4. **Short-term targets** for everything that is not a profile: override, party, window, vacation, far away, preheating and raise. HmIP holds such a value until the next switch point, after which the integration sets it again. Shortly before a switch point it waits, so as not to get ahead of the CCU.
 
-Each value is written at most every 20 seconds (a newer change follows afterwards) and only from 0.5 K difference. The integration’s own changes don’t count as a manual override. When cooling, the integration writes nothing.
+Each value is written at most every 20 seconds (a newer change follows afterwards) and only from 0.5 K difference. The integration’s own changes don’t count as a manual override. When cooling, the integration writes nothing. On a public holiday the CCU still switches like on the weekday; after each switch the integration sets the target of the holiday.
 
 ## Watchdog in the CCU
 

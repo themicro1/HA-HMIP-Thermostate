@@ -254,18 +254,25 @@ class Writer:
         device = number(state.attributes.get("temperature"))
         if target is None or device is None or abs(device - target) < MIN_DIFFERENCE:
             return
-        planned = self._planned(room, profile)
-        if target in planned and self._near_switch_point(room):
+        # On a holiday the CCU still switches like on the weekday.
+        program = self._program_of(room, profile)
+        if target in self._planned(program) and self._near_switch_point(program):
             # The CCU switches by itself, maybe a little later or earlier.
             return
         await self._call(group, "temperature", target, "set_temperature")
 
-    def _planned(self, room: Mapping[str, Any], profile: str) -> set[float]:
-        """Return what the active profile wants around now."""
+    @staticmethod
+    def _program_of(room: Mapping[str, Any], profile: str) -> Any:
+        """Return the week program of a profile."""
         program = room["p4"] if profile == COOLING_PROFILE else room["p1"]
         for item in room["profiles"]:
             if item["profile"] == profile:
                 program = item["schedule"]
+        return program
+
+    @staticmethod
+    def _planned(program: Any) -> set[float]:
+        """Return what a week program wants around now."""
         now = dt_util.now()
         return {
             value
@@ -274,10 +281,10 @@ class Writer:
         }
 
     @staticmethod
-    def _near_switch_point(room: Mapping[str, Any]) -> bool:
-        point = room["next_switch"]
-        at = dt_util.parse_datetime(point["at"]) if point else None
-        return at is not None and at - dt_util.now() < CLOCK_TOLERANCE
+    def _near_switch_point(program: Any) -> bool:
+        now = dt_util.now()
+        point = schedule.next_switch_point(program, now)
+        return point is not None and point.at - now < CLOCK_TOLERANCE
 
     async def _program(self, entity_id: str, profile: str, program: Any) -> None:
         key = f"{entity_id}:{profile}"

@@ -52,6 +52,9 @@ from .const import (
     CONF_GUEST_CALENDAR,
     CONF_GUEST_ROOM,
     CONF_HEATING_TYPE,
+    CONF_HOLIDAY,
+    CONF_HOLIDAY_CALENDARS,
+    CONF_HOLIDAY_EVES,
     CONF_HUMIDITY_AGGREGATION,
     CONF_HUMIDITY_BELOW,
     CONF_HUMIDITY_FLOOR,
@@ -101,6 +104,8 @@ from .const import (
     DOMAIN,
     GLAZING,
     HEATING_TYPES,
+    HOLIDAY_MODES,
+    HOLIDAY_SUNDAY,
     MODEL_HEATING_GROUP,
     SUBENTRY_ROOM,
 )
@@ -260,6 +265,8 @@ def options_schema(hass: HomeAssistant, selected: Iterable[str] = ()) -> vol.Sch
             ),
             vol.Optional(CONF_VACATION_CALENDAR): _entity("calendar"),
             vol.Optional(CONF_GUEST_CALENDAR): _entity("calendar"),
+            vol.Optional(CONF_HOLIDAY_CALENDARS): _entity("calendar", multiple=True),
+            vol.Optional(CONF_HOLIDAY_EVES, default=False): bool,
             vol.Required(CONF_DAY_START, default=DEFAULT_DAY_START): sel.TimeSelector(),
             vol.Required(CONF_DAY_END, default=DEFAULT_DAY_END): sel.TimeSelector(),
             _default(CONF_WATCHDOG_MINUTES): _number(5, 1440, 1, "min"),
@@ -336,6 +343,9 @@ ROOM_SCHEMA = vol.Schema(
         vol.Optional(CONF_SURPLUS_DELTA): _number(0, 5, 0.5, "K"),
         vol.Optional(CONF_SURPLUS_MAX): _temperature(),
         vol.Optional(CONF_GUEST_ROOM, default=False): bool,
+        vol.Required(CONF_HOLIDAY, default=HOLIDAY_SUNDAY): _choice(
+            HOLIDAY_MODES, "holiday"
+        ),
         # Stored in hours, shown in minutes
         vol.Optional(CONF_AWAY_DELAY): _number(0, 2880, 15, "min"),
         vol.Optional(CONF_WINDOWS): _entity(["binary_sensor", "cover"], multiple=True),
@@ -1438,6 +1448,7 @@ PAGES: dict[str, tuple[str, ...]] = {
     "presence": (
         CONF_ROOM_PERSONS,
         CONF_GUEST_ROOM,
+        CONF_HOLIDAY,
         CONF_WORK_DELTA,
         CONF_AWAY_DELTA,
         CONF_FAR_TEMPERATURE,

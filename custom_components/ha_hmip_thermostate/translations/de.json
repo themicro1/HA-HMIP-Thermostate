@@ -2,6 +2,11 @@
   "common": {
     "decimal_separator": ",",
     "reason_plan": "Plan {plan}",
+    "reason_plan_holiday_sunday": "{holiday}, Plan wie Sonntag",
+    "reason_plan_holiday_saturday": "{holiday}, Plan wie Samstag",
+    "holiday_holiday": "Feiertag",
+    "holiday_christmas_eve": "Heiligabend",
+    "holiday_new_years_eve": "Silvester",
     "reason_manual": "Plan {plan} · am Gerät manuell {device}",
     "reason_off": "Am Gerät ausgeschaltet",
     "reason_plan_missing": "Kein Wochenprogramm lesbar",
@@ -64,9 +69,15 @@
           "dew_margin": "Kühlen: Abstand zum Taupunkt",
           "vacation_calendar": "Urlaubskalender (optional)",
           "guest_calendar": "Gästekalender (optional)",
+          "holiday_calendars": "Feiertagskalender (optional, mehrere möglich)",
+          "holiday_eves": "Heiligabend und Silvester wie Feiertage behandeln",
           "watchdog_minutes": "Watchdog greift nach",
           "day_end": "„Nur tagsüber“ endet um",
           "preheat_minutes": "Vorheizen nach Verlassen von Arbeit/Schule"
+        },
+        "data_description": {
+          "holiday_calendars": "An diesen Tagen heizt jeder Raum nach seinem Sonntagsprogramm, je Raum änderbar. Die Feiertage je Bundesland liefert die Home-Assistant-Integration „Feiertag“ (Holiday). Brückentage und Ähnliches kannst du über einen eigenen Kalender ergänzen. Es zählen nur ganztägige Termine, davon aber alle.",
+          "holiday_eves": "Gilt für den ganzen 24. und 31. Dezember, auch ohne Kalender."
         }
       },
       "groups": {
@@ -111,6 +122,8 @@
           "dew_margin": "Kühlen: Abstand zum Taupunkt",
           "vacation_calendar": "Urlaubskalender (optional)",
           "guest_calendar": "Gästekalender (optional)",
+          "holiday_calendars": "Feiertagskalender (optional, mehrere möglich)",
+          "holiday_eves": "Heiligabend und Silvester wie Feiertage behandeln",
           "watchdog_minutes": "Watchdog greift nach",
           "day_end": "„Nur tagsüber“ endet um",
           "preheat_minutes": "Vorheizen nach Verlassen von Arbeit/Schule"
@@ -118,7 +131,9 @@
         "data_description": {
           "work_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
           "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
-          "window_name_words": "Beim Vorschlagen von Fenstern werden typische Wörter wie Rollladen, Kontakt oder gekippt schon aus den Namen der Kontakte und Rollläden entfernt. Hier trägst du weitere ein, z. B. Hersteller oder eigene Abkürzungen. Mehrere Begriffe mit Komma trennen, ohne Anführungszeichen, Groß- und Kleinschreibung egal. Beispiel: Antrieb, Somfy, EG"
+          "window_name_words": "Beim Vorschlagen von Fenstern werden typische Wörter wie Rollladen, Kontakt oder gekippt schon aus den Namen der Kontakte und Rollläden entfernt. Hier trägst du weitere ein, z. B. Hersteller oder eigene Abkürzungen. Mehrere Begriffe mit Komma trennen, ohne Anführungszeichen, Groß- und Kleinschreibung egal. Beispiel: Antrieb, Somfy, EG",
+          "holiday_calendars": "An diesen Tagen heizt jeder Raum nach seinem Sonntagsprogramm, je Raum änderbar. Die Feiertage je Bundesland liefert die Home-Assistant-Integration „Feiertag“ (Holiday). Brückentage und Ähnliches kannst du über einen eigenen Kalender ergänzen. Es zählen nur ganztägige Termine, davon aber alle.",
+          "holiday_eves": "Gilt für den ganzen 24. und 31. Dezember, auch ohne Kalender."
         }
       }
     },
@@ -189,6 +204,7 @@
             "window_delay": "Fenster gilt als offen nach (leer: 1 min)",
             "surplus_max": "Anhebung in 1-K-Stufen bis (leer: feste Anhebung)",
             "guests": "Gäste aus dem Gästekalender zählen hier als anwesend",
+            "holiday": "An Feiertagen läuft das Programm",
             "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)",
             "humidity_limit": "Feuchte: zu feucht ab (leer: wie global)",
             "humidity_floor": "Feuchte: dann mindestens (leer: wie global)"
@@ -202,7 +218,8 @@
             "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
             "temperature_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Hat die Gruppe mehrere Thermostate (z. B. mehrere Heizkörperthermostate oder Wandthermostat und Heizkörperthermostat), sind beim Anlegen alle vorausgewählt und werden gemittelt. Einzelne kannst du hier abwählen.",
             "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst.",
-            "more_areas": "Die Fenster aller Bereiche zählen, wenn die Fenster in Raumeigenschaften verwaltet werden."
+            "more_areas": "Die Fenster aller Bereiche zählen, wenn die Fenster in Raumeigenschaften verwaltet werden.",
+            "holiday": "Sonntage bleiben immer Sonntage. „Wie am Wochentag“ lässt den Raum Feiertage ignorieren, z. B. im Hauswirtschaftsraum."
           }
         },
         "sensors": {
@@ -238,6 +255,7 @@
             "window_delay": "Fenster gilt als offen nach (leer: 1 min)",
             "surplus_max": "Anhebung in 1-K-Stufen bis (leer: feste Anhebung)",
             "guests": "Gäste aus dem Gästekalender zählen hier als anwesend",
+            "holiday": "An Feiertagen läuft das Programm",
             "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)",
             "humidity_limit": "Feuchte: zu feucht ab (leer: wie global)",
             "humidity_floor": "Feuchte: dann mindestens (leer: wie global)"
@@ -251,7 +269,8 @@
             "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
             "temperature_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Hat die Gruppe mehrere Thermostate (z. B. mehrere Heizkörperthermostate oder Wandthermostat und Heizkörperthermostat), sind beim Anlegen alle vorausgewählt und werden gemittelt. Einzelne kannst du hier abwählen.",
             "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst.",
-            "more_areas": "Die Fenster aller Bereiche zählen, wenn die Fenster in Raumeigenschaften verwaltet werden."
+            "more_areas": "Die Fenster aller Bereiche zählen, wenn die Fenster in Raumeigenschaften verwaltet werden.",
+            "holiday": "Sonntage bleiben immer Sonntage. „Wie am Wochentag“ lässt den Raum Feiertage ignorieren, z. B. im Hauswirtschaftsraum."
           }
         },
         "presence": {
@@ -287,6 +306,7 @@
             "window_delay": "Fenster gilt als offen nach (leer: 1 min)",
             "surplus_max": "Anhebung in 1-K-Stufen bis (leer: feste Anhebung)",
             "guests": "Gäste aus dem Gästekalender zählen hier als anwesend",
+            "holiday": "An Feiertagen läuft das Programm",
             "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)",
             "humidity_limit": "Feuchte: zu feucht ab (leer: wie global)",
             "humidity_floor": "Feuchte: dann mindestens (leer: wie global)"
@@ -300,7 +320,8 @@
             "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
             "temperature_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Hat die Gruppe mehrere Thermostate (z. B. mehrere Heizkörperthermostate oder Wandthermostat und Heizkörperthermostat), sind beim Anlegen alle vorausgewählt und werden gemittelt. Einzelne kannst du hier abwählen.",
             "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst.",
-            "more_areas": "Die Fenster aller Bereiche zählen, wenn die Fenster in Raumeigenschaften verwaltet werden."
+            "more_areas": "Die Fenster aller Bereiche zählen, wenn die Fenster in Raumeigenschaften verwaltet werden.",
+            "holiday": "Sonntage bleiben immer Sonntage. „Wie am Wochentag“ lässt den Raum Feiertage ignorieren, z. B. im Hauswirtschaftsraum."
           }
         },
         "comfort": {
@@ -336,6 +357,7 @@
             "window_delay": "Fenster gilt als offen nach (leer: 1 min)",
             "surplus_max": "Anhebung in 1-K-Stufen bis (leer: feste Anhebung)",
             "guests": "Gäste aus dem Gästekalender zählen hier als anwesend",
+            "holiday": "An Feiertagen läuft das Programm",
             "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)",
             "humidity_limit": "Feuchte: zu feucht ab (leer: wie global)",
             "humidity_floor": "Feuchte: dann mindestens (leer: wie global)"
@@ -349,7 +371,8 @@
             "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
             "temperature_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Hat die Gruppe mehrere Thermostate (z. B. mehrere Heizkörperthermostate oder Wandthermostat und Heizkörperthermostat), sind beim Anlegen alle vorausgewählt und werden gemittelt. Einzelne kannst du hier abwählen.",
             "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst.",
-            "more_areas": "Die Fenster aller Bereiche zählen, wenn die Fenster in Raumeigenschaften verwaltet werden."
+            "more_areas": "Die Fenster aller Bereiche zählen, wenn die Fenster in Raumeigenschaften verwaltet werden.",
+            "holiday": "Sonntage bleiben immer Sonntage. „Wie am Wochentag“ lässt den Raum Feiertage ignorieren, z. B. im Hauswirtschaftsraum."
           }
         },
         "cooling": {
@@ -386,6 +409,7 @@
             "window_delay": "Fenster gilt als offen nach (leer: 1 min)",
             "surplus_max": "Anhebung in 1-K-Stufen bis (leer: feste Anhebung)",
             "guests": "Gäste aus dem Gästekalender zählen hier als anwesend",
+            "holiday": "An Feiertagen läuft das Programm",
             "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)",
             "humidity_limit": "Feuchte: zu feucht ab (leer: wie global)",
             "humidity_floor": "Feuchte: dann mindestens (leer: wie global)"
@@ -399,7 +423,8 @@
             "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
             "temperature_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Hat die Gruppe mehrere Thermostate (z. B. mehrere Heizkörperthermostate oder Wandthermostat und Heizkörperthermostat), sind beim Anlegen alle vorausgewählt und werden gemittelt. Einzelne kannst du hier abwählen.",
             "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst.",
-            "more_areas": "Die Fenster aller Bereiche zählen, wenn die Fenster in Raumeigenschaften verwaltet werden."
+            "more_areas": "Die Fenster aller Bereiche zählen, wenn die Fenster in Raumeigenschaften verwaltet werden.",
+            "holiday": "Sonntage bleiben immer Sonntage. „Wie am Wochentag“ lässt den Raum Feiertage ignorieren, z. B. im Hauswirtschaftsraum."
           }
         },
         "window_sensors": {
@@ -436,6 +461,7 @@
             "window_delay": "Fenster gilt als offen nach (leer: 1 min)",
             "surplus_max": "Anhebung in 1-K-Stufen bis (leer: feste Anhebung)",
             "guests": "Gäste aus dem Gästekalender zählen hier als anwesend",
+            "holiday": "An Feiertagen läuft das Programm",
             "window_temperature": "Temperatur bei offenem Fenster (leer: 12 °C)",
             "humidity_limit": "Feuchte: zu feucht ab (leer: wie global)",
             "humidity_floor": "Feuchte: dann mindestens (leer: wie global)"
@@ -449,7 +475,8 @@
             "away_delta": "0 bedeutet: keine Absenkung, der Plan läuft einfach weiter. Ganz ohne Abwesenheit geht es je Raum mit dem Schalter „Abwesenheit berücksichtigen“.",
             "temperature_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Hat die Gruppe mehrere Thermostate (z. B. mehrere Heizkörperthermostate oder Wandthermostat und Heizkörperthermostat), sind beim Anlegen alle vorausgewählt und werden gemittelt. Einzelne kannst du hier abwählen.",
             "humidity_sensors": "Ausgewählte Fühler zählen allein, sie ersetzen die Heizungsgruppe. Soll sie mitzählen, wähle sie mit aus. Bedienteile zählen nicht von selbst.",
-            "more_areas": "Die Fenster aller Bereiche zählen, wenn die Fenster in Raumeigenschaften verwaltet werden."
+            "more_areas": "Die Fenster aller Bereiche zählen, wenn die Fenster in Raumeigenschaften verwaltet werden.",
+            "holiday": "Sonntage bleiben immer Sonntage. „Wie am Wochentag“ lässt den Raum Feiertage ignorieren, z. B. im Hauswirtschaftsraum."
           }
         },
         "windows": {
@@ -541,6 +568,13 @@
         "mean": "Mittelwert",
         "min": "Mindestwert",
         "max": "Höchstwert"
+      }
+    },
+    "holiday": {
+      "options": {
+        "sunday": "wie am Sonntag",
+        "saturday": "wie am Samstag",
+        "ignore": "wie am Wochentag (Feiertage ignorieren)"
       }
     }
   },
