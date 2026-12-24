@@ -420,7 +420,9 @@ La configuration, les réglages globaux et le dialogue des fenêtres indiquent s
 
 À partir de la version 0.3.0, Room Properties reprend lui-même les nouvelles fenêtres sans ambiguïté si cette option y est activée (par défaut). Les autres ne sont d’abord que des suggestions ; tu les reprends dans son panneau sous **Suggestions**. Tant qu’une pièce n’y a pas de fenêtre, ou que les fenêtres y sont désactivées, sa propre liste s’applique et peut être modifiée ici.
 
-La liste de fenêtres propre reste inchangée et s’applique de nouveau dès que Room Properties n’est plus configuré. Tant qu’il est configuré mais pas encore chargé (p. ex. au démarrage), les dernières fenêtres reçues s’appliquent. Si Room Properties est supprimé, une réparation propose de reprendre ces fenêtres dans les pièces ; elles ne sont écrasées qu’après ta confirmation.
+Si tu donnes un nom à une fenêtre dans Room Properties, la liste de fenêtres propre de la pièce le reprend d’elle-même. La fenêtre est reconnue aux contacts et volets communs, à défaut à l’orientation et à l’inclinaison ; en cas d’ambiguïté, le nom reste inchangé.
+
+Pour le reste, la liste de fenêtres propre reste inchangée. Elle s’applique de nouveau dès que Room Properties n’est plus configuré. Tant qu’il est configuré mais pas encore chargé (p. ex. au démarrage), les dernières fenêtres reçues s’appliquent. Si Room Properties est supprimé, une réparation propose de reprendre ces fenêtres dans les pièces ; elles ne sont écrasées qu’après ta confirmation.
 
 ## Actions
 

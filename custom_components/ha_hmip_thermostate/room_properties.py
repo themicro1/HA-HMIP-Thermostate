@@ -1,15 +1,15 @@
 """Windows and kind of heating from Room Properties (ha_room_properties).
 
 If Room Properties is loaded, the windows of a room come from there: from
-every area of the room. The own window list of the room stays as it is; it is
-used while Room Properties knows no window of the room (new windows may
+every area of the room. The own window list of the room stays, only the names
+given in Room Properties are taken over into it; it is used while Room Properties knows no window of the room (new windows may
 only be suggestions there until the user takes them) or is not set up.
 
 While Room Properties is set up but not (yet) loaded, e.g. during the start,
 the windows last received are used, kept in an own store, so the blind
 recommendation does not jump to old data. If Room Properties is removed, a
-repair offers to take these windows over into the rooms; nothing is
-overwritten without the user agreeing.
+repair offers to take these windows over into the rooms; apart from the names
+nothing is overwritten without the user agreeing.
 """
 
 from __future__ import annotations
@@ -55,8 +55,9 @@ RP_SIGNAL = f"{RP_DOMAIN}_updated"
 # Versions of the API of Room Properties this was built for. "Current" is raised
 # there for anything new, "compatible" only if something goes away or behaves
 # differently: 2 asks for values by name, 3 changed only the state of its
-# sensors, which are not used here.
-RP_CURRENT = 4
+# sensors, which are not used here. Current 5 only added kinds of heat
+# generators, which are not read.
+RP_CURRENT = 5
 RP_COMPATIBLE = 3
 RP_OLDEST = 2
 # Kinds of elements whose changes matter here; blinds belong to the windows
@@ -241,6 +242,46 @@ def _from_stored(items: list[dict[str, Any]]) -> list[shading.Window]:
     return shading.windows_of({CONF_WINDOW_LIST: items})
 
 
+def _likeness(own: shading.Window, other: shading.Window) -> tuple[int, bool]:
+    """Return how sure two windows are the same one, (0, False): not at all.
+
+    Shared contacts and blinds count, then the direction. The direction alone
+    counts only if one of the two has no contacts and blinds to compare.
+    """
+    shared = len(set(own.entities) & set(other.entities))
+    same_direction = (own.azimuth, own.tilt) == (other.azimuth, other.tilt)
+    if not shared and own.entities and other.entities:
+        return 0, False
+    return shared, same_direction
+
+
+def _only_best(scores: list[tuple[int, bool]]) -> int | None:
+    """Return the index of the highest score, None if there is no single one."""
+    best = max(scores, default=(0, False))
+    if best == (0, False) or scores.count(best) > 1:
+        return None
+    return scores.index(best)
+
+
+def names_taken_over(
+    items: list[dict[str, Any]], windows: list[shading.Window]
+) -> list[dict[str, Any]]:
+    """Return the own windows with the names of the same windows given.
+
+    Windows that cannot be told apart, or have no name there, stay as they are.
+    """
+    own = _from_stored(items)
+    likeness = [[_likeness(mine, other) for other in windows] for mine in own]
+    result = list(items)
+    for i, scores in enumerate(likeness):
+        j = _only_best(scores)
+        if j is None or _only_best([row[j] for row in likeness]) != i:
+            continue
+        if (name := windows[j].name) and name != own[i].name:
+            result[i] = {**items[i], "name": name}
+    return result
+
+
 class RoomPropertiesLink:
     """Reads the windows of the rooms from Room Properties."""
 
@@ -292,6 +333,8 @@ class RoomPropertiesLink:
             async_track_time_interval(self.hass, self._check_version, WARN_INTERVAL),
         ]
         self._check_version()
+        # Renamed there while this was not running
+        self._take_names()
         self.async_check_issue()
 
         @callback
@@ -334,13 +377,39 @@ class RoomPropertiesLink:
         if self.hub.config_entry.state is not ConfigEntryState.LOADED:
             return
         names = self._window_names()
+        taken = self._take_names()
         self.async_check_issue()
+        if taken:
+            # The changed rooms reload the entry by themselves.
+            self._names = names
+            return
         if names != self._names:
             # The sensors are made per window and carry its name.
             self._names = names
             self.hass.config_entries.async_schedule_reload(self.hub.config_entry.entry_id)
             return
         self.hub.recalculate()
+
+    @callback
+    def _take_names(self) -> bool:
+        """Take names given in Room Properties over into the own window lists.
+
+        Return if a room was changed.
+        """
+        entry = self.hub.config_entry
+        taken = False
+        for room_id, sub in list(self.hub.rooms.items()):
+            if not (items := sub.data.get(CONF_WINDOW_LIST)):
+                continue
+            windows, source = self.windows(room_id, sub.data)
+            if source != LIVE:
+                continue
+            if (named := names_taken_over(items, windows)) != items:
+                data = {**sub.data, CONF_WINDOW_LIST: named}
+                taken |= self.hass.config_entries.async_update_subentry(
+                    entry, sub, data=data
+                )
+        return taken
 
     def heating_type(self, data: Mapping[str, Any]) -> str | None:
         """Return the kind of heating of a room, None if not known there.

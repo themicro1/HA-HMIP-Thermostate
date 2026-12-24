@@ -418,7 +418,9 @@ Die Einrichtung, die globalen Einstellungen und der Fenster-Dialog zeigen, ob Ra
 
 Eindeutige neue Fenster übernimmt Raumeigenschaften ab 0.3.0 von selbst, wenn das dort eingeschaltet ist (Vorgabe). Alle anderen sind erst Vorschläge, du übernimmst sie dort im Panel unter **Vorschläge**. Solange ein Raum dort keine Fenster hat oder Fenster dort abgeschaltet sind, gilt seine eigene Liste und lässt sich hier ändern.
 
-Die eigene Fensterliste bleibt unverändert und gilt wieder, sobald Raumeigenschaften nicht mehr eingerichtet ist. Solange es eingerichtet, aber noch nicht geladen ist (z. B. beim Start), gelten die zuletzt erhaltenen Fenster. Wird Raumeigenschaften entfernt, bietet eine Reparatur an, diese Fenster in die Räume zu übernehmen; überschrieben wird nur auf deine Bestätigung.
+Gibst du einem Fenster in Raumeigenschaften einen Namen, übernimmt ihn die eigene Fensterliste des Raums von selbst. Erkannt wird das Fenster an gemeinsamen Kontakten und Rollläden, ohne solche an Richtung und Neigung; ist es nicht eindeutig, bleibt der bisherige Name.
+
+Sonst bleibt die eigene Fensterliste unverändert. Sie gilt wieder, sobald Raumeigenschaften nicht mehr eingerichtet ist. Solange es eingerichtet, aber noch nicht geladen ist (z. B. beim Start), gelten die zuletzt erhaltenen Fenster. Wird Raumeigenschaften entfernt, bietet eine Reparatur an, diese Fenster in die Räume zu übernehmen; überschrieben wird nur auf deine Bestätigung.
 
 ## Aktionen
 
