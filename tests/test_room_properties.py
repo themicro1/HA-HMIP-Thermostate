@@ -14,7 +14,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 from custom_components.ha_hmip_thermostate.const import DOMAIN
 from custom_components.ha_hmip_thermostate.core import shading
 from custom_components.ha_hmip_thermostate.repairs import async_create_fix_flow
-from custom_components.ha_hmip_thermostate.room_properties import ISSUE_TAKE_OVER, RP_DOMAIN, RP_SIGNAL
+from custom_components.ha_hmip_thermostate.room_properties import ISSUE_TAKE_OVER, RP_DOMAIN, RP_SIGNAL, names_taken_over
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import area_registry as ar, issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -67,7 +67,7 @@ UNKNOWN = type("Unknown", (), {"__bool__": lambda self: False})()
 def fake_api():
     """Put a fake API of Room Properties in place."""
     module = types.ModuleType(f"custom_components.{RP_DOMAIN}.api")
-    module.API_VERSION_CURRENT = 4
+    module.API_VERSION_CURRENT = 5
     module.API_VERSION_COMPATIBLE = 3
     module.UNKNOWN = UNKNOWN
     module.windows = {}
@@ -378,20 +378,20 @@ async def test_versions_of_the_api(hass, entry, fake_api, freezer, caplog):
     assert source() == "room_properties"
     link._check_version()
     assert warnings() == 0
-    # 0.3.0 and 0.4.0: only the state of the sensors differs, read as well.
-    for versions in ((3, 2), (4, 3)):
+    # 0.3.0 and 0.4.x: nothing read here differs, read as well.
+    for versions in ((3, 2), (4, 3), (5, 3)):
         fake_api.API_VERSION_CURRENT, fake_api.API_VERSION_COMPATIBLE = versions
         assert source() == "room_properties"
         link._check_version()
     assert warnings() == 0
     # Something new there: still read, a warning once a day.
-    fake_api.API_VERSION_CURRENT, fake_api.API_VERSION_COMPATIBLE = 5, 3
+    fake_api.API_VERSION_CURRENT, fake_api.API_VERSION_COMPATIBLE = 6, 3
     assert source() == "room_properties"
     link._check_version()
     link._check_version()
     assert warnings() == 1
     # Something else there: the windows last received, and a note in the settings.
-    fake_api.API_VERSION_CURRENT, fake_api.API_VERSION_COMPATIBLE = 6, 6
+    fake_api.API_VERSION_CURRENT, fake_api.API_VERSION_COMPATIBLE = 7, 7
     assert source() == "cache"
     assert link.heating_type(room.data) is None
     result = await hass.config_entries.options.async_init(entry.entry_id)
@@ -412,3 +412,66 @@ async def test_only_changes_that_matter(hass, entry, fake_api):
         async_dispatcher_send(hass, RP_SIGNAL, SimpleNamespace(types=frozenset({"shading"})))
         await hass.async_block_till_done()
         recalculate.assert_called_once()
+
+
+async def test_names_are_taken_over(hass, entry, fake_api):
+    """A window renamed there gets the name here too, without asking."""
+    kitchen, _dining = await _with_areas(hass, entry)
+    room = _room(entry)
+    own = [{**OWN[0], "name": "Alt", "entities": ["cover.k"]}, {**OWN[0], "azimuth": 90.0, "name": "Ost"}]
+    hass.config_entries.async_update_subentry(entry, room, data={**room.data, "window_list": own})
+    await hass.async_block_till_done()
+    names = lambda: [w["name"] for w in _room(entry).data["window_list"]]  # noqa: E731
+    fake_api.windows = {kitchen: [FakeWindow("w1", 175, name="Alt", covers=("cover.k",))]}
+    _rp_entry(hass)
+    async_dispatcher_send(hass, RP_SIGNAL, None)
+    await hass.async_block_till_done()
+    assert names() == ["Alt", "Ost"]
+    fake_api.windows = {kitchen: [FakeWindow("w1", 175, name="Neu", covers=("cover.k",))]}
+    async_dispatcher_send(hass, RP_SIGNAL, None)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    assert names() == ["Neu", "Ost"]
+    # Only the name: direction and glazing stay the own ones.
+    assert _room(entry).data["window_list"][0] == {**own[0], "name": "Neu"}
+    # Renamed while this was not running: taken over at the start, no loop of reloads.
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    fake_api.windows = {kitchen: [FakeWindow("w1", 175, name="Neuer", covers=("cover.k",))]}
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert names() == ["Neuer", "Ost"]
+    with patch.object(hass.config_entries, "async_reload") as reload:
+        async_dispatcher_send(hass, RP_SIGNAL, None)
+        await hass.async_block_till_done()
+        reload.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("own", "there", "expected"),
+    [
+        # Contacts and blinds count more than the direction
+        (
+            [(180, "A", ("cover.a",)), (90, "B", ("cover.b",))],
+            [(90, "neu A", ("cover.a",)), (180, "neu B", ("cover.b",))],
+            ["neu A", "neu B"],
+        ),
+        # One blind for two windows: the direction tells them apart
+        (
+            [(180, "A", ("cover.a",)), (90, "B", ("cover.a",))],
+            [(90, "neu B", ("cover.a",)), (180, "neu A", ("cover.a",))],
+            ["neu A", "neu B"],
+        ),
+        # Without contacts and blinds: the direction, if there is only one
+        ([(180, "A", ())], [(180, "neu A", ("cover.a",)), (90, "B", ())], ["neu A"]),
+        ([(180, "A", ())], [(180, "X", ()), (180, "Y", ())], ["A"]),
+        ([(180, "A", ()), (180, "B", ())], [(180, "X", ())], ["A", "B"]),
+        # Other contacts and blinds: another window
+        ([(180, "A", ("cover.a",))], [(180, "X", ("cover.x",))], ["A"]),
+        # No name there: the own one stays
+        ([(180, "A", ("cover.a",))], [(180, None, ("cover.a",))], ["A"]),
+    ],
+)
+def test_which_window_gets_the_name(own, there, expected):
+    items = [{"azimuth": a, "tilt": 90.0, "name": n, "entities": list(e)} for a, n, e in own]
+    windows = [shading.Window(a, name=n, entities=e) for a, n, e in there]
+    assert [i["name"] for i in names_taken_over(items, windows)] == expected

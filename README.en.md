@@ -420,7 +420,9 @@ The setup, the global settings and the window dialog show whether Room Propertie
 
 From 0.3.0 on, Room Properties takes clear new windows by itself if that is switched on there (default). All others are only suggestions at first; take them in its panel under **Suggestions**. As long as a room has no windows there, or windows are switched off there, its own list applies and can be changed here.
 
-The own window list stays as it is and is used again as soon as Room Properties is no longer set up. While it is set up but not loaded yet (e.g. during the start), the windows last received are used. If Room Properties is removed, a repair offers to take these windows over into the rooms; they are only overwritten when you confirm.
+If you name a window in Room Properties, the own window list of the room takes the name over by itself. The window is recognised by shared contacts and blinds, without those by direction and tilt; if that is ambiguous, the name stays as it was.
+
+Otherwise the own window list stays as it is. It is used again as soon as Room Properties is no longer set up. While it is set up but not loaded yet (e.g. during the start), the windows last received are used. If Room Properties is removed, a repair offers to take these windows over into the rooms; they are only overwritten when you confirm.
 
 ## Actions
 
