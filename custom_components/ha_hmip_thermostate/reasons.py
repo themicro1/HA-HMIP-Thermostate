@@ -36,6 +36,9 @@ def room_reason(texts: Mapping[str, str], room: Mapping[str, Any]) -> str:
     separator = texts.get("decimal_separator", ".")
     text = texts.get(key, key)
     value = params.get("value")
+    holiday = params.get("holiday") or texts.get(
+        f"holiday_{params.get('holiday_key')}", ""
+    )
     until = dt_util.parse_datetime(params.get("until") or "")
     for name, shown in (
         ("plan", _temperature(room["plan"], separator)),
@@ -44,6 +47,7 @@ def room_reason(texts: Mapping[str, str], room: Mapping[str, Any]) -> str:
         ("until", f"{until:%H:%M}" if until else ""),
         ("stage", str(params.get("stage", ""))),
         ("persons", str(params.get("persons", ""))),
+        ("holiday", holiday),
     ):
         text = text.replace(f"{{{name}}}", shown)
     if surplus := params.get("surplus"):

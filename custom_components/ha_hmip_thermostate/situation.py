@@ -6,11 +6,17 @@ Only calculates. What has to survive a restart is stored.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from time import monotonic
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.core import (
+    Event,
+    EventStateChangedData,
+    HomeAssistant,
+    State,
+    callback,
+)
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.location import distance
@@ -61,6 +67,8 @@ if TYPE_CHECKING:
 # The clocks of the CCU and of Home Assistant may differ a little.
 CLOCK_TOLERANCE = timedelta(minutes=2)
 SAME_TEMPERATURE = 0.25
+# The report of a switch point of the CCU may come this late.
+LATE_REPORT = timedelta(minutes=5)
 # Kinds of a changed target
 MANUAL = "manual"
 HOLD = "hold"
@@ -92,6 +100,8 @@ class Situation:
         self._users: dict[str, str | None] = {}
         # thermostat -> target and time of its last change
         self._turned: dict[str, tuple[float, float]] = {}
+        # thermostat -> time it was set back to automatic
+        self._to_auto: dict[str, float] = {}
         # Raise in steps: how many steps all rooms are raised by
         self.stage = 0
 
@@ -190,7 +200,9 @@ class Situation:
         data = self._hub.rooms[room_id].data
         state = self.hass.states.get(data[CONF_CLIMATE])
         plan = state.attributes.get("schedule_data") if state else None
-        point = schedule.next_switch_point(plan, now)
+        point = schedule.next_switch_point(
+            plan, now, self._hub.holidays.weekdays(data, now)
+        )
         self._room(room_id)["override"] = {
             "value": temperature,
             "start": now.isoformat(),
@@ -427,6 +439,8 @@ class Situation:
             new.attributes.get("preset_mode"),
         ):
             return
+        if to_auto:
+            self._to_auto[new.entity_id] = monotonic()
         now = dt_util.now()
         for room_id, sub in self._hub.rooms.items():
             group = sub.data[CONF_CLIMATE]
@@ -450,8 +464,15 @@ class Situation:
             if self._window_open(sub.data, now, delayed=False):
                 # The thermostat lowers itself for the open window: not manual.
                 continue
-            planned = self._planned(group, now)
+            days = self._written_days(room_id, now)
+            planned = self._planned(group, now, days)
             if not planned:
+                continue
+            if self.is_weekday_program(room_id, old, new, value, now):
+                # Not manual: on a holiday the CCU still runs the program of
+                # the weekday. The writer sets the right value again.
+                if self._back_to_auto(new.entity_id):
+                    self.clear_override(room_id)
                 continue
             if any(abs(value - plan) < SAME_TEMPERATURE for plan in planned):
                 # A switch point, or somebody went back to the plan.
@@ -460,7 +481,7 @@ class Situation:
                 self.clear_override(room_id)
             elif new.entity_id != group and any(
                 abs(value - plan) < SAME_TEMPERATURE
-                for plan in self._planned(new.entity_id, now)
+                for plan in self._planned(new.entity_id, now, days)
             ):
                 # The panel follows a week program of its own.
                 continue
@@ -495,14 +516,60 @@ class Situation:
             return SHIFT
         return KEEP if kind == HOLD else self.conditions(room_id)
 
-    def _planned(self, entity_id: str, now: datetime) -> list[float]:
+    def _written_days(self, room_id: str, now: datetime) -> dict[date, int]:
+        """Return the holidays that the thermostats of a room follow.
+
+        Without writing they stay on the program of the weekday.
+        """
+        if not self._hub.writer.allowed(room_id):
+            return {}
+        return self._hub.holidays.weekdays(self._hub.rooms[room_id].data, now)
+
+    def _back_to_auto(self, entity_id: str) -> bool:
+        at = self._to_auto.get(entity_id)
+        return at is not None and monotonic() - at <= TURNED_WINDOW
+
+    def is_weekday_program(
+        self, room_id: str, old: State, new: State, value: float, now: datetime
+    ) -> bool:
+        """Return if the CCU went to the program of the weekday on a holiday."""
+        days = self._written_days(room_id, now)
+        if not days:
+            return False
+        plan = new.attributes.get("schedule_data")
+        planned = self._planned(new.entity_id, now, days)
+        if self._planned(new.entity_id, now) == planned:
+            return False
+
+        def matches(at: datetime) -> bool:
+            wanted = schedule.temperature_at(plan, at)
+            return wanted is not None and abs(value - wanted) < SAME_TEMPERATURE
+
+        if matches(now) and (
+            self._back_to_auto(new.entity_id)
+            or plan != old.attributes.get("schedule_data")
+        ):
+            return True
+        # A switch point of the weekday that the holiday does not have
+        return (
+            matches(now + CLOCK_TOLERANCE)
+            and not matches(now - LATE_REPORT)
+            and (
+                len(set(planned)) == 1
+                or all(abs(value - wanted) >= SAME_TEMPERATURE for wanted in planned)
+            )
+        )
+
+    def _planned(
+        self, entity_id: str, now: datetime, days: Mapping[date, int] | None = None
+    ) -> list[float]:
         """Return the planned temperatures around now."""
         state = self.hass.states.get(entity_id)
         plan = state.attributes.get("schedule_data") if state else None
         return [
             temperature
             for at in (now - CLOCK_TOLERANCE, now, now + CLOCK_TOLERANCE)
-            if (temperature := schedule.temperature_at(plan, at)) is not None
+            if (temperature := schedule.temperature_at(plan, at, days)) is not None
         ]
 
     # --- Calculation --------------------------------------------------------

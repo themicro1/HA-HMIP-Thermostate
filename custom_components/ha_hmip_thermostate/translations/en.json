@@ -2,6 +2,11 @@
   "common": {
     "decimal_separator": ".",
     "reason_plan": "Schedule {plan}",
+    "reason_plan_holiday_sunday": "{holiday}, Sunday schedule",
+    "reason_plan_holiday_saturday": "{holiday}, Saturday schedule",
+    "holiday_holiday": "Public holiday",
+    "holiday_christmas_eve": "Christmas Eve",
+    "holiday_new_years_eve": "New Year's Eve",
     "reason_manual": "Schedule {plan} · manual at the device {device}",
     "reason_off": "Switched off at the device",
     "reason_plan_missing": "No readable schedule",
@@ -64,9 +69,15 @@
           "dew_margin": "Cooling: distance to the dew point",
           "vacation_calendar": "Vacation calendar (optional)",
           "guest_calendar": "Guest calendar (optional)",
+          "holiday_calendars": "Holiday calendars (optional, several possible)",
+          "holiday_eves": "Treat Christmas Eve and New Year's Eve like public holidays",
           "watchdog_minutes": "Watchdog steps in after",
           "day_end": "“Daytime only” ends at",
           "preheat_minutes": "Preheat after leaving work/school"
+        },
+        "data_description": {
+          "holiday_calendars": "On these days every room runs its Sunday program, which can be changed per room. The Home Assistant integration “Holiday” provides the public holidays of your region. Add other days off with a calendar of your own. Only all-day events count, but all of them.",
+          "holiday_eves": "Applies to the whole of 24 and 31 December, also without a calendar."
         }
       },
       "groups": {
@@ -111,6 +122,8 @@
           "dew_margin": "Cooling: distance to the dew point",
           "vacation_calendar": "Vacation calendar (optional)",
           "guest_calendar": "Guest calendar (optional)",
+          "holiday_calendars": "Holiday calendars (optional, several possible)",
+          "holiday_eves": "Treat Christmas Eve and New Year's Eve like public holidays",
           "watchdog_minutes": "Watchdog steps in after",
           "day_end": "“Daytime only” ends at",
           "preheat_minutes": "Preheat after leaving work/school"
@@ -118,7 +131,9 @@
         "data_description": {
           "work_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
           "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
-          "window_name_words": "When windows are suggested, typical words like shutter, contact or tilted are already removed from the names of contacts and blinds. Enter further ones here, e.g. manufacturers or own abbreviations. Separate several words with commas, no quotes, case does not matter. Example: motor, Somfy, GF"
+          "window_name_words": "When windows are suggested, typical words like shutter, contact or tilted are already removed from the names of contacts and blinds. Enter further ones here, e.g. manufacturers or own abbreviations. Separate several words with commas, no quotes, case does not matter. Example: motor, Somfy, GF",
+          "holiday_calendars": "On these days every room runs its Sunday program, which can be changed per room. The Home Assistant integration “Holiday” provides the public holidays of your region. Add other days off with a calendar of your own. Only all-day events count, but all of them.",
+          "holiday_eves": "Applies to the whole of 24 and 31 December, also without a calendar."
         }
       }
     },
@@ -189,6 +204,7 @@
             "window_delay": "Window counts as open after (empty: 1 min)",
             "surplus_max": "Raise in 1 K steps up to (empty: fixed raise)",
             "guests": "Guests from the guest calendar count as present here",
+            "holiday": "Program on public holidays",
             "window_temperature": "Temperature with an open window (empty: 12 °C)",
             "humidity_limit": "Humidity: too damp from (empty: as global)",
             "humidity_floor": "Humidity: then at least (empty: as global)"
@@ -202,7 +218,8 @@
             "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
             "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves.",
-            "more_areas": "The windows of all areas count when the windows are managed in Room Properties."
+            "more_areas": "The windows of all areas count when the windows are managed in Room Properties.",
+            "holiday": "Sundays always stay Sundays. “As on the weekday” makes the room ignore holidays, e.g. a utility room."
           }
         },
         "sensors": {
@@ -238,6 +255,7 @@
             "window_delay": "Window counts as open after (empty: 1 min)",
             "surplus_max": "Raise in 1 K steps up to (empty: fixed raise)",
             "guests": "Guests from the guest calendar count as present here",
+            "holiday": "Program on public holidays",
             "window_temperature": "Temperature with an open window (empty: 12 °C)",
             "humidity_limit": "Humidity: too damp from (empty: as global)",
             "humidity_floor": "Humidity: then at least (empty: as global)"
@@ -251,7 +269,8 @@
             "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
             "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves.",
-            "more_areas": "The windows of all areas count when the windows are managed in Room Properties."
+            "more_areas": "The windows of all areas count when the windows are managed in Room Properties.",
+            "holiday": "Sundays always stay Sundays. “As on the weekday” makes the room ignore holidays, e.g. a utility room."
           }
         },
         "presence": {
@@ -287,6 +306,7 @@
             "window_delay": "Window counts as open after (empty: 1 min)",
             "surplus_max": "Raise in 1 K steps up to (empty: fixed raise)",
             "guests": "Guests from the guest calendar count as present here",
+            "holiday": "Program on public holidays",
             "window_temperature": "Temperature with an open window (empty: 12 °C)",
             "humidity_limit": "Humidity: too damp from (empty: as global)",
             "humidity_floor": "Humidity: then at least (empty: as global)"
@@ -300,7 +320,8 @@
             "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
             "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves.",
-            "more_areas": "The windows of all areas count when the windows are managed in Room Properties."
+            "more_areas": "The windows of all areas count when the windows are managed in Room Properties.",
+            "holiday": "Sundays always stay Sundays. “As on the weekday” makes the room ignore holidays, e.g. a utility room."
           }
         },
         "comfort": {
@@ -336,6 +357,7 @@
             "window_delay": "Window counts as open after (empty: 1 min)",
             "surplus_max": "Raise in 1 K steps up to (empty: fixed raise)",
             "guests": "Guests from the guest calendar count as present here",
+            "holiday": "Program on public holidays",
             "window_temperature": "Temperature with an open window (empty: 12 °C)",
             "humidity_limit": "Humidity: too damp from (empty: as global)",
             "humidity_floor": "Humidity: then at least (empty: as global)"
@@ -349,7 +371,8 @@
             "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
             "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves.",
-            "more_areas": "The windows of all areas count when the windows are managed in Room Properties."
+            "more_areas": "The windows of all areas count when the windows are managed in Room Properties.",
+            "holiday": "Sundays always stay Sundays. “As on the weekday” makes the room ignore holidays, e.g. a utility room."
           }
         },
         "cooling": {
@@ -386,6 +409,7 @@
             "window_delay": "Window counts as open after (empty: 1 min)",
             "surplus_max": "Raise in 1 K steps up to (empty: fixed raise)",
             "guests": "Guests from the guest calendar count as present here",
+            "holiday": "Program on public holidays",
             "window_temperature": "Temperature with an open window (empty: 12 °C)",
             "humidity_limit": "Humidity: too damp from (empty: as global)",
             "humidity_floor": "Humidity: then at least (empty: as global)"
@@ -399,7 +423,8 @@
             "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
             "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves.",
-            "more_areas": "The windows of all areas count when the windows are managed in Room Properties."
+            "more_areas": "The windows of all areas count when the windows are managed in Room Properties.",
+            "holiday": "Sundays always stay Sundays. “As on the weekday” makes the room ignore holidays, e.g. a utility room."
           }
         },
         "window_sensors": {
@@ -436,6 +461,7 @@
             "window_delay": "Window counts as open after (empty: 1 min)",
             "surplus_max": "Raise in 1 K steps up to (empty: fixed raise)",
             "guests": "Guests from the guest calendar count as present here",
+            "holiday": "Program on public holidays",
             "window_temperature": "Temperature with an open window (empty: 12 °C)",
             "humidity_limit": "Humidity: too damp from (empty: as global)",
             "humidity_floor": "Humidity: then at least (empty: as global)"
@@ -449,7 +475,8 @@
             "away_delta": "0 means no setback, the schedule simply goes on. To ignore absence altogether, use the room's switch “Consider absence”.",
             "temperature_sensors": "Selected sensors count alone, they replace the heating group. If the group has several thermostats (e.g. several radiator thermostats, or a wall thermostat and radiator thermostats), all of them are preselected when the room is created and averaged. You can deselect single ones here.",
             "humidity_sensors": "Selected sensors count alone, they replace the heating group. Select the group too if it should count. Panels do not count by themselves.",
-            "more_areas": "The windows of all areas count when the windows are managed in Room Properties."
+            "more_areas": "The windows of all areas count when the windows are managed in Room Properties.",
+            "holiday": "Sundays always stay Sundays. “As on the weekday” makes the room ignore holidays, e.g. a utility room."
           }
         },
         "windows": {
@@ -541,6 +568,13 @@
         "mean": "Mean",
         "min": "Minimum",
         "max": "Maximum"
+      }
+    },
+    "holiday": {
+      "options": {
+        "sunday": "as on Sunday",
+        "saturday": "as on Saturday",
+        "ignore": "as on the weekday (ignore holidays)"
       }
     }
   },

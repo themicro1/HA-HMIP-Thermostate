@@ -16,6 +16,7 @@ from .const import (
     CONF_FAR_TEMPERATURE,
     CONF_GUEST_ROOM,
     CONF_HEATING_TYPE,
+    CONF_HOLIDAY,
     CONF_HUMIDITY_FLOOR,
     CONF_HUMIDITY_LIMIT,
     CONF_MAX,
@@ -28,6 +29,8 @@ from .const import (
     DEFAULTS,
     DOMAIN,
     HEATING_TYPES,
+    HOLIDAY_MODES,
+    HOLIDAY_SUNDAY,
 )
 from .values import number
 
@@ -62,6 +65,7 @@ VALUES_SCHEMA = vol.Schema(
         },
         vol.Optional(CONF_GUEST_ROOM): bool,
         vol.Optional(CONF_HEATING_TYPE): vol.In(HEATING_TYPES),
+        vol.Optional(CONF_HOLIDAY): vol.In(HOLIDAY_MODES),
     }
 )
 
@@ -93,6 +97,8 @@ def room_settings(hub: Hub, room_id: str) -> dict[str, Any]:
     return {
         "fields": fields,
         "guests": bool(data.get(CONF_GUEST_ROOM)),
+        "holiday": data.get(CONF_HOLIDAY, HOLIDAY_SUNDAY),
+        "holiday_modes": HOLIDAY_MODES,
         "heating_type": hub.room_properties.heating_type(data)
         or data.get(CONF_HEATING_TYPE)
         or HEATING_TYPES[0],

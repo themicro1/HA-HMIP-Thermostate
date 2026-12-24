@@ -45,6 +45,7 @@ L’intégration n’écrit sur les thermostats que dans les pièces où vous ac
 
 - **Présence :** abaisser quand tout le monde est parti ou au travail et à l’école, préchauffer sur le chemin du retour
 - **Vacances et invités :** température fixe par interrupteur ou calendrier, les invités comptent comme les habitants
+- **Jours fériés :** chaque pièce suit son programme du dimanche, ou au choix celui du samedi, ou aucun changement
 - **Fenêtres :** les contacts et les fenêtres motorisées abaissent la pièce
 - **Photovoltaïque et prix de l’électricité :** quand le gestionnaire d’énergie signale « plus chaud », les pièces préchauffent par paliers de 1 K
 
@@ -195,6 +196,7 @@ Version 0.16.1. L’intégration calcule, affiche et écrit sur les thermostats.
 - Présence : abaissement au travail/à l’école et quand tout le monde est parti, température fixe « loin », préchauffage en quittant la zone du travail ou de l’école
 - Vacances comme température fixe par interrupteur ou calendrier
 - Invités : pendant une entrée du calendrier des invités, les invités comptent comme personnes présentes dans les pièces marquées
+- Les jours fériés d’un ou plusieurs calendriers se déroulent comme un dimanche, réglable par pièce, voir [Jours fériés](#jours-fériés)
 - Fenêtres d’autres sources : contacts de fenêtre (`binary_sensor`) ou fenêtres motorisées (`cover`, ouvertes dès la position > 0)
 - Détecter les changements manuels sur le thermostat, avec une fin au choix, et le mode fête
 - Relèvement de température quand le gestionnaire d’énergie signale « plus chaud » (surplus photovoltaïque ou électricité bon marché, un signal commun) : par pièce jamais, toujours ou seulement en journée, comme relèvement fixe ou par paliers de 1 K jusqu’à un maximum. Le palier suivant ne vient que lorsque la moitié des pièces relevées a atteint son objectif.
@@ -271,6 +273,22 @@ area: e_esszimmer
 | `room` | Au lieu de `area` : nom ou code de la pièce, si une zone contient plusieurs pièces. |
 
 Les deux cartes sont prévues pour 8 colonnes sur 12 (`grid_options: {columns: 8}`). Dans une section de largeur double (`column_span: 2`), trois cartes tiennent côte à côte.
+
+## Jours fériés
+
+Un jour férié, chaque pièce suit son programme du dimanche, aussi pour les abaissements P2 et P3, et pour P4 en rafraîchissement. La carte indique la raison, p. ex. « Christmas Day, Sunday schedule » (l’interface existe en allemand et en anglais).
+
+1. Dans Home Assistant, ajouter l’intégration **Holiday** (jours fériés) et choisir le pays et la région. Elle crée un calendrier.
+2. Dans HA HMIP Thermostate, sous **Configurer**, choisir ce calendrier comme **Holiday calendar**. Plusieurs sont possibles, p. ex. un calendrier personnel pour les ponts.
+3. Au besoin, y activer **Treat Christmas Eve and New Year's Eve like public holidays** (24 et 31 décembre, désactivé par défaut). Cela vaut toute la journée, même sans calendrier.
+
+Seuls les événements sur la journée entière comptent, mais tous. Un calendrier d’anniversaires ne convient donc pas.
+
+**Par pièce**, on choisit « like Sunday » (dimanche, par défaut), « like Saturday » (samedi) ou « ignore » (ignorer), sur la carte dans les réglages, section présence et abaissement, ou en modifiant la pièce. Un dimanche reste toujours un dimanche.
+
+Vacances, absence, fenêtres ouvertes et changements manuels restent prioritaires. P1 dans la CCU n’est pas modifié : ce jour-là, l’intégration n’écrit que des consignes, et seulement dans les pièces où l’écriture sur les thermostats est activée. Quand la CCU commute selon le programme de la semaine, l’intégration corrige la valeur quelques secondes plus tard. Si Home Assistant tombe en panne, le programme normal du jour de semaine s’applique.
+
+Les calendriers sont lus pour les 10 prochains jours, toutes les heures et à chaque modification ; le prochain changement est donc juste aussi après minuit. La carte de la maison affiche le prochain jour férié de cette période.
 
 ## Relèvement par paliers
 
@@ -495,7 +513,7 @@ Seulement pour les pièces avec « Write to thermostats », tant que Active et A
 3. **Retour en automatique** quand un changement manuel ou la fête est terminé.
 4. **Consignes temporaires** pour tout ce qui n’est pas un profil : forçage, fête, fenêtre, vacances, loin, préchauffage et relèvement. HmIP garde une telle valeur jusqu’au prochain point de commutation, puis l’intégration la remet. Juste avant un point de commutation elle attend, pour ne pas devancer la CCU.
 
-Chaque valeur est écrite au plus toutes les 20 secondes (un changement plus récent suit ensuite) et seulement à partir de 0,5 K d’écart. Les changements de l’intégration elle-même ne comptent pas comme forçage manuel. En rafraîchissement, l’intégration n’écrit rien.
+Chaque valeur est écrite au plus toutes les 20 secondes (un changement plus récent suit ensuite) et seulement à partir de 0,5 K d’écart. Les changements de l’intégration elle-même ne comptent pas comme forçage manuel. En rafraîchissement, l’intégration n’écrit rien. Un jour férié, la CCU commute toujours comme en semaine ; l’intégration remet ensuite la consigne du jour férié.
 
 ## Chien de garde dans la CCU
 

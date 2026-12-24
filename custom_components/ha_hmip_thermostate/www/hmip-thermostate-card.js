@@ -38,11 +38,18 @@ const TEXTS = {
     conf_area: "Area",
     conf_compact: "Compact: half the height, without the dial",
     reason_plan: "Schedule {plan}",
+    reason_plan_holiday_sunday: "{holiday}, Sunday schedule",
+    reason_plan_holiday_saturday: "{holiday}, Saturday schedule",
+    holiday_holiday: "Public holiday",
+    holiday_christmas_eve: "Christmas Eve",
+    holiday_new_years_eve: "New Year's Eve",
     reason_manual: "Schedule {plan} · manual at the device {device}",
     reason_off: "Switched off at the device",
     reason_plan_missing: "No readable schedule",
     reason_no_data: "Group reports no values",
     tag_plan: "Schedule",
+    tag_plan_holiday_sunday: "Holiday",
+    tag_plan_holiday_saturday: "Holiday",
     tag_manual: "manual",
     tag_off: "off",
     tag_no_data: "no data",
@@ -159,6 +166,8 @@ const TEXTS = {
     ext_stage: "Step {stage}, {reached} of {raised} rooms at target",
     ext_vacation_calendar: "Vacation calendar",
     ext_guests_calendar: "Guest calendar",
+    next_holiday: "Next holiday",
+    today_holiday: "Holiday today",
     reason_cooling_off: "Cooling off",
     reason_window_cooling: "Window open, cooling off",
     reason_vacation_cooling: "Vacation, cooling off",
@@ -374,6 +383,10 @@ const TEXTS = {
     f_window_temperature: "With an open window",
     set_guests: "Guests count as present",
     set_guests_hint: "from the guest calendar",
+    set_holiday: "On public holidays",
+    holiday_as_sunday: "like Sunday",
+    holiday_as_saturday: "like Saturday",
+    holiday_as_ignore: "ignore",
     set_comfort: "Raise and comfort",
     f_surplus_delta: "Raise by the energy management",
     f_surplus_max: "In steps of 1 K up to",
@@ -420,11 +433,18 @@ const TEXTS = {
     conf_area: "Bereich",
     conf_compact: "Kompakt: halbe Höhe, ohne Bogen",
     reason_plan: "Plan {plan}",
+    reason_plan_holiday_sunday: "{holiday}, Plan wie Sonntag",
+    reason_plan_holiday_saturday: "{holiday}, Plan wie Samstag",
+    holiday_holiday: "Feiertag",
+    holiday_christmas_eve: "Heiligabend",
+    holiday_new_years_eve: "Silvester",
     reason_manual: "Plan {plan} · am Gerät manuell {device}",
     reason_off: "Am Gerät ausgeschaltet",
     reason_plan_missing: "Kein Wochenprogramm lesbar",
     reason_no_data: "Gruppe meldet keine Werte",
     tag_plan: "Plan",
+    tag_plan_holiday_sunday: "Feiertag",
+    tag_plan_holiday_saturday: "Feiertag",
     tag_manual: "manuell",
     tag_off: "aus",
     tag_no_data: "keine Daten",
@@ -541,6 +561,8 @@ const TEXTS = {
     ext_stage: "Stufe {stage}, {reached} von {raised} Räumen am Ziel",
     ext_vacation_calendar: "Urlaubskalender",
     ext_guests_calendar: "Gästekalender",
+    next_holiday: "Nächster Feiertag",
+    today_holiday: "Heute Feiertag",
     reason_cooling_off: "Kühlen aus",
     reason_window_cooling: "Fenster offen, Kühlen aus",
     reason_vacation_cooling: "Urlaub, Kühlen aus",
@@ -756,6 +778,10 @@ const TEXTS = {
     f_window_temperature: "Bei offenem Fenster",
     set_guests: "Gäste zählen als anwesend",
     set_guests_hint: "aus dem Gästekalender",
+    set_holiday: "An Feiertagen",
+    holiday_as_sunday: "wie Sonntag",
+    holiday_as_saturday: "wie Samstag",
+    holiday_as_ignore: "ignorieren",
     set_comfort: "Anhebung und Komfort",
     f_surplus_delta: "Anhebung durch das EMS",
     f_surplus_max: "In 1-K-Stufen bis",
@@ -1560,7 +1586,18 @@ class HmipThermostateCard extends HTMLElement {
     return this._num(value, "°C");
   }
 
+  /* A name from the calendar, or a day the integration knows itself. */
+  _holidayName({ name, key }) {
+    return name || this._t(`holiday_${key}`);
+  }
+
+  _holidayText(room) {
+    const { holiday } = room;
+    return holiday ? this._t(`reason_plan_holiday_${holiday.like}`, { holiday: this._holidayName(holiday) }) : "";
+  }
+
   _reason(room) {
+    if (room.reason.startsWith("plan_holiday")) return this._holidayText(room);
     const persons = room.reason_params.persons;
     const key = persons && TEXTS.en[`reason_${room.reason}_persons`]
       ? `reason_${room.reason}_persons`
@@ -1649,7 +1686,8 @@ class HmipThermostateCard extends HTMLElement {
       status.push(`<span class="pill big down">${this._t("display_only")}</span>`);
 
     const blocks = [];
-    if (data.externals.length || Object.keys(data.calendars || {}).length) {
+    const holiday = data.holidays?.[0];
+    if (data.externals.length || Object.keys(data.calendars || {}).length || holiday) {
       const list = data.externals.map((item) => {
         // person.* as a switch reports home and not_home
         const value = { home: "on", not_home: "off" }[item.state] ?? item.state;
@@ -1663,6 +1701,14 @@ class HmipThermostateCard extends HTMLElement {
         list.push(
           `<div class="row"><span>${this._t(`ext_${key}_calendar`)}</span><span>${escapeHtml(state === null ? this._t("unknown") : this._stateText(state))}</span></div>`
         );
+      if (holiday) {
+        const day = new Intl.DateTimeFormat(this._language, {
+          weekday: "short", day: "2-digit", month: "2-digit", timeZone: "UTC",
+        }).format(new Date(`${holiday.date}T12:00:00Z`));
+        list.push(
+          `<div class="row"><span>${this._t(holiday.date === data.time.slice(0, 10) ? "today_holiday" : "next_holiday")}</span><span class="text">${escapeHtml(`${day} · ${this._holidayName(holiday)}`)}</span></div>`
+        );
+      }
       blocks.push(`<section class="panel"><h2>${this._t("externals")}</h2>${list.join("")}</section>`);
     }
     if (data.persons.length)
@@ -1756,7 +1802,7 @@ class HmipThermostateCard extends HTMLElement {
       <span class="head"><b>${escapeHtml(room.name)}</b><span class="code">${escapeHtml(room.code)}</span></span>
       <span class="vals"><span class="ist">${this._deg(room.temperature.result)}</span>
         <span class="soll">${this._t("target")} <b>${this._deg(room.target)}</b> · ${this._num(room.humidity.result, "%", 0)}</span></span>
-      <span class="why">${this._reason(room)}</span>
+      <span class="why">${escapeHtml(this._reason(room))}</span>
       ${this._doing(room, marks)}
       <span class="tags">${tags.join("")}</span>${this._vbar(marks)}</button>`;
   }
@@ -2253,7 +2299,10 @@ class HmipThermostateCard extends HTMLElement {
           "set_absence",
           `${field("work_delta", "K")}${field("away_delta", "K")}${field("far_temperature", "°C")}${field("vacation_temperature", "°C")}
            ${field("away_delay", this._t("minutes_unit"))}${field("window_temperature", "°C")}
-           ${this._toggle("value", "guests", draft.values.guests ?? settings.guests, this._t("set_guests"), this._t("set_guests_hint"))}`
+           ${this._toggle("value", "guests", draft.values.guests ?? settings.guests, this._t("set_guests"), this._t("set_guests_hint"))}
+           <p>${this._t("set_holiday")}</p><div class="picks">${settings.holiday_modes
+             .map((name) => `<button data-pop="value" data-value="holiday" data-to="${name}" data-key="holiday-${name}" aria-pressed="${name === (draft.values.holiday ?? settings.holiday)}">${this._t(`holiday_as_${name}`)}</button>`)
+             .join("")}</div>`
         )}
         ${section(
           "set_comfort",
@@ -2593,6 +2642,12 @@ class HmipThermostateCard extends HTMLElement {
       <summary><h2>${title}</h2><span>${summary}</span></summary><div class="body">${body}</div></details>`;
   }
 
+  /* The reason, and the holiday if something else decides. */
+  _note(room) {
+    const holiday = room.reason.startsWith("plan_holiday") ? "" : this._holidayText(room);
+    return escapeHtml([this._reason(room), holiday].filter(Boolean).join(" · "));
+  }
+
   _chain(room) {
     const item = (label, value, css = "") => `<div class="link ${css}"><small>${label}</small><b>${value}</b></div>`;
     const links = [];
@@ -2616,7 +2671,7 @@ class HmipThermostateCard extends HTMLElement {
           )
         );
     }
-    let note = this._reason(room);
+    let note = this._note(room);
     if (room.reason === "manual") note = this._t("manual_note", { t: this._deg(room.device_target) });
     if (links.length < 2) return `<p class="reason">${note}</p>`;
     links.push(item(this._t("step_result"), this._deg(room.target), "result"));
@@ -2681,7 +2736,7 @@ class HmipThermostateCard extends HTMLElement {
       : `<b>${this._t("party")}</b> ${field("party", "number", preset, range)} °C ${this._t("until")}
          ${field("until", "time", "23:00")} ${button("start_party", "start")}`;
     const active = room.party ?? room.override;
-    const summary = active ? `<b class="man-text">${this._reason(room)}</b>` : this._t("inactive_now");
+    const summary = active ? `<b class="man-text">${escapeHtml(this._reason(room))}</b>` : this._t("inactive_now");
     const hoursField = `<input class="field" type="number" required data-cond="hours_value" ${this._admin ? "" : "disabled"} data-draft="${escapeHtml(room.id)}:hours"
       aria-label="${this._t("hours_unit")}" min="0.5" max="72" step="0.5" value="${value("hours", hours ?? 3)}">`;
     return this._fold(
@@ -2775,7 +2830,8 @@ class HmipThermostateCard extends HTMLElement {
     const span = Math.max(...all) - low || 1;
     // The time of Home Assistant, not of the browser
     const [, hh, mm] = /T(\d\d):(\d\d)/.exec(this._data.time);
-    const today = this._today();
+    // On a holiday another day of the program is running.
+    const today = { sunday: 6, saturday: 5 }[room.holiday?.like] ?? this._today();
     const rows = shown.map((blocks, day) => {
       const marker =
         day === today && profile === active ? `<i class="now" style="left:${((+hh * 60 + +mm) / 14.4).toFixed(2)}%"></i>` : "";
@@ -2795,6 +2851,7 @@ class HmipThermostateCard extends HTMLElement {
         }).format(at);
         next = this._t("next", { d, t: this._deg(room.next_switch.temperature) });
       }
+      if (room.holiday) next = `${escapeHtml(this._holidayText(room))}. ${next}`;
       next = `<p>${next}</p>`;
     }
     const editor = ed ? this._editor(room, ed) : admin ? `<p>${this._t("edit_hint")}</p>` : "";

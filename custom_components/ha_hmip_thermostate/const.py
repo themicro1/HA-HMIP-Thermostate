@@ -4,7 +4,7 @@ from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "ha_hmip_thermostate"
-VERSION: Final = "0.16.1"
+VERSION: Final = "0.17.0"
 SUBENTRY_ROOM: Final = "room"
 
 # Global options
@@ -24,6 +24,9 @@ CONF_DAY_START: Final = "day_start"
 CONF_DAY_END: Final = "day_end"
 CONF_VACATION_CALENDAR: Final = "vacation_calendar"
 CONF_GUEST_CALENDAR: Final = "guest_calendar"
+CONF_HOLIDAY_CALENDARS: Final = "holiday_calendars"
+# Christmas Eve and New Year's Eve count as holidays
+CONF_HOLIDAY_EVES: Final = "holiday_eves"
 CONF_DEW_MARGIN: Final = "dew_margin"
 CONF_HUMIDITY_LIMIT: Final = "humidity_limit"
 CONF_HUMIDITY_FLOOR: Final = "humidity_floor"
@@ -58,6 +61,8 @@ CONF_TEMPERATURE_AGGREGATION: Final = "temperature_aggregation"
 CONF_HUMIDITY_SENSORS: Final = "humidity_sensors"
 CONF_HUMIDITY_AGGREGATION: Final = "humidity_aggregation"
 CONF_GUEST_ROOM: Final = "guests"
+# Which program runs on a holiday
+CONF_HOLIDAY: Final = "holiday"
 CONF_SURPLUS_MAX: Final = "surplus_max"
 CONF_MIN: Final = "min_temperature"
 CONF_MAX: Final = "max_temperature"
@@ -124,6 +129,13 @@ RAISE_DAY: Final = "day"
 # Raise in steps of 1 K up to the maximum of the room
 STAGE_STEP: Final = 1.0
 RAISE_MODES: Final = [RAISE_OFF, RAISE_ALWAYS, RAISE_DAY]
+
+HOLIDAY_SUNDAY: Final = "sunday"
+HOLIDAY_SATURDAY: Final = "saturday"
+HOLIDAY_IGNORE: Final = "ignore"
+HOLIDAY_MODES: Final = [HOLIDAY_SUNDAY, HOLIDAY_SATURDAY, HOLIDAY_IGNORE]
+# Monday is 0
+HOLIDAY_WEEKDAYS: Final = {HOLIDAY_SATURDAY: 5, HOLIDAY_SUNDAY: 6}
 
 HEATING_TYPES: Final = ["underfloor", "radiator", "split"]
 MODEL_HEATING_GROUP: Final = "HmIP-HEATING"

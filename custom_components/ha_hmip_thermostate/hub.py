@@ -54,6 +54,7 @@ from .const import (
     CONF_GLAZING,
     CONF_GUEST_CALENDAR,
     CONF_GUEST_ROOM,
+    CONF_HOLIDAY_CALENDARS,
     CONF_HEATING_TYPE,
     CONF_HUMIDITY_AGGREGATION,
     CONF_HUMIDITY_BELOW,
@@ -109,6 +110,7 @@ from .const import (
 from .core import climate_math, engine, profiles, schedule, shading
 from .falmot import Falmot
 from .hiding import Hider
+from .holidays import Holidays
 from .humidity import Humidity
 from .modes import control_of
 from .room_properties import RoomPropertiesLink
@@ -168,6 +170,8 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         self.watchdog = Watchdog(hass, self)
         self.humidity = Humidity(hass, self)
         self.hider = Hider(hass, self)
+        # Days that run the program of a Sunday
+        self.holidays = Holidays(hass, self)
         # Heating or cooling of the floor heating actuators
         self.falmot = Falmot(hass, self._on_falmot)
         # Windows from Room Properties, if it is set up
@@ -217,6 +221,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         await self.situation.async_load_users()
         await self.writer.async_load()
         await self.humidity.async_load()
+        await self.holidays.async_load()
         self._p1 = await self._p1_store.async_load() or {}
         await self.room_properties.async_load()
         entry = self.config_entry
@@ -253,7 +258,16 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
             self.hider.async_apply(self.switch(SWITCH_HIDE)),
             "hide thermostats",
         )
+        # The calendars may load after us.
+        self._refresh_holidays()
         self.recalculate()
+
+    @callback
+    def _refresh_holidays(self) -> None:
+        if self.holidays.calendars:
+            self.config_entry.async_create_background_task(
+                self.hass, self.holidays.async_refresh(), "read holidays"
+            )
 
     @callback
     def _stop_falmot_tracker(self) -> None:
@@ -281,10 +295,14 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
     @callback
     def _on_state(self, event: Event[EventStateChangedData]) -> None:
         self.situation.on_state(event)
+        if event.data["entity_id"] in self.holidays.calendars:
+            self._refresh_holidays()
         self._refresh.async_schedule_call()
 
     @callback
     def _on_minute(self, now: datetime) -> None:
+        if now.minute == 0:
+            self._refresh_holidays()
         for room_id, sub in self.rooms.items():
             self._sample_offset(room_id, sub.data, now)
             if now.minute == 0:
@@ -308,6 +326,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         found: set[str] = {
             *options.get(CONF_PERSONS, []),
             *options.get(CONF_WORK_ZONES, []),
+            *options.get(CONF_HOLIDAY_CALENDARS, []),
         }
         if outdoor := options.get(CONF_OUTDOOR_DEW_POINT):
             found.add(outdoor)
@@ -382,6 +401,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
                     for room in rooms.values()
                     for step in room["steps"]
                 ),
+                "holidays": self.holidays.upcoming(now),
                 "calendars": {
                     key: self._state_text(options[conf])
                     for key, conf in (
@@ -985,6 +1005,8 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         temperature = self._sensors(data, "temperature")
         humidity = self._sensors(data, "humidity")
         dew = self._dew_point(temperature, humidity)
+        days = self.holidays.weekdays(data, now)
+        holiday = self.holidays.today(data, now)
 
         low = max(
             _known((number(attributes.get("min_temp")), data.get(CONF_MIN))),
@@ -1003,10 +1025,10 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
                 / 2
             )
             low = floor if low is None else max(low, floor)
-        plan = schedule.temperature_at(plan_data, now) if usable else None
+        plan = schedule.temperature_at(plan_data, now, days) if usable else None
         if cooling_mode and not cooling:
             plan = None
-        point = schedule.next_switch_point(plan_data, now) if usable else None
+        point = schedule.next_switch_point(plan_data, now, days) if usable else None
         situation = self.situation.update(room_id, now, mode == MODE_HEATING, cooling)
         result, automatic = (
             engine.calculate(
@@ -1080,6 +1102,9 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
         elif hvac != "auto" and device_target is not None:
             # HmIP reports manual mode as heat (or cool).
             reason = "manual"
+        elif holiday:
+            reason = f"plan_holiday_{holiday['like']}"
+            params = {"holiday": holiday["name"], "holiday_key": holiday["key"]}
         else:
             reason = "plan"
 
@@ -1137,6 +1162,7 @@ class Hub(DataUpdateCoordinator[dict[str, Any]]):
                 else None
             ),
             "week": _week(plan_data),
+            "holiday": holiday,
             "limits": {"min": low, "max": high},
             "override": situation["override"],
             "party": situation["party"],

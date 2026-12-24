@@ -123,6 +123,10 @@ class PanelSync:
             or self._is_echo(entity_id, "temperature", value)
             or self._is_settling(entity_id)
             or self._is_own_plan(new, value)
+            # On a holiday the writer corrects what the CCU switched.
+            or self._hub.situation.is_weekday_program(
+                self._room_id, old, new, value, dt_util.now()
+            )
         ):
             return
         self._wanted["temperature"] = (value, entity_id)
